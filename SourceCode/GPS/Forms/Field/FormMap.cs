@@ -83,7 +83,7 @@ namespace AgOpenGPS
             {
                 Width = 150,
                 Font = new Font("Tahoma", 9.5f),
-                PlaceholderText = "Identyfikator działki"
+                AccessibleName = "Identyfikator działki"
             };
             btnGeoportalSearch = new Button { Text = "Szukaj ID", AutoSize = true };
             btnGeoportalGps = new Button { Text = "Działka pod GPS", AutoSize = true };
