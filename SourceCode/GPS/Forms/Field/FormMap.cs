@@ -38,6 +38,7 @@ namespace AgOpenGPS
         private Button btnGeoportalSearch;
         private Button btnGeoportalAccept;
         private CheckBox chkGeoportalOrtho;
+        private CheckBox chkGeoportalMapPick;
 
         public FormMap(Form callingForm)
         {
@@ -90,6 +91,13 @@ namespace AgOpenGPS
             btnGeoportalGps = new Button { Text = "Działka pod GPS", AutoSize = true };
             btnGeoportalAccept = new Button { Text = "Zatwierdź granicę", AutoSize = true, Enabled = false };
             chkGeoportalOrtho = new CheckBox { Text = "Ortofoto GUGiK", AutoSize = true, Padding = new Padding(4, 7, 4, 0) };
+            chkGeoportalMapPick = new CheckBox
+            {
+                Text = "Wybierz działkę z mapy",
+                AutoSize = true,
+                Appearance = Appearance.Button,
+                Padding = new Padding(4, 5, 4, 0)
+            };
             chkGeoportalOrtho.CheckedChanged += (s, e) =>
             {
                 if (!chkGeoportalOrtho.Checked)
@@ -114,12 +122,21 @@ namespace AgOpenGPS
             btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByIdAsync();
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
             btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
+            chkGeoportalMapPick.CheckedChanged += (s, e) =>
+            {
+                gMapControl.Cursor = chkGeoportalMapPick.Checked ? Cursors.Hand : Cursors.Cross;
+                if (chkGeoportalMapPick.Checked)
+                    Text = "Geoportal: kliknij działkę na mapie";
+                else
+                    UpdateWindowTitle();
+            };
 
             panel.Controls.Add(txtGeoportalParcel);
             panel.Controls.Add(btnGeoportalSearch);
             panel.Controls.Add(btnGeoportalGps);
             panel.Controls.Add(btnGeoportalAccept);
             panel.Controls.Add(chkGeoportalOrtho);
+            panel.Controls.Add(chkGeoportalMapPick);
             Controls.Add(panel);
             panel.BringToFront();
         }
@@ -141,6 +158,31 @@ namespace AgOpenGPS
             finally
             {
                 btnGeoportalGps.Enabled = true;
+            }
+        }
+
+        private async Task SearchGeoportalByMapPointAsync(PointLatLng point)
+        {
+            try
+            {
+                if (btnGeoportalGps != null) btnGeoportalGps.Enabled = false;
+                if (btnGeoportalSearch != null) btnGeoportalSearch.Enabled = false;
+                if (btnGeoportalAccept != null) btnGeoportalAccept.Enabled = false;
+
+                var parcel = await GeoportalClient.FindParcelByPositionAsync(point.Lat, point.Lng);
+                ShowGeoportalParcel(parcel);
+                Text = "Geoportal: " +
+                    (string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelNumber : parcel.ParcelId);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie udało się znaleźć działki w miejscu kliknięcia. " + ex.Message,
+                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (btnGeoportalGps != null) btnGeoportalGps.Enabled = true;
+                if (btnGeoportalSearch != null) btnGeoportalSearch.Enabled = true;
             }
         }
 
@@ -322,8 +364,14 @@ namespace AgOpenGPS
             UpdateWindowTitle();
         }
 
-        private void gMapControl_OnMapClick(PointLatLng pointClick, MouseEventArgs e)
+        private async void gMapControl_OnMapClick(PointLatLng pointClick, MouseEventArgs e)
         {
+            if (chkGeoportalMapPick != null && chkGeoportalMapPick.Checked)
+            {
+                await SearchGeoportalByMapPointAsync(pointClick);
+                return;
+            }
+
             if (!cboxEnableLineDraw.Checked)
                 return;
 
