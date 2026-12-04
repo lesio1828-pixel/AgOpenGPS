@@ -37,6 +37,7 @@ namespace AgOpenGPS
         private Button btnGeoportalGps;
         private Button btnGeoportalSearch;
         private Button btnGeoportalAccept;
+        private CheckBox chkGeoportalOrtho;
 
         public FormMap(Form callingForm)
         {
@@ -88,6 +89,27 @@ namespace AgOpenGPS
             btnGeoportalSearch = new Button { Text = "Szukaj ID", AutoSize = true };
             btnGeoportalGps = new Button { Text = "Działka pod GPS", AutoSize = true };
             btnGeoportalAccept = new Button { Text = "Zatwierdź granicę", AutoSize = true, Enabled = false };
+            chkGeoportalOrtho = new CheckBox { Text = "Ortofoto GUGiK", AutoSize = true, Padding = new Padding(4, 7, 4, 0) };
+            chkGeoportalOrtho.CheckedChanged += (s, e) =>
+            {
+                if (!chkGeoportalOrtho.Checked)
+                {
+                    gMapControl.MapProvider = GMapProviders.BingHybridMap;
+                    return;
+                }
+
+                try
+                {
+                    GeoportalOrthoProvider.Register();
+                    gMapControl.MapProvider = GeoportalOrthoProvider.Instance;
+                }
+                catch (Exception ex)
+                {
+                    chkGeoportalOrtho.Checked = false;
+                    MessageBox.Show(this, "Nie udało się uruchomić ortofotomapy GUGiK. " + ex.Message,
+                        "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
 
             btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByIdAsync();
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
@@ -97,6 +119,7 @@ namespace AgOpenGPS
             panel.Controls.Add(btnGeoportalSearch);
             panel.Controls.Add(btnGeoportalGps);
             panel.Controls.Add(btnGeoportalAccept);
+            panel.Controls.Add(chkGeoportalOrtho);
             Controls.Add(panel);
             panel.BringToFront();
         }
