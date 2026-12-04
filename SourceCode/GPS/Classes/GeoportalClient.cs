@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -57,9 +56,23 @@ namespace AgOpenGPS
                 response.EnsureSuccessStatusCode();
                 string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 string[] lines = body.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                if (lines.Length < 2 || lines[0].Trim() != "0")
-                    throw new InvalidOperationException("ULDK nie znalazł działki lub usługa zwróciła błąd: " +
+                int statusOrCount;
+                if (lines.Length < 2 || !int.TryParse(lines[0].Trim(), NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out statusOrCount))
+                    throw new InvalidOperationException("ULDK zwrócił nieprawidłową odpowiedź: " +
                                                         (lines.Length == 0 ? body : lines[0]));
+
+                if (request == "GetParcelByIdOrNr")
+                {
+                    if (statusOrCount == 0)
+                        throw new InvalidOperationException("ULDK nie znalazł działki o podanym identyfikatorze.");
+                    if (statusOrCount > 1)
+                        throw new InvalidOperationException("Podana nazwa i numer wskazują kilka działek. Użyj pełnego identyfikatora TERYT.");
+                }
+                else if (statusOrCount != 0)
+                {
+                    throw new InvalidOperationException("ULDK nie znalazł działki pod aktualną pozycją GPS.");
+                }
 
                 // ULDK separates requested result attributes with semicolons.
                 string[] fields = lines[1].Split(';');
@@ -78,7 +91,7 @@ namespace AgOpenGPS
             }
         }
 
-        /// <summary>Returns exterior rings only; interior holes are deliberately omitted.</summary>
+        /// <summary>Returns the single exterior ring. Complex geometries are rejected to avoid unsafe imports.</summary>
         public static List<List<GMap.NET.PointLatLng>> ParseOuterRings(string wkt)
         {
             if (string.IsNullOrWhiteSpace(wkt)) throw new ArgumentException(nameof(wkt));
