@@ -88,6 +88,8 @@ namespace AgOpenGPS
 
             int ringDepth = multi ? 3 : 2;
             int depth = 0;
+            int polygonIndex = -1;
+            int lastAddedPolygonIndex = -1;
             var rings = new List<List<GMap.NET.PointLatLng>>();
             int start = -1;
 
@@ -96,6 +98,7 @@ namespace AgOpenGPS
                 char ch = wkt[i];
                 if (ch == '(')
                 {
+                    if (depth == ringDepth - 1) polygonIndex++;
                     depth++;
                     if (depth == ringDepth) start = i + 1;
                 }
@@ -115,7 +118,13 @@ namespace AgOpenGPS
                             points.Add(new GMap.NET.PointLatLng(y, x));
                         }
 
-                        if (points.Count >= 4) rings.Add(points);
+                        // Keep only the first ring (the exterior) for each polygon.
+                        // Interior rings represent holes and must not become separate field boundaries.
+                        if (points.Count >= 4 && polygonIndex != lastAddedPolygonIndex)
+                        {
+                            rings.Add(points);
+                            lastAddedPolygonIndex = polygonIndex;
+                        }
                         start = -1;
                     }
                     depth--;
