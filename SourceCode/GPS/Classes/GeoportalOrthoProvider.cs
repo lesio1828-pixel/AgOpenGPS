@@ -13,9 +13,9 @@ namespace AgOpenGPS
     /// </summary>
     internal sealed class GeoportalOrthoProvider : GMapProvider
     {
-        public static readonly GeoportalOrthoProvider Instance = new GeoportalOrthoProvider();
-
         private static readonly Guid ProviderId = new Guid("8F56C36A-7B7B-4B15-9A8B-2D58E9A30F01");
+
+        public static readonly GeoportalOrthoProvider Instance = new GeoportalOrthoProvider();
         private const string Endpoint = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution";
 
         private GMapProvider[] overlays;
