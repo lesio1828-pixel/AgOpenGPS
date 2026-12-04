@@ -16,6 +16,7 @@ using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace AgOpenGPS
@@ -30,6 +31,12 @@ namespace AgOpenGPS
         private GMapOverlay overlay = new GMapOverlay();
         private Point lastMouseLocation;
         private bool isColorMap = true;
+        private readonly List<List<PointLatLng>> geoportalPreviewRings = new List<List<PointLatLng>>();
+        private readonly List<GMapPolygon> geoportalPreviewPolygons = new List<GMapPolygon>();
+        private TextBox txtGeoportalParcel;
+        private Button btnGeoportalGps;
+        private Button btnGeoportalSearch;
+        private Button btnGeoportalAccept;
 
         public FormMap(Form callingForm)
         {
@@ -55,6 +62,150 @@ namespace AgOpenGPS
             };
             overlay.Polygons.Add(polygon);
             gMapControl.Overlays.Add(overlay);
+            AddGeoportalControls();
+        }
+
+
+        private void AddGeoportalControls()
+        {
+            var panel = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                WrapContents = false,
+                BackColor = Color.FromArgb(235, Color.White),
+                Padding = new Padding(4),
+                Location = new Point(8, 8),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left,
+                Name = "geoportalPanel"
+            };
+
+            txtGeoportalParcel = new TextBox
+            {
+                Width = 150,
+                Font = new Font("Tahoma", 9.5f),
+                PlaceholderText = "Identyfikator działki"
+            };
+            btnGeoportalSearch = new Button { Text = "Szukaj ID", AutoSize = true };
+            btnGeoportalGps = new Button { Text = "Działka pod GPS", AutoSize = true };
+            btnGeoportalAccept = new Button { Text = "Zatwierdź granicę", AutoSize = true, Enabled = false };
+
+            btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByIdAsync();
+            btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
+            btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
+
+            panel.Controls.Add(txtGeoportalParcel);
+            panel.Controls.Add(btnGeoportalSearch);
+            panel.Controls.Add(btnGeoportalGps);
+            panel.Controls.Add(btnGeoportalAccept);
+            Controls.Add(panel);
+            panel.BringToFront();
+        }
+
+        private async Task SearchGeoportalByGpsAsync()
+        {
+            try
+            {
+                btnGeoportalGps.Enabled = false;
+                var position = mf.AppModel.CurrentLatLon;
+                var parcel = await GeoportalClient.FindParcelByPositionAsync(position.Latitude, position.Longitude);
+                ShowGeoportalParcel(parcel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie udało się znaleźć działki pod pozycją GPS. " + ex.Message,
+                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                btnGeoportalGps.Enabled = true;
+            }
+        }
+
+        private async Task SearchGeoportalByIdAsync()
+        {
+            try
+            {
+                btnGeoportalSearch.Enabled = false;
+                var parcel = await GeoportalClient.FindParcelByIdAsync(txtGeoportalParcel.Text);
+                ShowGeoportalParcel(parcel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie udało się pobrać działki. " + ex.Message,
+                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                btnGeoportalSearch.Enabled = true;
+            }
+        }
+
+        private void ShowGeoportalParcel(GeoportalClient.ParcelResult parcel)
+        {
+            ClearGeoportalPreview();
+            geoportalPreviewRings.AddRange(GeoportalClient.ParseOuterRings(parcel.Wkt));
+
+            int index = 0;
+            foreach (var ring in geoportalPreviewRings)
+            {
+                var preview = new GMapPolygon(ring, "geoportalPreview" + index++)
+                {
+                    Fill = new SolidBrush(Color.FromArgb(35, Color.Orange)),
+                    Stroke = new Pen(Color.OrangeRed, 3f) { LineJoin = LineJoin.Round }
+                };
+                geoportalPreviewPolygons.Add(preview);
+                overlay.Polygons.Add(preview);
+                gMapControl.UpdatePolygonLocalPosition(preview);
+            }
+
+            var first = geoportalPreviewRings[0][0];
+            gMapControl.Position = first;
+            btnGeoportalAccept.Enabled = geoportalPreviewRings.Count > 0;
+            Text = "Geoportal: " + (string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelNumber : parcel.ParcelId);
+        }
+
+        private void ClearGeoportalPreview()
+        {
+            foreach (var preview in geoportalPreviewPolygons)
+            {
+                overlay.Polygons.Remove(preview);
+                preview.Stroke?.Dispose();
+                preview.Fill?.Dispose();
+            }
+            geoportalPreviewPolygons.Clear();
+            geoportalPreviewRings.Clear();
+            btnGeoportalAccept.Enabled = false;
+        }
+
+        private void AcceptGeoportalBoundary()
+        {
+            if (geoportalPreviewRings.Count == 0) return;
+
+            // Do not replace existing field boundaries. Add the imported parcel as a new boundary.
+            foreach (var ring in geoportalPreviewRings)
+            {
+                var boundary = new CBoundaryList();
+                foreach (var point in ring)
+                {
+                    GeoCoord geoCoord = mf.AppModel.LocalPlane.ConvertWgs84ToGeoCoord(
+                        new Wgs84(point.Lat, point.Lng));
+                    boundary.fenceLine.Add(new vec3(geoCoord));
+                }
+
+                boundary.CalculateFenceArea(mf.bnd.bndList.Count);
+                boundary.FixFenceLine(mf.bnd.bndList.Count);
+                mf.bnd.bndList.Add(boundary);
+            }
+
+            mf.fd.UpdateFieldBoundaryGUIAreas();
+            mf.CalculateMinMax();
+            mf.FileSaveBoundary();
+            mf.bnd.BuildTurnLines();
+            mf.btnABDraw.Visible = true;
+
+            ClearGeoportalPreview();
+            ResetPolygonAndMarkers();
+            FormDialog.Show(gStr.gsBoundary, "Granica działki z Geoportalu została dodana do pola.", DialogSeverity.Info);
         }
 
         private void FormMap_Load(object sender, EventArgs e)
