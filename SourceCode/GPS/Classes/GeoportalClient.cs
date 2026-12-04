@@ -84,12 +84,13 @@ namespace AgOpenGPS
             if (string.IsNullOrWhiteSpace(wkt)) throw new ArgumentException(nameof(wkt));
             bool multi = wkt.StartsWith("MULTIPOLYGON", StringComparison.OrdinalIgnoreCase);
             bool single = wkt.StartsWith("POLYGON", StringComparison.OrdinalIgnoreCase);
-            if (!multi && !single) throw new FormatException("Nieobsługiwany typ geometrii WKT.");
+            if (multi)
+                throw new FormatException("Działka ma geometrię wieloczęściową. Taki obrys wymaga osobnego sposobu importu.");
+            if (!single) throw new FormatException("Nieobsługiwany typ geometrii WKT.");
 
-            int ringDepth = multi ? 3 : 2;
+            int ringDepth = 2;
             int depth = 0;
-            int polygonIndex = single ? 0 : -1;
-            int lastAddedPolygonIndex = -1;
+            int ringCount = 0;
             var rings = new List<List<GMap.NET.PointLatLng>>();
             int start = -1;
 
@@ -98,7 +99,6 @@ namespace AgOpenGPS
                 char ch = wkt[i];
                 if (ch == '(')
                 {
-                    if (multi && depth == 1) polygonIndex++;
                     depth++;
                     if (depth == ringDepth) start = i + 1;
                 }
@@ -118,13 +118,10 @@ namespace AgOpenGPS
                             points.Add(new GMap.NET.PointLatLng(y, x));
                         }
 
-                        // Keep only the first ring (the exterior) for each polygon.
-                        // Interior rings represent holes and must not become separate field boundaries.
-                        if (points.Count >= 4 && polygonIndex != lastAddedPolygonIndex)
-                        {
-                            rings.Add(points);
-                            lastAddedPolygonIndex = polygonIndex;
-                        }
+                        ringCount++;
+                        if (ringCount > 1)
+                            throw new FormatException("Działka zawiera wyspy wewnętrzne (otwory). Import takiej geometrii nie jest jeszcze obsługiwany.");
+                        if (points.Count >= 4) rings.Add(points);
                         start = -1;
                     }
                     depth--;
