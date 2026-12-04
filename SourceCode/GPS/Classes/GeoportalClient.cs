@@ -98,7 +98,7 @@ namespace AgOpenGPS
                 char ch = wkt[i];
                 if (ch == '(')
                 {
-                    if (multi && depth == ringDepth - 1) polygonIndex++;
+                    if (multi && depth == 1) polygonIndex++;
                     depth++;
                     if (depth == ringDepth) start = i + 1;
                 }
