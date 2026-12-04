@@ -74,13 +74,24 @@ namespace AgOpenGPS
                     throw new InvalidOperationException("ULDK nie znalazł działki pod aktualną pozycją GPS.");
                 }
 
-                // ULDK separates requested result attributes with semicolons.
-                string[] fields = lines[1].Split(';');
+                // ULDK separates requested result attributes with '|'.
+                // Some responses may prefix the WKT with an EWKT SRID declaration,
+                // e.g. "SRID=4326;POLYGON(...)". Do not split the whole response
+                // on semicolons, because that would leave only "SRID=4326".
+                string[] fields = lines[1].Split('|');
                 string wkt = fields[0].Trim();
+                if (wkt.StartsWith("SRID=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int separator = wkt.IndexOf(';');
+                    if (separator >= 0)
+                        wkt = wkt.Substring(separator + 1).Trim();
+                }
+
                 if (string.IsNullOrWhiteSpace(wkt) ||
                     !(wkt.StartsWith("POLYGON", StringComparison.OrdinalIgnoreCase) ||
                       wkt.StartsWith("MULTIPOLYGON", StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidOperationException("ULDK zwrócił nieobsługiwany format geometrii działki.");
+                    throw new InvalidOperationException("ULDK zwrócił nieobsługiwany format geometrii działki. Odpowiedź: " +
+                                                        (fields.Length > 0 ? fields[0].Trim() : lines[1].Trim()));
 
                 return new ParcelResult
                 {
