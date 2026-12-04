@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+      - geoportal-6.8.6-clean
   pull_request:
 
 env:
