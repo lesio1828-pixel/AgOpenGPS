@@ -181,7 +181,17 @@ namespace AgOpenGPS
         {
             if (geoportalPreviewRings.Count == 0) return;
 
-            // Do not replace existing field boundaries. Add the imported parcel as a new boundary.
+            // Boundary index zero is the outer field boundary. Never append an imported parcel
+            // to an existing list, where AgOpenGPS would interpret it as an inner boundary.
+            if (mf.bnd.bndList.Count > 0)
+            {
+                MessageBox.Show(this,
+                    "To pole ma już zdefiniowaną granicę. Import Geoportalu nie zmieni istniejących granic. " +
+                    "Otwórz nowe pole albo usuń obecną granicę przed importem.",
+                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             foreach (var ring in geoportalPreviewRings)
             {
                 var boundary = new CBoundaryList();
