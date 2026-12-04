@@ -88,7 +88,7 @@ namespace AgOpenGPS
 
             int ringDepth = multi ? 3 : 2;
             int depth = 0;
-            int polygonIndex = -1;
+            int polygonIndex = single ? 0 : -1;
             int lastAddedPolygonIndex = -1;
             var rings = new List<List<GMap.NET.PointLatLng>>();
             int start = -1;
@@ -98,7 +98,7 @@ namespace AgOpenGPS
                 char ch = wkt[i];
                 if (ch == '(')
                 {
-                    if (depth == ringDepth - 1) polygonIndex++;
+                    if (multi && depth == ringDepth - 1) polygonIndex++;
                     depth++;
                     if (depth == ringDepth) start = i + 1;
                 }
