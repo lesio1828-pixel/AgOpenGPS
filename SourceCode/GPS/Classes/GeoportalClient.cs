@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+namespace AgOpenGPS
+{
+    /// <summary>
+    /// Minimal client for the official GUGiK ULDK parcel-location service.
+    /// ULDK returns WKT in EPSG:4326 so it can be displayed by GMap.NET directly.
+    /// </summary>
+    internal static class GeoportalClient
+    {
+        private static readonly HttpClient Client = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(25)
+        };
+
+        private const string Endpoint = "https://uldk.gugik.gov.pl/";
+
+        public sealed class ParcelResult
+        {
+            public string Wkt { get; set; }
+            public string ParcelId { get; set; }
+            public string ParcelNumber { get; set; }
+        }
+
+        public static Task<ParcelResult> FindParcelByPositionAsync(double latitude, double longitude)
+        {
+            if (latitude < -90 || latitude > 90) throw new ArgumentOutOfRangeException(nameof(latitude));
+            if (longitude < -180 || longitude > 180) throw new ArgumentOutOfRangeException(nameof(longitude));
+
+            // ULDK XY uses X,Y order. For EPSG:4326 this is longitude,latitude.
+            string xy = longitude.ToString("R", CultureInfo.InvariantCulture) + "," +
+                        latitude.ToString("R", CultureInfo.InvariantCulture) + ",4326";
+            return QueryAsync("GetParcelByXY", "xy", xy);
+        }
+
+        public static Task<ParcelResult> FindParcelByIdAsync(string parcelId)
+        {
+            if (string.IsNullOrWhiteSpace(parcelId))
+                throw new ArgumentException("Podaj identyfikator działki.", nameof(parcelId));
+
+            return QueryAsync("GetParcelByIdOrNr", "id", parcelId.Trim());
+        }
+
+        private static async Task<ParcelResult> QueryAsync(string request, string key, string value)
+        {
+            string url = Endpoint + "?request=" + Uri.EscapeDataString(request) +
+                         "&" + key + "=" + Uri.EscapeDataString(value) +
+                         "&result=geom_wkt,teryt,parcel&srid=4326";
+
+            using (var response = await Client.GetAsync(url).ConfigureAwait(false))
+            {
+                response.EnsureSuccessStatusCode();
+                string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                string[] lines = body.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (lines.Length < 2 || lines[0].Trim() != "0")
+                    throw new InvalidOperationException("ULDK nie znalazł działki lub usługa zwróciła błąd: " +
+                                                        (lines.Length == 0 ? body : lines[0]));
+
+                // ULDK separates requested result attributes with semicolons.
+                string[] fields = lines[1].Split(';');
+                string wkt = fields[0].Trim();
+                if (string.IsNullOrWhiteSpace(wkt) ||
+                    !(wkt.StartsWith("POLYGON", StringComparison.OrdinalIgnoreCase) ||
+                      wkt.StartsWith("MULTIPOLYGON", StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("ULDK zwrócił nieobsługiwany format geometrii działki.");
+
+                return new ParcelResult
+                {
+                    Wkt = wkt,
+                    ParcelId = fields.Length > 1 ? fields[1].Trim() : string.Empty,
+                    ParcelNumber = fields.Length > 2 ? fields[2].Trim() : string.Empty
+                };
+            }
+        }
+
+        /// <summary>Returns exterior rings only; interior holes are deliberately omitted.</summary>
+        public static List<List<GMap.NET.PointLatLng>> ParseOuterRings(string wkt)
+        {
+            if (string.IsNullOrWhiteSpace(wkt)) throw new ArgumentException(nameof(wkt));
+            bool multi = wkt.StartsWith("MULTIPOLYGON", StringComparison.OrdinalIgnoreCase);
+            bool single = wkt.StartsWith("POLYGON", StringComparison.OrdinalIgnoreCase);
+            if (!multi && !single) throw new FormatException("Nieobsługiwany typ geometrii WKT.");
+
+            int ringDepth = multi ? 3 : 2;
+            int depth = 0;
+            var rings = new List<List<GMap.NET.PointLatLng>>();
+            int start = -1;
+
+            for (int i = 0; i < wkt.Length; i++)
+            {
+                char ch = wkt[i];
+                if (ch == '(')
+                {
+                    depth++;
+                    if (depth == ringDepth) start = i + 1;
+                }
+                else if (ch == ')')
+                {
+                    if (depth == ringDepth && start >= 0)
+                    {
+                        string ringText = wkt.Substring(start, i - start);
+                        var points = new List<GMap.NET.PointLatLng>();
+                        string[] pairs = ringText.Split(',');
+                        foreach (string pair in pairs)
+                        {
+                            string[] ordinates = pair.Trim().Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                            if (ordinates.Length < 2) continue;
+                            double x = double.Parse(ordinates[0], CultureInfo.InvariantCulture);
+                            double y = double.Parse(ordinates[1], CultureInfo.InvariantCulture);
+                            points.Add(new GMap.NET.PointLatLng(y, x));
+                        }
+
+                        if (points.Count >= 4) rings.Add(points);
+                        start = -1;
+                    }
+                    depth--;
+                }
+            }
+
+            if (rings.Count == 0) throw new FormatException("Geometria działki nie zawiera poprawnego pierścienia.");
+            return rings;
+        }
+    }
+}
