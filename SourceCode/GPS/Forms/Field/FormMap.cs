@@ -96,8 +96,17 @@ namespace AgOpenGPS
                 Text = "Wybierz działkę z mapy",
                 AutoSize = true,
                 Appearance = Appearance.Button,
-                Padding = new Padding(4, 5, 4, 0)
+                Padding = new Padding(8, 3, 8, 3)
             };
+
+            // Keep Geoportal controls visually consistent with AgOpenGPS' flat Tahoma controls.
+            StyleGeoportalTextBox(txtGeoportalParcel);
+            StyleGeoportalButton(btnGeoportalSearch);
+            StyleGeoportalButton(btnGeoportalGps);
+            StyleGeoportalButton(btnGeoportalAccept);
+            StyleGeoportalToggle(chkGeoportalOrtho);
+            StyleGeoportalToggle(chkGeoportalMapPick);
+
             chkGeoportalOrtho.CheckedChanged += (s, e) =>
             {
                 if (!chkGeoportalOrtho.Checked)
@@ -139,6 +148,50 @@ namespace AgOpenGPS
             panel.Controls.Add(chkGeoportalMapPick);
             Controls.Add(panel);
             panel.BringToFront();
+        }
+
+        private static void StyleGeoportalButton(Button button)
+        {
+            button.AutoSize = true;
+            button.Height = 32;
+            button.Margin = new Padding(3);
+            button.Padding = new Padding(8, 3, 8, 3);
+            button.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            button.ForeColor = SystemColors.ControlText;
+            button.BackColor = Color.FromArgb(245, 245, 245);
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderColor = Color.Gray;
+            button.FlatAppearance.BorderSize = 1;
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(232, 238, 235);
+            button.FlatAppearance.MouseDownBackColor = Color.MediumAquamarine;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        private static void StyleGeoportalToggle(CheckBox toggle)
+        {
+            toggle.AutoSize = true;
+            toggle.Height = 32;
+            toggle.Margin = new Padding(3);
+            toggle.Padding = new Padding(8, 3, 8, 3);
+            toggle.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            toggle.ForeColor = SystemColors.ControlText;
+            toggle.BackColor = Color.Transparent;
+            toggle.Appearance = Appearance.Button;
+            toggle.FlatStyle = FlatStyle.Flat;
+            toggle.FlatAppearance.BorderColor = Color.Gray;
+            toggle.FlatAppearance.BorderSize = 1;
+            toggle.FlatAppearance.CheckedBackColor = Color.MediumAquamarine;
+            toggle.FlatAppearance.MouseOverBackColor = Color.FromArgb(232, 238, 235);
+            toggle.UseVisualStyleBackColor = false;
+        }
+
+        private static void StyleGeoportalTextBox(TextBox textBox)
+        {
+            textBox.Width = 150;
+            textBox.Height = 28;
+            textBox.Margin = new Padding(3);
+            textBox.BorderStyle = BorderStyle.FixedSingle;
+            textBox.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point);
         }
 
         private async Task SearchGeoportalByGpsAsync()
