@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Windows.Forms;
+using System.Xml.Serialization;
+
+namespace AgOpenGPS
+{
+    /// <summary>
+    /// First AgroChem GPS screen. This MVP records a planned/completed spray entry
+    /// and calculates quantities. It deliberately does not approve pesticide use:
+    /// current MRiRW label verification is not connected yet.
+    /// </summary>
+    internal sealed class AgroChemForm : Form
+    {
+        private readonly FormGPS gps;
+        private readonly TextBox txtCrop = new TextBox();
+        private readonly TextBox txtProduct = new TextBox();
+        private readonly TextBox txtArea = new TextBox();
+        private readonly TextBox txtDose = new TextBox();
+        private readonly TextBox txtWater = new TextBox();
+        private readonly ComboBox cmbDoseUnit = new ComboBox();
+        private readonly Label lblField = new Label();
+        private readonly Label lblPosition = new Label();
+        private readonly Label lblResult = new Label();
+        private readonly Label lblVerification = new Label();
+
+        private const decimal BoomWidthMeters = 24m;
+
+        public AgroChemForm(FormGPS owner)
+        {
+            gps = owner ?? throw new ArgumentNullException(nameof(owner));
+            Text = "AgroChem GPS – ewidencja zabiegów";
+            StartPosition = FormStartPosition.CenterParent;
+            Width = 900;
+            Height = 680;
+            MinimumSize = new System.Drawing.Size(760, 580);
+            Font = new System.Drawing.Font("Tahoma", 10F);
+            BuildLayout();
+            RefreshGpsContext();
+        }
+
+        private void BuildLayout()
+        {
+            var root = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(18),
+                ColumnCount = 1,
+                RowCount = 6,
+                AutoScroll = true
+            };
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            Controls.Add(root);
+
+            var title = new Label
+            {
+                Text = "AGROCHEM GPS",
+                AutoSize = true,
+                Font = new System.Drawing.Font("Tahoma", 19F, System.Drawing.FontStyle.Bold),
+                ForeColor = System.Drawing.Color.FromArgb(42, 90, 68),
+                Margin = new Padding(3, 0, 3, 12)
+            };
+            root.Controls.Add(title, 0, 0);
+
+            var context = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = System.Drawing.Color.FromArgb(242, 247, 244),
+                Padding = new Padding(10),
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            lblField.AutoSize = true;
+            lblField.Font = new System.Drawing.Font("Tahoma", 11F, System.Drawing.FontStyle.Bold);
+            lblPosition.AutoSize = true;
+            context.Controls.Add(lblField, 0, 0);
+            context.Controls.Add(lblPosition, 0, 1);
+            root.Controls.Add(context, 0, 1);
+
+            lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Moduł nie ma jeszcze podłączonej aktualnej bazy zezwoleń i etykiet MRiRW. Nie traktuj tego ekranu jako zgody na wykonanie oprysku.";
+            lblVerification.AutoSize = true;
+            lblVerification.MaximumSize = new System.Drawing.Size(820, 0);
+            lblVerification.ForeColor = System.Drawing.Color.DarkRed;
+            lblVerification.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
+            lblVerification.Padding = new Padding(9);
+            lblVerification.BackColor = System.Drawing.Color.FromArgb(255, 242, 232);
+            root.Controls.Add(lblVerification, 0, 2);
+
+            var fields = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 2,
+                Padding = new Padding(0, 12, 0, 8)
+            };
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62));
+            root.Controls.Add(fields, 0, 3);
+
+            AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
+            AddField(fields, "Preparat", txtProduct, "nazwa środka z etykiety");
+            AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
+            AddField(fields, "Dawka na hektar", txtDose, "wartość z etykiety");
+            cmbDoseUnit.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbDoseUnit.Items.AddRange(new object[] { "l/ha", "kg/ha", "ml/ha", "g/ha" });
+            cmbDoseUnit.SelectedIndex = 0;
+            AddField(fields, "Jednostka dawki", cmbDoseUnit, null);
+            AddField(fields, "Woda (l/ha)", txtWater, "ilość cieczy roboczej");
+
+            lblResult.Text = "Wynik obliczeń pojawi się po wybraniu „Przelicz”.";
+            lblResult.AutoSize = true;
+            lblResult.Padding = new Padding(10);
+            lblResult.Dock = DockStyle.Top;
+            lblResult.BackColor = System.Drawing.Color.FromArgb(242, 247, 244);
+            root.Controls.Add(lblResult, 0, 4);
+
+            var actions = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                FlowDirection = FlowDirection.RightToLeft,
+                Padding = new Padding(0, 12, 0, 0)
+            };
+            var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
+            var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
+            var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
+            btnClose.Click += (s, e) => Close();
+            btnCalculate.Click += (s, e) => Calculate();
+            btnSave.Click += (s, e) => SaveRecord();
+            actions.Controls.Add(btnClose);
+            actions.Controls.Add(btnSave);
+            actions.Controls.Add(btnCalculate);
+            root.Controls.Add(actions, 0, 5);
+        }
+
+        private static void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
+        {
+            int row = table.RowCount++;
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            var label = new Label
+            {
+                Text = caption,
+                Dock = DockStyle.Fill,
+                TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
+                AutoSize = false
+            };
+            input.Dock = DockStyle.Fill;
+            input.Margin = new Padding(4, 5, 4, 5);
+            if (input is TextBox textBox)
+            {
+                textBox.Font = new System.Drawing.Font("Tahoma", 11F);
+                textBox.AccessibleDescription = placeholder ?? caption;
+            }
+            table.Controls.Add(label, 0, row);
+            table.Controls.Add(input, 1, row);
+        }
+
+        private void RefreshGpsContext()
+        {
+            string fieldName = string.IsNullOrWhiteSpace(gps.displayFieldName) ? "(brak aktywnego pola)" : gps.displayFieldName;
+            lblField.Text = "Pole AgOpenGPS: " + fieldName + "    |    Szerokość opryskiwacza: 24 m";
+            var position = gps.AppModel.CurrentLatLon;
+            lblPosition.Text = string.Format(CultureInfo.CurrentCulture,
+                "Pozycja GPS: {0:F6}, {1:F6}", position.Latitude, position.Longitude);
+        }
+
+        private bool TryReadDecimal(TextBox box, string caption, out decimal value)
+        {
+            if (decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out value) ||
+                decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out value))
+                return true;
+
+            MessageBox.Show(this, "Wpisz poprawną wartość: " + caption + ".", "AgroChem GPS",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            box.Focus();
+            return false;
+        }
+
+        private bool TryGetValues(out decimal area, out decimal dose, out decimal water)
+        {
+            area = dose = water = 0m;
+            if (string.IsNullOrWhiteSpace(txtCrop.Text))
+            {
+                MessageBox.Show(this, "Wpisz uprawę.", "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtCrop.Focus();
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(txtProduct.Text))
+            {
+                MessageBox.Show(this, "Wpisz nazwę preparatu.", "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtProduct.Focus();
+                return false;
+            }
+            if (!TryReadDecimal(txtArea, "powierzchnia", out area) || area <= 0m)
+                return false;
+            if (!TryReadDecimal(txtDose, "dawka", out dose) || dose <= 0m)
+                return false;
+            if (!TryReadDecimal(txtWater, "ilość wody", out water) || water <= 0m)
+                return false;
+            return true;
+        }
+
+        private void Calculate()
+        {
+            decimal area, dose, water;
+            if (!TryGetValues(out area, out dose, out water)) return;
+
+            decimal totalProduct = area * dose;
+            decimal totalWater = area * water;
+            lblResult.Text = string.Format(CultureInfo.CurrentCulture,
+                "OBLICZENIA (nie są kontrolą etykiety)\r\n" +
+                "Powierzchnia: {0:N2} ha\r\n" +
+                "Preparat: {1:N3} {2}\r\n" +
+                "Woda: {3:N0} l\r\n" +
+                "Belka: {4:N0} m. Dawka cieczy: {5:N0} l/ha.",
+                area, totalProduct, cmbDoseUnit.SelectedItem, totalWater, BoomWidthMeters, water);
+        }
+
+        private void SaveRecord()
+        {
+            decimal area, dose, water;
+            if (!TryGetValues(out area, out dose, out water)) return;
+
+            var position = gps.AppModel.CurrentLatLon;
+            var record = new AgroChemRecord
+            {
+                DateLocal = DateTime.Now,
+                FieldName = gps.displayFieldName,
+                Crop = txtCrop.Text.Trim(),
+                Product = txtProduct.Text.Trim(),
+                AreaHa = area,
+                DosePerHa = dose,
+                DoseUnit = Convert.ToString(cmbDoseUnit.SelectedItem, CultureInfo.InvariantCulture),
+                WaterPerHa = water,
+                TotalProduct = area * dose,
+                TotalWaterLitres = area * water,
+                BoomWidthMetres = BoomWidthMeters,
+                Latitude = position.Latitude,
+                Longitude = position.Longitude,
+                LabelVerification = "NOT_VERIFIED"
+            };
+
+            try
+            {
+                AgroChemRecordStore.Save(record);
+                MessageBox.Show(this,
+                    "Zapisano wpis w lokalnej ewidencji. Status kontroli etykiety pozostaje: NIEPOTWIERDZONA.",
+                    "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie udało się zapisać wpisu: " + ex.Message,
+                    "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+
+    [Serializable]
+    public sealed class AgroChemRecord
+    {
+        public DateTime DateLocal { get; set; }
+        public string FieldName { get; set; }
+        public string Crop { get; set; }
+        public string Product { get; set; }
+        public decimal AreaHa { get; set; }
+        public decimal DosePerHa { get; set; }
+        public string DoseUnit { get; set; }
+        public decimal WaterPerHa { get; set; }
+        public decimal TotalProduct { get; set; }
+        public decimal TotalWaterLitres { get; set; }
+        public decimal BoomWidthMetres { get; set; }
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+        public string LabelVerification { get; set; }
+    }
+
+    [Serializable]
+    public sealed class AgroChemRecordCollection
+    {
+        public List<AgroChemRecord> Records { get; set; }
+
+        public AgroChemRecordCollection()
+        {
+            Records = new List<AgroChemRecord>();
+        }
+    }
+
+    internal static class AgroChemRecordStore
+    {
+        private static string StorePath
+        {
+            get
+            {
+                string folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "AgOpenGPS", "AgroChem");
+                Directory.CreateDirectory(folder);
+                return Path.Combine(folder, "spray-records.xml");
+            }
+        }
+
+        public static void Save(AgroChemRecord record)
+        {
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            string path = StorePath;
+            string temporaryPath = path + ".tmp";
+            AgroChemRecordCollection collection = Load(path);
+            collection.Records.Add(record);
+
+            var serializer = new XmlSerializer(typeof(AgroChemRecordCollection));
+            using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                serializer.Serialize(stream, collection);
+
+            File.Copy(temporaryPath, path, true);
+            File.Delete(temporaryPath);
+        }
+
+        private static AgroChemRecordCollection Load(string path)
+        {
+            if (!File.Exists(path)) return new AgroChemRecordCollection();
+            var serializer = new XmlSerializer(typeof(AgroChemRecordCollection));
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                return (AgroChemRecordCollection)serializer.Deserialize(stream);
+        }
+    }
+}
