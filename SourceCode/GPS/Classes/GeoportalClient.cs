@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Net.Http;
 using System.Threading.Tasks;
+using NetTopologySuite.Geometries;
+using NetTopologySuite.IO;
 
 namespace AgOpenGPS
 {
@@ -100,6 +102,52 @@ namespace AgOpenGPS
                     ParcelNumber = fields.Length > 2 ? fields[2].Trim() : string.Empty
                 };
             }
+        }
+
+        /// <summary>Unites selected cadastral parcels into one exterior field boundary.</summary>
+        public static List<GMap.NET.PointLatLng> MergeAdjacentParcels(IEnumerable<string> parcelWkts)
+        {
+            if (parcelWkts == null) throw new ArgumentNullException(nameof(parcelWkts));
+
+            var reader = new WKTReader();
+            Geometry merged = null;
+            int parcelCount = 0;
+
+            foreach (string wkt in parcelWkts)
+            {
+                if (string.IsNullOrWhiteSpace(wkt)) continue;
+                Geometry parcel = reader.Read(wkt);
+                if (parcel == null || parcel.IsEmpty || !parcel.IsValid)
+                    throw new FormatException("Jedna z działek ma nieprawidłową geometrię.");
+
+                if (!(parcel is Polygon) && !(parcel is MultiPolygon))
+                    throw new FormatException("Działka nie jest geometrią poligonową.");
+
+                merged = merged == null ? parcel : merged.Union(parcel);
+                parcelCount++;
+            }
+
+            if (parcelCount == 0 || merged == null || merged.IsEmpty)
+                throw new InvalidOperationException("Nie wybrano żadnej działki.");
+
+            if (!(merged is Polygon))
+                throw new InvalidOperationException(
+                    "Zaznaczone działki nie tworzą jednego ciągłego obszaru. Wybierz działki stykające się granicami.");
+
+            var boundary = (Polygon)merged;
+            if (boundary.NumInteriorRings > 0)
+                throw new InvalidOperationException(
+                    "Połączenie działek utworzyłoby wewnętrzny otwór. Taki obrys wymaga ręcznej weryfikacji.");
+
+            var result = new List<GMap.NET.PointLatLng>();
+            Coordinate[] coordinates = boundary.ExteriorRing.Coordinates;
+            for (int i = 0; i < coordinates.Length - 1; i++)
+                result.Add(new GMap.NET.PointLatLng(coordinates[i].Y, coordinates[i].X));
+
+            if (result.Count < 3)
+                throw new InvalidOperationException("Połączona granica ma zbyt mało punktów.");
+
+            return result;
         }
 
         /// <summary>Returns the single exterior ring. Complex geometries are rejected to avoid unsafe imports.</summary>
