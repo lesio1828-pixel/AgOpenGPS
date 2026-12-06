@@ -95,6 +95,15 @@ namespace AgOpenGPS
             filterPanel.Controls.Add(dateFromFilter);
             filterPanel.Controls.Add(new Label { Text = "Do:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
             filterPanel.Controls.Add(dateToFilter);
+            var btnClearFilters = new Button { Text = "Wyczyść filtry", AutoSize = true, Height = 30 };
+            btnClearFilters.Click += (sender, args) =>
+            {
+                fieldFilter.SelectedIndex = 0;
+                dateFromFilter.Checked = false;
+                dateToFilter.Checked = false;
+                ApplyFilters();
+            };
+            filterPanel.Controls.Add(btnClearFilters);
             leftPanel.Controls.Add(recordsList);
             leftPanel.Controls.Add(filterPanel);
 
