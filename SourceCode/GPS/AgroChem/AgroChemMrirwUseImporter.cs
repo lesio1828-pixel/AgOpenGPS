@@ -240,6 +240,13 @@ namespace AgOpenGPS
             if (records == null) throw new ArgumentNullException(nameof(records));
             string path = CatalogPath;
             string temp = path + ".tmp";
+            if (File.Exists(path))
+            {
+                string archiveFolder = Path.Combine(Path.GetDirectoryName(path), "archive");
+                Directory.CreateDirectory(archiveFolder);
+                string archiveName = "mrirw-use-search-" + DateTime.Now.ToString("yyyyMMdd-HHmmssfff", CultureInfo.InvariantCulture) + ".xml";
+                File.Copy(path, Path.Combine(archiveFolder, archiveName), false);
+            }
             var data = new AgroChemMrirwCatalogData { Records = new List<AgroChemMrirwUseRecord>(records) };
             var serializer = new XmlSerializer(typeof(AgroChemMrirwCatalogData));
             try
