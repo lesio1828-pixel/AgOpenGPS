@@ -28,8 +28,10 @@ namespace AgOpenGPS
         {
             internal PotentialOverlapSegment(double startLatitude, double startLongitude, double endLatitude, double endLongitude)
             {
-                StartLatitude = startLatitude; StartLongitude = startLongitude;
-                EndLatitude = endLatitude; EndLongitude = endLongitude;
+                StartLatitude = startLatitude;
+                StartLongitude = startLongitude;
+                EndLatitude = endLatitude;
+                EndLongitude = endLongitude;
             }
             public double StartLatitude { get; private set; }
             public double StartLongitude { get; private set; }
