@@ -54,8 +54,13 @@ namespace AgOpenGPS
                 Index = index
             }).ToList();
 
+            if (headerItems.Any(x => string.IsNullOrWhiteSpace(x.Name)))
+            {
+                result.Errors.Add("Nagłówek CSV zawiera pustą nazwę kolumny.");
+                return result;
+            }
+
             var duplicateHeaders = headerItems
-                .Where(x => !string.IsNullOrWhiteSpace(x.Name))
                 .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                 .Where(group => group.Count() > 1)
                 .Select(group => group.Key)
@@ -167,8 +172,12 @@ namespace AgOpenGPS
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
             decimal parsed;
-            if (decimal.TryParse(value, NumberStyles.Number, CultureInfo.GetCultureInfo("pl-PL"), out parsed) ||
-                decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out parsed))
+            string normalized = value.Trim();
+            if (normalized.IndexOf(',') >= 0 && normalized.IndexOf('.') >= 0)
+                throw new FormatException("Niejednoznaczny zapis liczby: " + value);
+            normalized = normalized.Replace(',', '.');
+            if (decimal.TryParse(normalized, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out parsed))
                 return parsed;
             throw new FormatException("Nieprawidłowa liczba: " + value);
         }
