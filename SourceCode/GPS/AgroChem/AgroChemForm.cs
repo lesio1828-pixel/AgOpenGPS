@@ -49,6 +49,8 @@ namespace AgOpenGPS
         private double trackDistanceMetres;
         private readonly List<AgroChemGpsPoint> gpsTrackPoints = new List<AgroChemGpsPoint>();
         private bool gpsTrackNeedsNewSegment;
+        private bool gpsAreaEstimateApplied;
+        private bool isSettingGpsEstimatedArea;
 
         private const decimal BoomWidthMeters = 24m;
 
@@ -164,6 +166,10 @@ namespace AgOpenGPS
             AddField(fields, "Faza BBCH", txtBbch, "np. 31");
             AddField(fields, "Planowany zbiór", txtHarvestDate, "opcjonalnie: RRRR-MM-DD");
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
+            txtArea.TextChanged += (sender, args) =>
+            {
+                if (!isSettingGpsEstimatedArea) gpsAreaEstimateApplied = false;
+            };
             AddField(fields, "Dawka na hektar", txtDose, "wartość z etykiety");
             cmbDoseUnit.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbDoseUnit.Items.AddRange(new object[] { "l/ha", "kg/ha", "ml/ha", "g/ha" });
@@ -500,7 +506,10 @@ namespace AgOpenGPS
             btnGpsStop.Enabled = false;
             double width = Convert.ToDouble(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture);
             double estimatedArea = trackDistanceMetres * width / 10000.0;
+            isSettingGpsEstimatedArea = true;
             txtArea.Text = estimatedArea.ToString("0.000", CultureInfo.InvariantCulture);
+            isSettingGpsEstimatedArea = false;
+            gpsAreaEstimateApplied = trackDistanceMetres > 0 && width > 0;
             lblGpsMeasure.Text = string.Format(CultureInfo.CurrentCulture,
                 "POMIAR ZAKOŃCZONY | dystans: {0:N0} m | powierzchnia szacunkowa: {1:N3} ha. Sprawdź i popraw powierzchnię przed zapisem.",
                 trackDistanceMetres, estimatedArea);
@@ -1246,7 +1255,7 @@ namespace AgOpenGPS
                 BoomWidthMetres = BoomWidthMeters,
                 GpsTrackDistanceMetres = trackDistanceMetres,
                 EffectiveSprayWidthMetres = trackDistanceMetres > 0 ? Convert.ToDecimal(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture) : 0m,
-                AreaMeasurementMethod = "MANUAL_ENTRY",
+                AreaMeasurementMethod = gpsAreaEstimateApplied ? "GPS_TRACK_ESTIMATE" : "MANUAL_ENTRY",
                 GpsTrack = new List<AgroChemGpsPoint>(gpsTrackPoints),
                 Latitude = position.Latitude,
                 Longitude = position.Longitude,
