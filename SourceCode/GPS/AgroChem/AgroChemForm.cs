@@ -272,6 +272,7 @@ namespace AgOpenGPS
                 lastTrackSample = DateTime.Now;
                 gpsMeasurePaused = false;
                 gpsMeasureActive = true;
+                txtEffectiveWidth.Enabled = false;
                 btnGpsStart.Enabled = false;
                 btnGpsPause.Enabled = true;
                 btnGpsStop.Enabled = true;
@@ -297,6 +298,7 @@ namespace AgOpenGPS
             trackDistanceMetres = 0;
             gpsMeasureActive = true;
             gpsMeasurePaused = false;
+            txtEffectiveWidth.Enabled = false;
             btnGpsStart.Enabled = false;
             btnGpsPause.Enabled = true;
             btnGpsStop.Enabled = true;
@@ -354,6 +356,7 @@ namespace AgOpenGPS
             gpsMeasurePaused = false;
             gpsMeasureTimer.Stop();
             btnGpsStart.Text = "Rozpocznij pomiar oprysku";
+            txtEffectiveWidth.Enabled = true;
             btnGpsStart.Enabled = true;
             btnGpsPause.Enabled = false;
             btnGpsStop.Enabled = false;
