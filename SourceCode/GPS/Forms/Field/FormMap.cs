@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -37,6 +38,7 @@ namespace AgOpenGPS
         private Button btnGeoportalGps;
         private Button btnGeoportalSearch;
         private Button btnGeoportalAccept;
+        private Button btnGeoportalKeyboard;
         private CheckBox chkGeoportalOrtho;
         private CheckBox chkGeoportalMapPick;
 
@@ -74,7 +76,7 @@ namespace AgOpenGPS
             {
                 AutoSize = true,
                 WrapContents = false,
-                BackColor = Color.FromArgb(248, 250, 249),
+                BackColor = Color.FromArgb(225, 248, 250, 249),
                 Padding = new Padding(7),
                 Margin = new Padding(8),
                 Location = new Point(8, 8),
@@ -89,6 +91,7 @@ namespace AgOpenGPS
                 AccessibleName = "Identyfikator działki"
             };
             btnGeoportalSearch = new GeoportalButton { Text = "Szukaj ID", Size = new Size(100, 36) };
+            btnGeoportalKeyboard = new GeoportalButton { Text = "Klawiatura", Size = new Size(112, 36) };
             btnGeoportalGps = new GeoportalButton { Text = "Działka pod GPS", Size = new Size(145, 36) };
             btnGeoportalAccept = new GeoportalButton { Text = "Zatwierdź granicę", Size = new Size(150, 36), Enabled = false };
             chkGeoportalOrtho = new GeoportalToggle { Text = "Ortofoto GUGiK", Size = new Size(132, 36) };
@@ -127,6 +130,8 @@ namespace AgOpenGPS
                 }
             };
 
+            txtGeoportalParcel.Enter += (s, e) => ShowTouchKeyboard();
+            btnGeoportalKeyboard.Click += (s, e) => ShowTouchKeyboard();
             btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByIdAsync();
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
             btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
@@ -141,12 +146,43 @@ namespace AgOpenGPS
 
             panel.Controls.Add(txtGeoportalParcel);
             panel.Controls.Add(btnGeoportalSearch);
+            panel.Controls.Add(btnGeoportalKeyboard);
             panel.Controls.Add(btnGeoportalGps);
             panel.Controls.Add(btnGeoportalAccept);
             panel.Controls.Add(chkGeoportalOrtho);
             panel.Controls.Add(chkGeoportalMapPick);
-            Controls.Add(panel);
+            // The orthophoto remains the full map background; Geoportal controls
+            // are layered directly over the map surface.
+            gMapControl.Controls.Add(panel);
             panel.BringToFront();
+        }
+
+        private void ShowTouchKeyboard()
+        {
+            try
+            {
+                if (Process.GetProcessesByName("TabTip").Length > 0) return;
+                string tabTip = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles),
+                    "Microsoft Shared", "Ink", "TabTip.exe");
+                if (File.Exists(tabTip))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = tabTip, UseShellExecute = true });
+                    return;
+                }
+            }
+            catch (Exception) { }
+
+            try
+            {
+                if (Process.GetProcessesByName("osk").Length == 0)
+                    Process.Start(new ProcessStartInfo { FileName = "osk.exe", UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można uruchomić klawiatury ekranowej Windows: " + ex.Message,
+                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private static void StyleGeoportalButton(Button button)
