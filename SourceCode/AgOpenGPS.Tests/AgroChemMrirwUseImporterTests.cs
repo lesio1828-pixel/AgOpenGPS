@@ -43,7 +43,7 @@ namespace AgOpenGPS.Tests.AgroChem
         {
             const string row =
                 "Preparat X;R-123/2026;01-12-2027;01-06-2027;01-12-2027;Fungicyd;" +
-                "substancja;pszenica ozima;septorioza;""Dawka: 1 l/ha; zalecenie\r\nuwaga"";" +
+                "substancja;pszenica ozima;septorioza;\"Dawka: 1 l/ha; zalecenie\r\nuwaga\";" +
                 "BBCH 30-69;ROŚLINY ROLNICZE;;opryskiwanie;;profesjonalne;;";
 
             AgroChemMrirwImportResult result = Import(Header + "\r\n" + row);
