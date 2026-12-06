@@ -107,6 +107,7 @@ namespace AgOpenGPS
             StyleGeoportalButton(btnGeoportalSearch);
             StyleGeoportalButton(btnGeoportalGps);
             StyleGeoportalButton(btnGeoportalAccept);
+            StyleGeoportalButton(btnGeoportalKeyboard);
             StyleGeoportalToggle(chkGeoportalOrtho);
             StyleGeoportalToggle(chkGeoportalMapPick);
 
@@ -383,6 +384,13 @@ namespace AgOpenGPS
         {
             ClearGeoportalPreview();
             geoportalPreviewRings.AddRange(GeoportalClient.ParseOuterRings(parcel.Wkt));
+            if (geoportalPreviewRings.Count == 0 || geoportalPreviewRings.All(ring => ring == null || ring.Count < 3))
+            {
+                geoportalPreviewRings.Clear();
+                MessageBox.Show(this, "Geoportal nie zwrócił poprawnej geometrii granicy działki.",
+                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             int index = 0;
             foreach (var ring in geoportalPreviewRings)
