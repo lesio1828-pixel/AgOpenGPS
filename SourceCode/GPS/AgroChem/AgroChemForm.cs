@@ -20,6 +20,8 @@ namespace AgOpenGPS
         private readonly TextBox txtArea = new TextBox();
         private readonly TextBox txtDose = new TextBox();
         private readonly TextBox txtWater = new TextBox();
+        private readonly TextBox txtTarget = new TextBox();
+        private readonly TextBox txtBbch = new TextBox();
         private readonly ComboBox cmbDoseUnit = new ComboBox();
         private readonly Label lblField = new Label();
         private readonly Label lblPosition = new Label();
@@ -90,7 +92,7 @@ namespace AgOpenGPS
             context.Controls.Add(lblCatalog, 0, 2);
             root.Controls.Add(context, 0, 1);
 
-            lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Moduł nie ma jeszcze podłączonej aktualnej bazy zezwoleń i etykiet MRiRW. Nie traktuj tego ekranu jako zgody na wykonanie oprysku.";
+            lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Wczytaj zweryfikowane dane MRiRW, wpisz dokładną uprawę, preparat, agrofag i BBCH, a następnie uruchom kontrolę. Wynik programu nie zastępuje etykiety.";
             lblVerification.AutoSize = true;
             lblVerification.MaximumSize = new System.Drawing.Size(820, 0);
             lblVerification.ForeColor = System.Drawing.Color.DarkRed;
@@ -112,6 +114,8 @@ namespace AgOpenGPS
 
             AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
             AddField(fields, "Preparat", txtProduct, "nazwa środka z etykiety");
+            AddField(fields, "Agrofag / cel zabiegu", txtTarget, "dokładna nazwa z etykiety");
+            AddField(fields, "Faza BBCH", txtBbch, "np. 31");
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
             AddField(fields, "Dawka na hektar", txtDose, "wartość z etykiety");
             cmbDoseUnit.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -138,14 +142,17 @@ namespace AgOpenGPS
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
+            var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
             btnImport.Click += (s, e) => ImportCatalog();
+            btnValidate.Click += (s, e) => ValidateCurrentUse();
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
             actions.Controls.Add(btnImport);
+            actions.Controls.Add(btnValidate);
             root.Controls.Add(actions, 0, 5);
         }
 
@@ -180,6 +187,76 @@ namespace AgOpenGPS
                 "Pozycja GPS: {0:F6}, {1:F6}", position.Latitude, position.Longitude);
         }
 
+        private void ValidateCurrentUse()
+        {
+            if (string.IsNullOrWhiteSpace(txtCrop.Text) || string.IsNullOrWhiteSpace(txtProduct.Text) || string.IsNullOrWhiteSpace(txtTarget.Text))
+            {
+                MessageBox.Show(this, "Wpisz uprawę, preparat i agrofag/cel dokładnie jak w etykiecie.", "Kontrola etykiety", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            decimal dose;
+            if (!TryReadDecimal(txtDose, "dawka", out dose) || dose <= 0m) return;
+
+            int bbch;
+            int? bbchValue = null;
+            if (!string.IsNullOrWhiteSpace(txtBbch.Text))
+            {
+                if (!int.TryParse(txtBbch.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out bbch) || bbch < 0 || bbch > 99)
+                {
+                    MessageBox.Show(this, "BBCH musi być liczbą całkowitą od 0 do 99.", "Kontrola etykiety", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtBbch.Focus();
+                    return;
+                }
+                bbchValue = bbch;
+            }
+
+            IList<AgroChemLabelUse> catalog;
+            try { catalog = AgroChemLabelCatalog.Load(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można odczytać bazy etykiet: " + ex.Message, "Kontrola etykiety", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            var matches = new List<AgroChemLabelUse>();
+            foreach (var item in catalog)
+            {
+                if (string.Equals(item.ProductName == null ? "" : item.ProductName.Trim(), txtProduct.Text.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(item.Crop == null ? "" : item.Crop.Trim(), txtCrop.Text.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(item.Target == null ? "" : item.Target.Trim(), txtTarget.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    matches.Add(item);
+            }
+
+            if (matches.Count != 1)
+            {
+                lblVerification.Text = matches.Count == 0
+                    ? "KONTROLA: BRAK DOKŁADNEGO ZASTOSOWANIA W LOKALNEJ BAZIE. Nie potwierdzono możliwości użycia."
+                    : "KONTROLA: ZNALEZIONO WIĘCEJ NIŻ JEDEN PASUJĄCY REKORD. Doprecyzuj dane źródłowe; niczego nie zatwierdzono.";
+                lblVerification.ForeColor = System.Drawing.Color.DarkRed;
+                return;
+            }
+
+            var request = new AgroChemValidationRequest
+            {
+                ProductName = txtProduct.Text.Trim(),
+                Crop = txtCrop.Text.Trim(),
+                Target = txtTarget.Text.Trim(),
+                DoseUnit = Convert.ToString(cmbDoseUnit.SelectedItem, CultureInfo.InvariantCulture),
+                DosePerHa = dose,
+                ApplicationDate = DateTime.Today,
+                Bbch = bbchValue
+            };
+            var result = AgroChemLabelValidator.Validate(request, matches[0]);
+            var lines = new List<string>();
+            foreach (var issue in result.Issues) lines.Add((issue.IsBlocking ? "BLOKUJĄCE: " : "UWAGA: ") + issue.Message);
+            if (lines.Count == 0) lines.Add("Dane wejściowe odpowiadają zaimportowanemu rekordowi.");
+            lines.Add("Źródło: " + result.SourceTitle);
+            lines.Add("Wersja etykiety: " + result.LabelVersion);
+            lines.Add("Data pobrania źródła: " + (result.SourceRetrievedOn.HasValue ? result.SourceRetrievedOn.Value.ToString("yyyy-MM-dd") : "brak"));
+            lblVerification.Text = "WYNIK: " + result.Status + "\r\n" + string.Join("\r\n", lines);
+            lblVerification.ForeColor = result.Status == "RULES_MATCH_LABEL_DATA" ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
+        }
         private void RefreshCatalogStatus()
         {
             try
