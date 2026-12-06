@@ -1246,7 +1246,7 @@ namespace AgOpenGPS
                 BoomWidthMetres = BoomWidthMeters,
                 GpsTrackDistanceMetres = trackDistanceMetres,
                 EffectiveSprayWidthMetres = trackDistanceMetres > 0 ? Convert.ToDecimal(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture) : 0m,
-                AreaMeasurementMethod = trackDistanceMetres > 0 ? "GPS_TRACK_ESTIMATE" : "MANUAL_ENTRY",
+                AreaMeasurementMethod = "MANUAL_ENTRY",
                 GpsTrack = new List<AgroChemGpsPoint>(gpsTrackPoints),
                 Latitude = position.Latitude,
                 Longitude = position.Longitude,
