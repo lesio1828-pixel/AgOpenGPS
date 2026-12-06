@@ -36,6 +36,8 @@ namespace AgOpenGPS
         private IList<AgroChemMrirwUseRecord> currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
         private readonly TextBox txtEffectiveWidth = new TextBox();
         private readonly Label lblGpsMeasure = new Label();
+        private readonly Button btnGpsStart = new Button();
+        private readonly Button btnGpsStop = new Button();
         private readonly System.Windows.Forms.Timer gpsMeasureTimer = new System.Windows.Forms.Timer();
         private bool gpsMeasureActive;
         private double lastTrackLatitude;
@@ -141,8 +143,12 @@ namespace AgOpenGPS
             AddField(fields, "Rzeczywista szerokość oprysku (m)", txtEffectiveWidth, "wpisz faktyczną szerokość opryskaną, nie zawsze 24 m");
             txtEffectiveWidth.Text = "";
             var gpsMeasurePanel = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.LeftToRight };
-            var btnGpsStart = new Button { Text = "Rozpocznij pomiar oprysku", Width = 220, Height = 38 };
-            var btnGpsStop = new Button { Text = "Zakończ pomiar", Width = 160, Height = 38 };
+            btnGpsStart.Text = "Rozpocznij pomiar oprysku";
+            btnGpsStart.Width = 220;
+            btnGpsStart.Height = 38;
+            btnGpsStop.Text = "Zakończ pomiar";
+            btnGpsStop.Width = 160;
+            btnGpsStop.Height = 38;
             btnGpsStart.Click += (sender, args) => StartGpsSprayMeasure();
             btnGpsStop.Click += (sender, args) => StopGpsSprayMeasure();
             btnGpsStop.Enabled = false;
@@ -266,6 +272,8 @@ namespace AgOpenGPS
             lastTrackSample = DateTime.Now;
             trackDistanceMetres = 0;
             gpsMeasureActive = true;
+            btnGpsStart.Enabled = false;
+            btnGpsStop.Enabled = true;
             gpsMeasureTimer.Start();
             lblGpsMeasure.Text = "POMIAR AKTYWNY — potwierdzono ręcznie rozpoczęcie oprysku.";
         }
@@ -304,6 +312,8 @@ namespace AgOpenGPS
             SampleGpsSprayTrack();
             gpsMeasureActive = false;
             gpsMeasureTimer.Stop();
+            btnGpsStart.Enabled = true;
+            btnGpsStop.Enabled = false;
             double width = Convert.ToDouble(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture);
             double estimatedArea = trackDistanceMetres * width / 10000.0;
             txtArea.Text = estimatedArea.ToString("0.000", CultureInfo.InvariantCulture);
@@ -838,6 +848,9 @@ namespace AgOpenGPS
                 TotalProduct = area * dose,
                 TotalWaterLitres = area * water,
                 BoomWidthMetres = BoomWidthMeters,
+                GpsTrackDistanceMetres = trackDistanceMetres,
+                EffectiveSprayWidthMetres = trackDistanceMetres > 0 ? Convert.ToDecimal(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture) : 0m,
+                AreaMeasurementMethod = trackDistanceMetres > 0 ? "GPS_TRACK_ESTIMATE" : "MANUAL_ENTRY",
                 Latitude = position.Latitude,
                 Longitude = position.Longitude,
                 LabelVerification = "NOT_VERIFIED"
@@ -875,6 +888,9 @@ namespace AgOpenGPS
         public decimal TotalProduct { get; set; }
         public decimal TotalWaterLitres { get; set; }
         public decimal BoomWidthMetres { get; set; }
+        public double GpsTrackDistanceMetres { get; set; }
+        public decimal EffectiveSprayWidthMetres { get; set; }
+        public string AreaMeasurementMethod { get; set; }
         public double Latitude { get; set; }
         public double Longitude { get; set; }
         public string LabelVerification { get; set; }
