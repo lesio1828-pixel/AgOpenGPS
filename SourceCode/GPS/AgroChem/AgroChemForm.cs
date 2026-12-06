@@ -32,6 +32,8 @@ namespace AgOpenGPS
         private readonly Label lblVerification = new Label();
         private readonly Label lblCatalog = new Label();
         private readonly TextBox txtMrirwResults = new TextBox();
+        private readonly ListBox lstMrirwMatches = new ListBox();
+        private IList<AgroChemMrirwUseRecord> currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
 
         private const decimal BoomWidthMeters = 24m;
 
@@ -134,7 +136,7 @@ namespace AgOpenGPS
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 ColumnCount = 1,
-                RowCount = 2,
+                RowCount = 3,
                 Padding = new Padding(0, 4, 0, 4)
             };
             lblResult.Text = "Wynik obliczeń pojawi się po wybraniu „Przelicz”.";
@@ -143,11 +145,16 @@ namespace AgOpenGPS
             lblResult.Dock = DockStyle.Top;
             lblResult.BackColor = System.Drawing.Color.FromArgb(242, 247, 244);
             resultPanel.Controls.Add(lblResult, 0, 0);
+            lstMrirwMatches.Dock = DockStyle.Top;
+            lstMrirwMatches.Height = 115;
+            lstMrirwMatches.IntegralHeight = false;
+            lstMrirwMatches.SelectedIndexChanged += (s, e) => ApplySelectedMrirwMatch();
+            resultPanel.Controls.Add(lstMrirwMatches, 0, 0);
             txtMrirwResults.Multiline = true;
             txtMrirwResults.ReadOnly = true;
             txtMrirwResults.ScrollBars = ScrollBars.Vertical;
             txtMrirwResults.Dock = DockStyle.Top;
-            txtMrirwResults.Height = 150;
+            txtMrirwResults.Height = 125;
             txtMrirwResults.Font = new System.Drawing.Font("Consolas", 9F);
             txtMrirwResults.Text = "Baza zastosowań MRiRW: importuj oryginalny XLSX lub eksport CSV z oficjalnej wyszukiwarki. Wyszukuj po uprawie, preparacie lub agrofagu. To dane referencyjne, nie pełna etykieta.";
             resultPanel.Controls.Add(txtMrirwResults, 0, 1);
@@ -504,25 +511,48 @@ namespace AgOpenGPS
                 return;
             }
 
-            var output = new StringBuilder();
-            output.AppendLine("WYNIKI WYSZUKIWARKI MRiRW — " + matches.Count.ToString(CultureInfo.CurrentCulture) + " (maks. 100)");
-            output.AppendLine("UWAGA: to dane wyszukiwarki. Sprawdź aktualny rejestr i pełną etykietę; wynik nie zatwierdza zabiegu.");
-            output.AppendLine();
-            foreach (var item in matches)
+            currentMrirwMatches = matches;
+            lstMrirwMatches.BeginUpdate();
+            try
             {
-                output.AppendLine(item.ProductName + " | zezwolenie: " + item.AuthorizationNumber);
-                output.AppendLine("Uprawa: " + item.Crop + " | agrofag: " + item.Target);
-                output.AppendLine("Dawka: " + item.DoseText);
-                output.AppendLine("Termin: " + item.TimingText);
-                output.AppendLine("Ważność zezwolenia wg eksportu: " + (item.AuthorizationExpiry.HasValue ? item.AuthorizationExpiry.Value.ToString("yyyy-MM-dd") : "brak"));
-                output.AppendLine("Termin stosowania wg eksportu: " + (item.UseEndDate.HasValue ? item.UseEndDate.Value.ToString("yyyy-MM-dd") : "brak"));
-                output.AppendLine("Metoda: " + item.ApplicationMethod + " | użytkownik: " + item.UserType);
-                output.AppendLine("Łączne stosowanie: " + item.TankMixText);
-                output.AppendLine();
+                lstMrirwMatches.Items.Clear();
+                foreach (var item in matches)
+                    lstMrirwMatches.Items.Add(item.ProductName + " | " + item.Crop + " | " + item.Target);
             }
-            txtMrirwResults.Text = output.ToString();
+            finally { lstMrirwMatches.EndUpdate(); }
+            lstMrirwMatches.SelectedIndex = 0;
+            txtMrirwResults.Text = "Wybierz pozycję z listy. Program uzupełni uprawę, preparat i agrofaga. Dawka pozostaje do ręcznego potwierdzenia na podstawie aktualnej etykiety.";
             lblVerification.Text = "WYSZUKIWARKA MRiRW: znaleziono " + matches.Count.ToString(CultureInfo.CurrentCulture) +
                 " pozycji. To dane referencyjne, nie pełna etykieta i nie potwierdzenie dopuszczenia zabiegu.";
+            lblVerification.ForeColor = System.Drawing.Color.DarkRed;
+        }
+
+        private void ApplySelectedMrirwMatch()
+        {
+            int index = lstMrirwMatches.SelectedIndex;
+            if (index < 0 || index >= currentMrirwMatches.Count) return;
+            AgroChemMrirwUseRecord item = currentMrirwMatches[index];
+            txtCrop.Text = item.Crop ?? "";
+            txtProduct.Text = item.ProductName ?? "";
+            txtTarget.Text = item.Target ?? "";
+
+            var output = new StringBuilder();
+            output.AppendLine("DANE REFERENCYJNE MRiRW — NIE SĄ PEŁNĄ ETYKIETĄ");
+            output.AppendLine("Preparat: " + item.ProductName);
+            output.AppendLine("Numer zezwolenia: " + item.AuthorizationNumber);
+            output.AppendLine("Uprawa: " + item.Crop);
+            output.AppendLine("Agrofag: " + item.Target);
+            output.AppendLine("Dawka z wyszukiwarki (do sprawdzenia): " + item.DoseText);
+            output.AppendLine("Termin: " + item.TimingText);
+            output.AppendLine("Ważność zezwolenia wg eksportu: " + (item.AuthorizationExpiry.HasValue ? item.AuthorizationExpiry.Value.ToString("yyyy-MM-dd") : "brak danych"));
+            output.AppendLine("Termin stosowania wg eksportu: " + (item.UseEndDate.HasValue ? item.UseEndDate.Value.ToString("yyyy-MM-dd") : "brak danych"));
+            output.AppendLine("Metoda: " + item.ApplicationMethod);
+            output.AppendLine("Użytkownik: " + item.UserType);
+            output.AppendLine("Łączne stosowanie: " + item.TankMixText);
+            output.AppendLine();
+            output.AppendLine("Dawki, BBCH, karencję i ograniczenia potwierdź w aktualnej pełnej etykiecie. Nie wpisano automatycznie dawki liczbowej.");
+            txtMrirwResults.Text = output.ToString();
+            lblVerification.Text = "WYBRANO REKORD REFERENCYJNY MRiRW. Pola uprawa/preparat/agrofag uzupełnione; zgodność zabiegu nadal NIEPOTWIERDZONA.";
             lblVerification.ForeColor = System.Drawing.Color.DarkRed;
         }
 
