@@ -474,7 +474,7 @@ namespace AgOpenGPS
             lastTrackLongitude = position.Longitude;
             lastTrackSample = now;
             lblGpsMeasure.Text = string.Format(CultureInfo.CurrentCulture,
-                "POMIAR AKTYWNY | dystans: {0:N0} m | powierzchnia szacunkowa: {1:N3} ha",
+                "POMIAR AKTYWNY | dystans: {0:N0} m | szacunek: {1:N3} ha (bez korekty nakładek)",
                 trackDistanceMetres, trackDistanceMetres * Convert.ToDouble(txtEffectiveWidth.Text.Trim().Replace(',', '.')) / 10000.0);
         }
 
@@ -511,7 +511,7 @@ namespace AgOpenGPS
             isSettingGpsEstimatedArea = false;
             gpsAreaEstimateApplied = trackDistanceMetres > 0 && width > 0;
             lblGpsMeasure.Text = string.Format(CultureInfo.CurrentCulture,
-                "POMIAR ZAKOŃCZONY | dystans: {0:N0} m | powierzchnia szacunkowa: {1:N3} ha. Sprawdź i popraw powierzchnię przed zapisem.",
+                "POMIAR ZAKOŃCZONY | dystans: {0:N0} m | szacunek: {1:N3} ha (bez korekty nakładek). Zweryfikuj powierzchnię i popraw ją przed zapisem.",
                 trackDistanceMetres, estimatedArea);
         }
 
