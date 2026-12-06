@@ -1403,6 +1403,7 @@ namespace AgOpenGPS
             //AutoSteer
             btnAutoSteer.Enabled = false;
             isBtnAutoSteerOn = false;
+            AutoSteerStateChanged?.Invoke(isBtnAutoSteerOn);
             btnAutoSteer.Image = trk.isAutoSnapToPivot ? Properties.Resources.AutoSteerOffSnapToPivot : Properties.Resources.AutoSteerOff;
 
             //auto YouTurn shutdown
