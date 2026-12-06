@@ -13,7 +13,9 @@ This module is the first in-application step toward a crop-protection workflow i
 
 ## MRiRW use-search import
 
-The official MRiRW page publishes the use-search source as XLSX, not as a ready-made CSV export. AgroChem currently has a read-only XLSX structure preview (worksheet names and the first rows) so the real workbook layout can be inspected before mapping fields. Direct XLSX import is not implemented yet. The separate CSV importer accepts a normalized semicolon-delimited AgroChem CSV schema; do not assume that saving the official workbook as CSV will match it. Imported search records are stored in `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\mrirw-use-search.xml`; the previous local set is copied into the `archive` subfolder before replacement. Search is available by product, crop, and target. These records are references, not complete labels, and must not approve a treatment.
+The form supports direct import of the official MRiRW XLSX workbook and the semicolon-delimited CSV export. The XLSX importer locates a worksheet by the complete set of 18 official column names (including `nazwa`, `NrZezw`, `uprawa`, `agrofag`, `dawka`, `termin`, and the remaining official fields). It reads shared strings and inline strings, preserves multiline text, and converts Excel 1900-date-system serial values in the three authorization/sale/use date columns. It does not infer missing data or silently map unknown column names.
+
+The local reference catalogue is stored in `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\mrirw-use-search.xml`; the previous local set is copied into the `archive` subfolder before replacement. Search is available by product, crop, and target. These records are from the MRiRW use-search dataset, not complete product labels, and must not by themselves approve a treatment. The XLSX importer requires the expected official 18-column schema; if MRiRW changes it, import is rejected until the mapping is reviewed.
 
 Official source: https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin---zastosowanie (source update shown by MRiRW: 01.12.2026).
 
