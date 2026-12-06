@@ -728,6 +728,11 @@ namespace AgOpenGPS
                     if (toolbarVisible) geoportalPanel.Visible = true;
                 }
 
+                // The toolbar is intentionally excluded from the captured map.
+                // Keep the orthophoto source credit on the saved OpenGL texture.
+                if (chkGeoportalOrtho != null && chkGeoportalOrtho.Checked)
+                    DrawGeoportalAttribution(bitmap);
+
                 if (!isColorMap)
                 {
                     bitmap = glm.MakeGrayscale3(bitmap);
@@ -735,6 +740,26 @@ namespace AgOpenGPS
                 bingMap = new BingMap(geoBoundingBox, bitmap);
             }
             return bingMap;
+        }
+
+        private static void DrawGeoportalAttribution(Bitmap bitmap)
+        {
+            if (bitmap == null || bitmap.Width < 80 || bitmap.Height < 20) return;
+
+            const string attribution = "Źródło: GUGiK / geoportal.gov.pl";
+            using (Graphics graphics = Graphics.FromImage(bitmap))
+            using (Font font = new Font("Tahoma", 8f, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(245, 35, 45, 50)))
+            using (SolidBrush backgroundBrush = new SolidBrush(Color.FromArgb(205, 255, 255, 255)))
+            {
+                SizeF measured = graphics.MeasureString(attribution, font);
+                float x = Math.Max(2f, bitmap.Width - measured.Width - 12f);
+                float y = Math.Max(2f, bitmap.Height - measured.Height - 8f);
+                RectangleF background = new RectangleF(x - 4f, y - 2f,
+                    measured.Width + 8f, measured.Height + 4f);
+                graphics.FillRectangle(backgroundBrush, background);
+                graphics.DrawString(attribution, font, textBrush, x, y);
+            }
         }
 
         private void SetAndSaveBingMap(BingMap bingMap)
