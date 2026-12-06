@@ -9,20 +9,23 @@ using GMap.NET.Projections;
 namespace AgOpenGPS
 {
     /// <summary>
-    /// GUGiK standard orthophotomap WMTS provider (Web Mercator tile matrix).
+    /// GUGiK standard orthophotomap WMS provider requested in Web Mercator.
+    /// EPSG:3857 matches the XYZ tile grid used by GMap.NET.
     /// </summary>
     internal sealed class GeoportalOrthoProvider : GMapProvider
     {
         private static readonly Guid ProviderId = new Guid("8F56C36A-7B7B-4B15-9A8B-2D58E9A30F01");
 
         public static readonly GeoportalOrthoProvider Instance = new GeoportalOrthoProvider();
-        private const string Endpoint = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution";
+        private const string Endpoint = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution";
+        private const double WebMercatorHalfWorld = 20037508.342789244;
+        private const int TileSize = 256;
 
         private GMapProvider[] overlays;
 
         private GeoportalOrthoProvider()
         {
-            MaxZoom = 19;
+            MaxZoom = 23;
         }
 
         public override Guid Id { get { return ProviderId; } }
@@ -55,8 +58,9 @@ namespace AgOpenGPS
 
         public override PureImage GetTileImage(GPoint pos, int zoom)
         {
-            // WMTS EPSG:3857 uses a 2^zoom square tile matrix. Reject invalid
-            // coordinates before constructing a request to the public service.
+            // Request the same XYZ Web Mercator extent from the GUGiK WMS.
+            // The WMS response is already in EPSG:3857, so no client-side
+            // raster reprojection or coordinate approximation is required.
             if (zoom < 0 || zoom > MaxZoom)
                 return null;
 
@@ -64,12 +68,17 @@ namespace AgOpenGPS
             if (pos.X < 0 || pos.Y < 0 || pos.X >= tileCount || pos.Y >= tileCount)
                 return null;
 
+            double tileSpan = (WebMercatorHalfWorld * 2.0) / tileCount;
+            double minX = -WebMercatorHalfWorld + (pos.X * tileSpan);
+            double maxX = minX + tileSpan;
+            double maxY = WebMercatorHalfWorld - (pos.Y * tileSpan);
+            double minY = maxY - tileSpan;
+
             string url = string.Format(CultureInfo.InvariantCulture,
-                Endpoint + "?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
-                "&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg" +
-                "&TILEMATRIXSET=EPSG:3857&TILEMATRIX=EPSG:3857:{0}" +
-                "&TILEROW={1}&TILECOL={2}",
-                zoom, pos.Y, pos.X);
+                Endpoint + "?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap" +
+                "&LAYERS=Raster&STYLES=default&FORMAT=image/jpeg" +
+                "&CRS=EPSG:3857&BBOX={0},{1},{2},{3}&WIDTH={4}&HEIGHT={4}",
+                minX, minY, maxX, maxY, TileSize);
 
             return GetTileImageUsingHttp(url);
         }
