@@ -62,6 +62,23 @@ namespace AgOpenGPS
             Font = new System.Drawing.Font("Tahoma", 10F);
             BuildLayout();
             gps.AutoSteerStateChanged += OnAutoSteerStateChanged;
+            FormClosing += (sender, args) =>
+            {
+                bool applicationIsClosing =
+                    args.CloseReason == CloseReason.FormOwnerClosing ||
+                    args.CloseReason == CloseReason.ApplicationExitCall ||
+                    args.CloseReason == CloseReason.WindowsShutDown;
+
+                if (!applicationIsClosing && (gpsMeasureActive || gpsMeasurePaused))
+                {
+                    args.Cancel = true;
+                    MessageBox.Show(
+                        "Pomiar GPS nie został zakończony. Najpierw zakończ pomiar przyciskiem „Zakończ pomiar” i zapisz zabieg. Zamknięcie okna w tej chwili przerwałoby niezapisany ślad.",
+                        "Aktywny pomiar GPS",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+            };
             FormClosed += (sender, args) =>
             {
                 gps.AutoSteerStateChanged -= OnAutoSteerStateChanged;
