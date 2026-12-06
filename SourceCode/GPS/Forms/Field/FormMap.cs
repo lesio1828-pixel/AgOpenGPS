@@ -715,7 +715,18 @@ namespace AgOpenGPS
             if (!tooBig)
             {
                 Bitmap bitmap = new Bitmap(gMapControl.Width, gMapControl.Height);
-                gMapControl.DrawToBitmap(bitmap, new Rectangle(0, 0, bitmap.Width, bitmap.Height));
+                // The Geoportal toolbar is a child control layered over the map.
+                // Do not bake its buttons into the OpenGL background texture.
+                bool toolbarVisible = geoportalPanel != null && geoportalPanel.Visible;
+                try
+                {
+                    if (toolbarVisible) geoportalPanel.Visible = false;
+                    gMapControl.DrawToBitmap(bitmap, new Rectangle(0, 0, bitmap.Width, bitmap.Height));
+                }
+                finally
+                {
+                    if (toolbarVisible) geoportalPanel.Visible = true;
+                }
 
                 if (!isColorMap)
                 {
