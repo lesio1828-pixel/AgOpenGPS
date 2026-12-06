@@ -147,6 +147,13 @@ namespace AgOpenGPS
 
         private bool DrawActiveFieldBoundary(List<PointLatLng> mapPoints)
         {
+            RecordListItem selected = recordsList.SelectedItem as RecordListItem;
+            if (selected == null ||
+                !string.Equals(selected.Record.FieldName == null ? "" : selected.Record.FieldName.Trim(),
+                    gps.displayFieldName == null ? "" : gps.displayFieldName.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                return false;
+
             if (gps.bnd == null || gps.bnd.bndList == null || gps.bnd.bndList.Count == 0 ||
                 gps.AppModel.LocalPlane == null)
                 return false;
