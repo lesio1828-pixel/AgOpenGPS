@@ -806,6 +806,13 @@ namespace AgOpenGPS
 
         private void SaveRecord()
         {
+            if (gpsMeasureActive)
+            {
+                MessageBox.Show(this, "Najpierw zakończ pomiar GPS. Nie można zapisać niezamkniętego przejazdu.",
+                    "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             decimal area, dose, water;
             if (!TryGetValues(out area, out dose, out water)) return;
 
