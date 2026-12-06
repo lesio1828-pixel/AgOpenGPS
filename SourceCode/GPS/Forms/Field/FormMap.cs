@@ -760,8 +760,13 @@ namespace AgOpenGPS
                 BingMap bingMap = CreateBingMap();
                 if (bingMap == null)
                 {
-                    FormDialog.Show("BingMap Error", "Map Too Large", DialogSeverity.Error);
-                    Log.EventWriter("BingMap, Map Too Large");
+                    // Keep the previously loaded background map intact when the
+                    // selected Geoportal/Bing view cannot be captured.
+                    cboxDrawMap.Checked = false;
+                    cboxDrawMap.Image = Properties.Resources.MappingOff;
+                    FormDialog.Show("Mapa tła", "Nie udało się zapisać widocznego obszaru mapy. Poprzednie tło pozostaje bez zmian.", DialogSeverity.Error);
+                    Log.EventWriter("Background map capture failed; previous map retained");
+                    return;
                 }
                 SetAndSaveBingMap(bingMap);
             }
