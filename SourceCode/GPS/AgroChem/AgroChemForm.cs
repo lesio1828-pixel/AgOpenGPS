@@ -264,7 +264,7 @@ namespace AgOpenGPS
             var previousApplications = new List<DateTime>();
             foreach (var record in history)
             {
-                if (record.DateLocal.Date < DateTime.Today &&
+                if (record.DateLocal < DateTime.Now &&
                     string.Equals(record.FieldName ?? "", gps.displayFieldName ?? "", StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(record.Crop ?? "", txtCrop.Text.Trim(), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(record.Product ?? "", txtProduct.Text.Trim(), StringComparison.OrdinalIgnoreCase))
