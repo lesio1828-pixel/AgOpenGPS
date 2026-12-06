@@ -74,7 +74,7 @@ namespace AgOpenGPS
             foreach (var r in records.OrderBy(x => x.DateLocal))
                 rows.Add(new object[] { r.DateLocal.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), r.FieldName, r.Crop, r.Product, r.Target,
                     r.Bbch.HasValue ? (object)r.Bbch.Value : "", r.PlannedHarvestDate.HasValue ? r.PlannedHarvestDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "",
-                    r.AreaHa, r.AreaMeasurementMethod, r.LabelVerification });
+                    r.AreaHa, r.AreaMeasurementMethod == "GPS_TRACK_ESTIMATE" ? "Szacunek GPS — bez korekty nakładek" : "Wpis ręczny", r.LabelVerification });
             return rows;
         }
 
