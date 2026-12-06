@@ -303,7 +303,7 @@ namespace AgOpenGPS
             root.Controls.Add(actions, 0, 5);
         }
 
-        private static void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
+        private void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
         {
             int row = table.RowCount++;
             table.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
