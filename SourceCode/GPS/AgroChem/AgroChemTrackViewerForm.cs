@@ -92,10 +92,9 @@ namespace AgOpenGPS
             dateToFilter.ValueChanged += (sender, args) => ApplyFilters();
 
             searchFilter.Width = 260;
-            searchFilter.PlaceholderText = "Preparat, uprawa lub agrofag...";
             searchFilter.TextChanged += (sender, args) => ApplyFilters();
 
-            filterPanel.Controls.Add(new Label { Text = "Szukaj:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
+            filterPanel.Controls.Add(new Label { Text = "Szukaj (preparat/uprawa/agrofag):", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
             filterPanel.Controls.Add(searchFilter);
             filterPanel.Controls.Add(new Label { Text = "Pole:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
             filterPanel.Controls.Add(fieldFilter);
