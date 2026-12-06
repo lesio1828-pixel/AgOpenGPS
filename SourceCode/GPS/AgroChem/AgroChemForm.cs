@@ -268,6 +268,12 @@ namespace AgOpenGPS
             if (gpsMeasurePaused)
             {
                 var resumePosition = gps.AppModel.CurrentLatLon;
+                if (!IsValidGpsCoordinate(resumePosition.Latitude, resumePosition.Longitude))
+                {
+                    MessageBox.Show(this, "Brak poprawnej pozycji GPS. Nie można wznowić pomiaru.",
+                        "Pomiar GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
                 lastTrackLatitude = resumePosition.Latitude;
                 lastTrackLongitude = resumePosition.Longitude;
                 lastTrackSample = DateTime.Now;
@@ -294,6 +300,12 @@ namespace AgOpenGPS
             }
 
             var position = gps.AppModel.CurrentLatLon;
+            if (!IsValidGpsCoordinate(position.Latitude, position.Longitude))
+            {
+                MessageBox.Show(this, "Brak poprawnej pozycji GPS. Poczekaj na ustalenie pozycji przed rozpoczęciem pomiaru.",
+                    "Pomiar GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             lastTrackLatitude = position.Latitude;
             lastTrackLongitude = position.Longitude;
             lastTrackSample = DateTime.Now;
