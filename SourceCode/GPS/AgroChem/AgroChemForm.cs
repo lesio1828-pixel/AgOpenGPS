@@ -935,8 +935,13 @@ namespace AgOpenGPS
         }
         private bool TryReadDecimal(TextBox box, string caption, out decimal value)
         {
-            if (decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out value) ||
-                decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out value))
+            // Accept comma or dot as the decimal separator without treating a dot
+            // as a thousands separator on Polish Windows installations.
+            string normalized = (box.Text ?? "").Trim().Replace(',', '.');
+            const NumberStyles styles = NumberStyles.AllowLeadingSign |
+                NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite |
+                NumberStyles.AllowTrailingWhite;
+            if (decimal.TryParse(normalized, styles, CultureInfo.InvariantCulture, out value))
                 return true;
 
             MessageBox.Show(this, "Wpisz poprawną wartość: " + caption + ".", "AgroChem GPS",
