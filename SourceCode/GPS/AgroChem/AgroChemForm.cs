@@ -167,7 +167,8 @@ namespace AgOpenGPS
             var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
             var btnImportMrirw = new Button { Text = "Import CSV AgroChem", Width = 165, Height = 42 };
             var btnSearchMrirw = new Button { Text = "Szukaj MRiRW", Width = 135, Height = 42 };
-            var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 175, Height = 42 };
+            var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX", Width = 145, Height = 42 };
+            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 175, Height = 42 };
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
@@ -176,6 +177,7 @@ namespace AgOpenGPS
             btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
             btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
+            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
@@ -184,6 +186,7 @@ namespace AgOpenGPS
             actions.Controls.Add(btnImportMrirw);
             actions.Controls.Add(btnSearchMrirw);
             actions.Controls.Add(btnInspectXlsx);
+            actions.Controls.Add(btnImportXlsx);
             root.Controls.Add(actions, 0, 5);
         }
 
@@ -322,6 +325,58 @@ namespace AgOpenGPS
             lblVerification.Text = "WYNIK: " + result.Status + "\r\n" + string.Join("\r\n", lines);
             lblVerification.ForeColor = result.Status == "RULES_MATCH_LABEL_DATA" ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
         }
+        private void ImportMrirwXlsx()
+        {
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = "Wybierz oryginalny plik XLSX MRiRW";
+                dialog.Filter = "Skoroszyty Excel (*.xlsx)|*.xlsx";
+                dialog.CheckFileExists = true;
+                dialog.Multiselect = false;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                AgroChemMrirwImportResult imported;
+                try
+                {
+                    using (var stream = new FileStream(dialog.FileName, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        imported = AgroChemMrirwUseImporter.ImportXlsx(stream, DateTime.Today);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się zaimportować XLSX MRiRW: " + ex.Message,
+                        "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                if (imported.Records.Count == 0)
+                {
+                    MessageBox.Show(this, "Nie znaleziono poprawnych rekordów.\r\n" + string.Join("\r\n", imported.Errors),
+                        "Import XLSX MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                string summary = "Zaimportowane rekordy zastosowań: " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\r\nOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\r\nData importu: " + DateTime.Today.ToString("yyyy-MM-dd") +
+                    "\r\n\r\nDane pochodzą z wyszukiwarki MRiRW i nie zastępują pełnej etykiety. Poprzednia baza zostanie zarchiwizowana.\r\n\r\nKontynuować?";
+                if (imported.Errors.Count > 0) summary += "\r\n\r\nBłędy:\r\n" + string.Join("\r\n", imported.Errors);
+                if (MessageBox.Show(this, summary, "Potwierdź import XLSX", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+
+                try
+                {
+                    AgroChemMrirwCatalog.Replace(imported.Records);
+                    txtMrirwResults.Text = "Zaimportowano " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
+                        " rekordów z pliku XLSX MRiRW. Dane są referencyjne i nie zatwierdzają zabiegu.";
+                    RefreshCatalogStatus();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się zapisać lokalnej bazy MRiRW: " + ex.Message,
+                        "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
         private void InspectMrirwXlsx()
         {
             using (var dialog = new OpenFileDialog())
