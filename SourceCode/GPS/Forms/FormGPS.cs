@@ -99,6 +99,9 @@ namespace AgOpenGPS
 
         public bool isBtnAutoSteerOn;
 
+        // Notifies add-on modules when the operator changes AutoSteer state.
+        public event Action<bool> AutoSteerStateChanged;
+
         //if we are saving a file
         public bool isSavingFile = false;
 
