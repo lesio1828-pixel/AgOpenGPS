@@ -1074,7 +1074,7 @@ namespace AgOpenGPS
                                 CsvCell(record.BoomWidthMetres.ToString(CultureInfo.InvariantCulture), false),
                                 CsvCell(record.EffectiveSprayWidthMetres.ToString(CultureInfo.InvariantCulture), false),
                                 CsvCell(record.GpsTrackDistanceMetres.ToString("0.0", CultureInfo.InvariantCulture), false),
-                                CsvCell(record.AreaMeasurementMethod, true),
+                                CsvCell(record.AreaMeasurementMethod == "GPS_TRACK_ESTIMATE" ? "Szacunek GPS — bez korekty nakładek" : "Wpis ręczny", true),
                                 CsvCell(record.GpsTrack == null ? "0" : record.GpsTrack.Count.ToString(CultureInfo.InvariantCulture), false),
                                 CsvCell(record.Latitude.ToString("0.0000000", CultureInfo.InvariantCulture), false),
                                 CsvCell(record.Longitude.ToString("0.0000000", CultureInfo.InvariantCulture), false),
