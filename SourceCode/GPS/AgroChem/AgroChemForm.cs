@@ -1084,7 +1084,7 @@ namespace AgOpenGPS
             {
                 string trimmed = safeValue.TrimStart();
                 if (trimmed.Length > 0 && (trimmed[0] == '=' || trimmed[0] == '+' ||
-                    trimmed[0] == '-' || trimmed[0] == '@' || trimmed[0] == '\\t'))
+                    trimmed[0] == '-' || trimmed[0] == '@' || trimmed[0] == '\t'))
                     safeValue = "'" + safeValue;
             }
             return "\"" + safeValue.Replace("\"", "\"\"") + "\"";
