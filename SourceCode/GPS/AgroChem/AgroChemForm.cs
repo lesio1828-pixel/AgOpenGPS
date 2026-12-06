@@ -436,11 +436,14 @@ namespace AgOpenGPS
             try
             {
                 int count = AgroChemLabelCatalog.Load().Count;
-                lblCatalog.Text = "Lokalna baza etykiet: " + count.ToString(CultureInfo.CurrentCulture) + " rekordów zastosowań.";
+                int searchCount = AgroChemMrirwCatalog.Load().Count;
+                lblCatalog.Text = "Baza etykiet zweryfikowanych: " + count.ToString(CultureInfo.CurrentCulture) +
+                    " | Baza wyszukiwarki MRiRW: " + searchCount.ToString(CultureInfo.CurrentCulture) +
+                    " (dane referencyjne, nie etykieta).";
             }
             catch (Exception ex)
             {
-                lblCatalog.Text = "Nie można odczytać lokalnej bazy etykiet: " + ex.Message;
+                lblCatalog.Text = "Nie można odczytać lokalnych baz AgroChem: " + ex.Message;
             }
         }
 
