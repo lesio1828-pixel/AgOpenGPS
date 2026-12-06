@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Windows.Forms;
 using System.Xml.Serialization;
 
@@ -29,6 +30,7 @@ namespace AgOpenGPS
         private readonly Label lblResult = new Label();
         private readonly Label lblVerification = new Label();
         private readonly Label lblCatalog = new Label();
+        private readonly TextBox txtMrirwResults = new TextBox();
 
         private const decimal BoomWidthMeters = 24m;
 
@@ -126,12 +128,29 @@ namespace AgOpenGPS
             AddField(fields, "Jednostka dawki", cmbDoseUnit, null);
             AddField(fields, "Woda (l/ha)", txtWater, "ilość cieczy roboczej");
 
+            var resultPanel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 1,
+                RowCount = 2,
+                Padding = new Padding(0, 4, 0, 4)
+            };
             lblResult.Text = "Wynik obliczeń pojawi się po wybraniu „Przelicz”.";
             lblResult.AutoSize = true;
             lblResult.Padding = new Padding(10);
             lblResult.Dock = DockStyle.Top;
             lblResult.BackColor = System.Drawing.Color.FromArgb(242, 247, 244);
-            root.Controls.Add(lblResult, 0, 4);
+            resultPanel.Controls.Add(lblResult, 0, 0);
+            txtMrirwResults.Multiline = true;
+            txtMrirwResults.ReadOnly = true;
+            txtMrirwResults.ScrollBars = ScrollBars.Vertical;
+            txtMrirwResults.Dock = DockStyle.Top;
+            txtMrirwResults.Height = 150;
+            txtMrirwResults.Font = new System.Drawing.Font("Consolas", 9F);
+            txtMrirwResults.Text = "Baza zastosowań MRiRW: zaimportuj eksport CSV z oficjalnej wyszukiwarki, a następnie szukaj po uprawie, preparacie lub agrofagu. To dane wyszukiwarki, nie pełna etykieta.";
+            resultPanel.Controls.Add(txtMrirwResults, 0, 1);
+            root.Controls.Add(resultPanel, 0, 4);
 
             var actions = new FlowLayoutPanel
             {
@@ -145,16 +164,22 @@ namespace AgOpenGPS
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
             var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
+            var btnImportMrirw = new Button { Text = "Importuj CSV MRiRW", Width = 165, Height = 42 };
+            var btnSearchMrirw = new Button { Text = "Szukaj MRiRW", Width = 135, Height = 42 };
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
             btnImport.Click += (s, e) => ImportCatalog();
             btnValidate.Click += (s, e) => ValidateCurrentUse();
+            btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
+            btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
             actions.Controls.Add(btnImport);
             actions.Controls.Add(btnValidate);
+            actions.Controls.Add(btnImportMrirw);
+            actions.Controls.Add(btnSearchMrirw);
             root.Controls.Add(actions, 0, 5);
         }
 
