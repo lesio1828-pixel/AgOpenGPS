@@ -165,7 +165,7 @@ namespace AgOpenGPS
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
             var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
-            var btnImportMrirw = new Button { Text = "Importuj CSV MRiRW", Width = 165, Height = 42 };
+            var btnImportMrirw = new Button { Text = "Import CSV AgroChem", Width = 165, Height = 42 };
             var btnSearchMrirw = new Button { Text = "Szukaj MRiRW", Width = 135, Height = 42 };
             var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 175, Height = 42 };
             btnClose.Click += (s, e) => Close();
@@ -367,7 +367,7 @@ namespace AgOpenGPS
         {
             using (var dialog = new OpenFileDialog())
             {
-                dialog.Title = "Wybierz eksport CSV z wyszukiwarki zastosowań MRiRW";
+                dialog.Title = "Wybierz CSV przygotowany w formacie importu AgroChem";
                 dialog.Filter = "Pliki CSV (*.csv)|*.csv|Wszystkie pliki (*.*)|*.*";
                 dialog.CheckFileExists = true;
                 dialog.Multiselect = false;
@@ -405,7 +405,7 @@ namespace AgOpenGPS
                 {
                     AgroChemMrirwCatalog.Replace(imported.Records);
                     txtMrirwResults.Text = "Zaimportowano " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
-                        " rekordów zastosowań MRiRW. Wpisz uprawę, preparat lub agrofag i wybierz „Szukaj MRiRW”.";
+                        " rekordów referencyjnych. Wpisz uprawę, preparat lub agrofag i wybierz „Szukaj MRiRW”.";
                 }
                 catch (Exception ex)
                 {
