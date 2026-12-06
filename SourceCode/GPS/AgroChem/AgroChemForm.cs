@@ -211,6 +211,8 @@ namespace AgOpenGPS
                 Padding = new Padding(0, 12, 0, 0)
             };
             var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
+            var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
+            btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm()) viewer.ShowDialog(this); };
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
@@ -229,6 +231,7 @@ namespace AgOpenGPS
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
             btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
             actions.Controls.Add(btnClose);
+            actions.Controls.Add(btnTracks);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
             actions.Controls.Add(btnImport);
