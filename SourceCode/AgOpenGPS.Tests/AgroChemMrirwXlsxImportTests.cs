@@ -58,7 +58,7 @@ namespace AgOpenGPS.Tests.AgroChem
                     DateTime date = i == 2 ? new DateTime(2027, 12, 1) :
                         (i == 3 ? new DateTime(2027, 6, 1) : new DateTime(2027, 12, 1));
                     cells.Append("<c r='").Append(column).Append("2'><v>")
-                        .Append(date.ToOADate().ToString(CultureInfo.InvariantCulture)).Append("</v></c>");
+                        .Append((date.ToOADate() - 2d).ToString(CultureInfo.InvariantCulture)).Append("</v></c>");
                 }
                 else
                 {
