@@ -25,6 +25,8 @@ namespace AgOpenGPS
         private readonly ComboBox fieldFilter = new ComboBox();
         private readonly DateTimePicker dateFromFilter = new DateTimePicker();
         private readonly DateTimePicker dateToFilter = new DateTimePicker();
+        private readonly TextBox searchFilter = new TextBox();
+        private readonly Label resultCount = new Label();
         private readonly GMapControl mapControl = new GMapControl();
         private readonly GMapOverlay trackOverlay = new GMapOverlay("agrochem-spray-track");
         private readonly GMapOverlay boundaryOverlay = new GMapOverlay("agrochem-field-boundary");
@@ -89,6 +91,12 @@ namespace AgOpenGPS
             dateToFilter.Checked = false;
             dateToFilter.ValueChanged += (sender, args) => ApplyFilters();
 
+            searchFilter.Width = 260;
+            searchFilter.PlaceholderText = "Preparat, uprawa lub agrofag...";
+            searchFilter.TextChanged += (sender, args) => ApplyFilters();
+
+            filterPanel.Controls.Add(new Label { Text = "Szukaj:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
+            filterPanel.Controls.Add(searchFilter);
             filterPanel.Controls.Add(new Label { Text = "Pole:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
             filterPanel.Controls.Add(fieldFilter);
             filterPanel.Controls.Add(new Label { Text = "Od:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
@@ -101,6 +109,7 @@ namespace AgOpenGPS
                 fieldFilter.SelectedIndex = 0;
                 dateFromFilter.Checked = false;
                 dateToFilter.Checked = false;
+                searchFilter.Clear();
                 ApplyFilters();
             };
             filterPanel.Controls.Add(btnClearFilters);
@@ -142,6 +151,9 @@ namespace AgOpenGPS
             details.Padding = new Padding(6);
             details.Text = "Wybierz zabieg z listy.";
             footer.Controls.Add(details);
+            resultCount.AutoSize = true;
+            resultCount.Padding = new Padding(6);
+            footer.Controls.Add(resultCount);
             var btnExportGpx = new Button { Text = "Eksportuj ślad GPX", AutoSize = true, Height = 36 };
             btnExportGpx.Click += (sender, args) => ExportSelectedTrackAsGpx();
             footer.Controls.Add(btnExportGpx);
@@ -166,6 +178,7 @@ namespace AgOpenGPS
                 return;
             }
 
+            string search = (searchFilter.Text ?? "").Trim();
             RecordListItem previous = recordsList.SelectedItem as RecordListItem;
             recordsList.BeginUpdate();
             recordsList.Items.Clear();
@@ -173,11 +186,16 @@ namespace AgOpenGPS
             {
                 if (filterByField && !string.Equals(record.FieldName, selectedField,
                     StringComparison.OrdinalIgnoreCase)) continue;
+                if (search.Length > 0 &&
+                    !ContainsText(record.Product, search) &&
+                    !ContainsText(record.Crop, search) &&
+                    !ContainsText(record.Target, search)) continue;
                 if (from.HasValue && record.DateLocal.Date < from.Value) continue;
                 if (to.HasValue && record.DateLocal.Date > to.Value) continue;
                 recordsList.Items.Add(new RecordListItem(record));
             }
             recordsList.EndUpdate();
+            resultCount.Text = "Wyniki: " + recordsList.Items.Count.ToString(CultureInfo.CurrentCulture);
 
             if (previous != null)
             {
@@ -200,6 +218,12 @@ namespace AgOpenGPS
                 mapControl.Refresh();
                 details.Text = "Brak zabiegów dla wybranych filtrów.";
             }
+        }
+
+        private static bool ContainsText(string value, string search)
+        {
+            return !string.IsNullOrEmpty(value) &&
+                value.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0;
         }
 
         private void ExportSelectedTrackAsGpx()
