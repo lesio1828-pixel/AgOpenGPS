@@ -38,8 +38,10 @@ namespace AgOpenGPS
         private readonly Label lblGpsMeasure = new Label();
         private readonly Button btnGpsStart = new Button();
         private readonly Button btnGpsStop = new Button();
+        private readonly Button btnGpsPause = new Button();
         private readonly System.Windows.Forms.Timer gpsMeasureTimer = new System.Windows.Forms.Timer();
         private bool gpsMeasureActive;
+        private bool gpsMeasurePaused;
         private double lastTrackLatitude;
         private double lastTrackLongitude;
         private DateTime lastTrackSample;
@@ -149,10 +151,16 @@ namespace AgOpenGPS
             btnGpsStop.Text = "Zakończ pomiar";
             btnGpsStop.Width = 160;
             btnGpsStop.Height = 38;
+            btnGpsPause.Text = "Wstrzymaj";
+            btnGpsPause.Width = 130;
+            btnGpsPause.Height = 38;
             btnGpsStart.Click += (sender, args) => StartGpsSprayMeasure();
             btnGpsStop.Click += (sender, args) => StopGpsSprayMeasure();
+            btnGpsPause.Click += (sender, args) => PauseGpsSprayMeasure();
             btnGpsStop.Enabled = false;
+            btnGpsPause.Enabled = false;
             gpsMeasurePanel.Controls.Add(btnGpsStart);
+            gpsMeasurePanel.Controls.Add(btnGpsPause);
             gpsMeasurePanel.Controls.Add(btnGpsStop);
             lblGpsMeasure.AutoSize = true;
             lblGpsMeasure.Text = "Pomiar GPS nieaktywny. Wpisz rzeczywistą szerokość oprysku.";
@@ -256,6 +264,22 @@ namespace AgOpenGPS
         private void StartGpsSprayMeasure()
         {
             if (gpsMeasureActive) return;
+            if (gpsMeasurePaused)
+            {
+                var resumePosition = gps.AppModel.CurrentLatLon;
+                lastTrackLatitude = resumePosition.Latitude;
+                lastTrackLongitude = resumePosition.Longitude;
+                lastTrackSample = DateTime.Now;
+                gpsMeasurePaused = false;
+                gpsMeasureActive = true;
+                btnGpsStart.Enabled = false;
+                btnGpsPause.Enabled = true;
+                btnGpsStop.Enabled = true;
+                btnGpsPause.Text = "Wstrzymaj";
+                gpsMeasureTimer.Start();
+                lblGpsMeasure.Text = "POMIAR WZNOWIONY — dystans z czasu pauzy jest pomijany.";
+                return;
+            }
             double width;
             if (!double.TryParse(txtEffectiveWidth.Text.Trim().Replace(',', '.'),
                 NumberStyles.Float, CultureInfo.InvariantCulture, out width) || width <= 0 || width > 24)
@@ -272,7 +296,9 @@ namespace AgOpenGPS
             lastTrackSample = DateTime.Now;
             trackDistanceMetres = 0;
             gpsMeasureActive = true;
+            gpsMeasurePaused = false;
             btnGpsStart.Enabled = false;
+            btnGpsPause.Enabled = true;
             btnGpsStop.Enabled = true;
             gpsMeasureTimer.Start();
             lblGpsMeasure.Text = "POMIAR AKTYWNY — potwierdzono ręcznie rozpoczęcie oprysku.";
@@ -306,13 +332,30 @@ namespace AgOpenGPS
                 trackDistanceMetres, trackDistanceMetres * Convert.ToDouble(txtEffectiveWidth.Text.Trim().Replace(',', '.')) / 10000.0);
         }
 
-        private void StopGpsSprayMeasure()
+        private void PauseGpsSprayMeasure()
         {
             if (!gpsMeasureActive) return;
             SampleGpsSprayTrack();
             gpsMeasureActive = false;
+            gpsMeasurePaused = true;
             gpsMeasureTimer.Stop();
+            btnGpsStart.Text = "Wznów pomiar";
             btnGpsStart.Enabled = true;
+            btnGpsPause.Enabled = false;
+            btnGpsStop.Enabled = true;
+            lblGpsMeasure.Text = "POMIAR WSTRZYMANY — dystans zachowany; przejazd podczas pauzy nie jest liczony.";
+        }
+
+        private void StopGpsSprayMeasure()
+        {
+            if (!gpsMeasureActive && !gpsMeasurePaused) return;
+            if (gpsMeasureActive) SampleGpsSprayTrack();
+            gpsMeasureActive = false;
+            gpsMeasurePaused = false;
+            gpsMeasureTimer.Stop();
+            btnGpsStart.Text = "Rozpocznij pomiar oprysku";
+            btnGpsStart.Enabled = true;
+            btnGpsPause.Enabled = false;
             btnGpsStop.Enabled = false;
             double width = Convert.ToDouble(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture);
             double estimatedArea = trackDistanceMetres * width / 10000.0;
@@ -806,7 +849,7 @@ namespace AgOpenGPS
 
         private void SaveRecord()
         {
-            if (gpsMeasureActive)
+            if (gpsMeasureActive || gpsMeasurePaused)
             {
                 MessageBox.Show(this, "Najpierw zakończ pomiar GPS. Nie można zapisać niezamkniętego przejazdu.",
                     "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
