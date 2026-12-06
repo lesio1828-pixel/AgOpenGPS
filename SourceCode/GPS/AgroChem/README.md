@@ -9,6 +9,7 @@ This module is the first in-application step toward a crop-protection workflow i
 - Uses the configured 24 m sprayer boom width.
 - Calculates total product quantity and carrier-water volume from entered hectares and per-hectare rates.
 - Saves records locally to `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\spray-records.xml`.
+- Exports the complete treatment history to UTF-8 CSV (semicolon-delimited, Excel-friendly), including treatment data, GPS summary, measurement method, and label-verification status. Text cells are escaped and guarded against spreadsheet-formula injection.
 - Stores the field name, timestamp, crop, product, entered area, dose, water rate, calculated quantities, boom width, GPS track distance, effective working width, area-measurement method, and timestamped GPS track points.
 
 ## MRiRW use-search import
@@ -40,7 +41,7 @@ Do not use this MVP as a substitute for checking the current product label and o
 2. Build a rules engine for crop, target pest, BBCH, dose range, maximum number of applications, intervals, buffer zones, and pre-harvest interval.
 3. Add a tank-mix compatibility workflow. Unknown combinations must remain unverified; separate product authorizations do not imply tank-mix compatibility.
 4. Improve the GPS record only after defining a trustworthy application-state source. AgOpenGPS exposes logical section states and section output states, but these do not independently prove that a manually operated sprayer valve is open or that liquid is flowing. The current GPS track is a vehicle path, not proof of sprayed coverage. A coverage map must remain an estimate unless actual section/flow feedback is available and validated.
-5. Add treatment history, offline database updates, export, and audit trail.
+5. Extend the treatment-history export with a native XLSX workbook and add an audit trail for record changes.
 6. Validate the integration against the tablet build before field use.
 
 ## Design constraints
