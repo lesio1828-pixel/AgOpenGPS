@@ -518,7 +518,7 @@ namespace AgOpenGPS
                     AgroChemGpsOverlapAnalyzer.Result overlap =
                         AgroChemGpsOverlapAnalyzer.Analyze(gpsTrackPoints, width);
                     overlapDiagnostic = overlap.HasPotentialOverlap
-                        ? "UWAGA: możliwe nakładanie pasów (" + overlap.PotentialOverlapPairs.ToString(CultureInfo.CurrentCulture) + " par)"
+                        ? "UWAGA: możliwe nakładanie pasów (" + overlap.PotentialOverlapPairs.ToString(CultureInfo.CurrentCulture) + " par, do " + overlap.MaximumPotentialOverlapWidthMetres.ToString("N1", CultureInfo.CurrentCulture) + " m szerokości)"
                         : "nie wykryto długich, równoległych nakładek";
                 }
                 catch
