@@ -213,7 +213,7 @@ namespace AgOpenGPS
             };
             var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
             var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
-            btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm()) viewer.ShowDialog(this); };
+            btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
