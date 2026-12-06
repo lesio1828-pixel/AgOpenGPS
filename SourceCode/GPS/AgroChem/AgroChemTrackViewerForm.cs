@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using GMap.NET;
 using GMap.NET.MapProviders;
 using GMap.NET.WindowsForms;
+using AgOpenGPS.Core.Models;
 
 namespace AgOpenGPS
 {
@@ -20,11 +21,14 @@ namespace AgOpenGPS
         private readonly ListBox recordsList = new ListBox();
         private readonly GMapControl mapControl = new GMapControl();
         private readonly GMapOverlay trackOverlay = new GMapOverlay("agrochem-spray-track");
+        private readonly GMapOverlay boundaryOverlay = new GMapOverlay("agrochem-field-boundary");
+        private readonly FormGPS gps;
         private readonly Label details = new Label();
         private readonly IList<AgroChemRecord> records;
 
-        public AgroChemTrackViewerForm()
+        public AgroChemTrackViewerForm(FormGPS owner)
         {
+            gps = owner ?? throw new ArgumentNullException(nameof(owner));
             Text = "AgroChem GPS – historia i ślad przejazdu";
             StartPosition = FormStartPosition.CenterParent;
             Width = 900;
@@ -57,6 +61,7 @@ namespace AgOpenGPS
             mapControl.Zoom = 17;
             mapControl.ShowCenter = false;
             mapControl.DragButton = MouseButtons.Left;
+            mapControl.Overlays.Add(boundaryOverlay);
             mapControl.Overlays.Add(trackOverlay);
             layout.Controls.Add(mapControl, 1, 0);
             try
@@ -102,14 +107,21 @@ namespace AgOpenGPS
         private void DrawSelectedTrack()
         {
             trackOverlay.Routes.Clear();
+            boundaryOverlay.Polygons.Clear();
             RecordListItem item = recordsList.SelectedItem as RecordListItem;
             List<AgroChemGpsPoint> points = item == null || item.Record.GpsTrack == null
                 ? new List<AgroChemGpsPoint>()
                 : item.Record.GpsTrack.Where(IsValid).ToList();
+            var mapPoints = new List<PointLatLng>();
+            bool hasBoundary = DrawActiveFieldBoundary(mapPoints);
 
             if (points.Count == 0)
             {
                 details.Text += "\r\nBrak poprawnych punktów GPS do wyświetlenia.";
+                details.Text += hasBoundary
+                    ? " Pokazano obrys aktywnego pola AgOpenGPS."
+                    : " Brak również obrysu aktywnego pola.";
+                FitMap(mapPoints);
                 return;
             }
 
@@ -122,14 +134,61 @@ namespace AgOpenGPS
                     AddRouteSegment(segment, ++routeNumber);
                     segment = new List<PointLatLng>();
                 }
-                segment.Add(new PointLatLng(point.Latitude, point.Longitude));
+                var location = new PointLatLng(point.Latitude, point.Longitude);
+                segment.Add(location);
+                mapPoints.Add(location);
             }
             if (segment.Count > 0) AddRouteSegment(segment, ++routeNumber);
+            details.Text += hasBoundary
+                ? "\r\nObrys: aktywna granica pola AgOpenGPS (nie granica ewidencyjna działki)."
+                : "\r\nObrys aktywnego pola niedostępny lub nieprawidłowy.";
+            FitMap(mapPoints);
+        }
 
-            double minLat = points.Min(p => p.Latitude);
-            double maxLat = points.Max(p => p.Latitude);
-            double minLng = points.Min(p => p.Longitude);
-            double maxLng = points.Max(p => p.Longitude);
+        private bool DrawActiveFieldBoundary(List<PointLatLng> mapPoints)
+        {
+            if (gps.bnd == null || gps.bnd.bndList == null || gps.bnd.bndList.Count == 0 ||
+                gps.AppModel.LocalPlane == null)
+                return false;
+
+            bool added = false;
+            for (int i = 0; i < gps.bnd.bndList.Count; i++)
+            {
+                CBoundaryList boundary = gps.bnd.bndList[i];
+                if (boundary == null || boundary.fenceLine == null || boundary.fenceLine.Count < 3)
+                    continue;
+
+                var polygonPoints = new List<PointLatLng>();
+                foreach (vec3 vertex in boundary.fenceLine)
+                {
+                    Wgs84 coordinate = gps.AppModel.LocalPlane.ConvertGeoCoordToWgs84(
+                        new GeoCoord(vertex.northing, vertex.easting));
+                    if (!coordinate.IsValid) continue;
+                    var point = new PointLatLng(coordinate.Latitude, coordinate.Longitude);
+                    polygonPoints.Add(point);
+                    mapPoints.Add(point);
+                }
+
+                if (polygonPoints.Count < 3) continue;
+                string name = i == 0 ? "Obrys zewnętrzny pola AgOpenGPS" : "Wewnętrzny obrys pola AgOpenGPS " + i;
+                var polygon = new GMapPolygon(polygonPoints, name)
+                {
+                    Stroke = new Pen(i == 0 ? Color.LimeGreen : Color.Orange, i == 0 ? 3F : 2F),
+                    Fill = new SolidBrush(Color.FromArgb(i == 0 ? 18 : 12, i == 0 ? Color.LimeGreen : Color.Orange))
+                };
+                boundaryOverlay.Polygons.Add(polygon);
+                added = true;
+            }
+            return added;
+        }
+
+        private void FitMap(List<PointLatLng> points)
+        {
+            if (points == null || points.Count == 0) return;
+            double minLat = points.Min(p => p.Lat);
+            double maxLat = points.Max(p => p.Lat);
+            double minLng = points.Min(p => p.Lng);
+            double maxLng = points.Max(p => p.Lng);
             mapControl.Position = new PointLatLng((minLat + maxLat) / 2.0, (minLng + maxLng) / 2.0);
             double span = Math.Max(Math.Max(0.00005, maxLat - minLat), Math.Max(0.00005, maxLng - minLng));
             mapControl.Zoom = Math.Max(mapControl.MinZoom, Math.Min(mapControl.MaxZoom,
