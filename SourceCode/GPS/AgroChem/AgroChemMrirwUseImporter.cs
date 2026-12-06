@@ -59,6 +59,99 @@ namespace AgOpenGPS
             "zastosowanie/uzytkownik", "srodek_mikrobiologiczny", "stosowanie_agrolotnicze"
         };
 
+        public static AgroChemMrirwImportResult ImportXlsx(Stream input, DateTime retrievedOn)
+        {
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            var inspection = AgroChemXlsxInspector.Inspect(input, 250000, 64);
+            var failure = new AgroChemMrirwImportResult();
+            if (inspection.Errors.Count > 0 && inspection.Sheets.Count == 0)
+            {
+                foreach (string error in inspection.Errors) failure.Errors.Add(error);
+                return failure;
+            }
+
+            AgroChemXlsxSheetPreview sourceSheet = null;
+            int headerRowIndex = -1;
+            foreach (var sheet in inspection.Sheets)
+            {
+                for (int rowIndex = 0; rowIndex < Math.Min(sheet.Rows.Count, 20); rowIndex++)
+                {
+                    var names = new HashSet<string>(sheet.Rows[rowIndex].Select(x => (x ?? "").Trim()),
+                        StringComparer.OrdinalIgnoreCase);
+                    if (RequiredHeaders.All(names.Contains))
+                    {
+                        sourceSheet = sheet;
+                        headerRowIndex = rowIndex;
+                        break;
+                    }
+                }
+                if (sourceSheet != null) break;
+            }
+
+            if (sourceSheet == null)
+            {
+                failure.Errors.Add("Nie znaleziono arkusza z kompletem 18 wymaganych kolumn eksportu zastosowań MRiRW.");
+                if (inspection.Errors.Count > 0)
+                    foreach (string error in inspection.Errors) failure.Errors.Add(error);
+                return failure;
+            }
+
+            var headerMap = sourceSheet.Rows[headerRowIndex]
+                .Select((value, index) => new { Name = (value ?? "").Trim(), Index = index })
+                .ToDictionary(x => x.Name, x => x.Index, StringComparer.OrdinalIgnoreCase);
+            var csv = new StringBuilder();
+            AppendCsvRow(csv, sourceSheet.Rows[headerRowIndex]);
+            for (int rowIndex = headerRowIndex + 1; rowIndex < sourceSheet.Rows.Count; rowIndex++)
+            {
+                var values = new List<string>(sourceSheet.Rows[rowIndex]);
+                int requiredLength = headerMap.Values.Max() + 1;
+                while (values.Count < requiredLength) values.Add("");
+                foreach (string dateHeader in new[] { "TerminZezw", "TerminDoSprzedazy", "TerminDoStosowania" })
+                {
+                    int column = headerMap[dateHeader];
+                    if (column < values.Count)
+                        values[column] = NormalizeExcelDate(values[column]);
+                }
+                AppendCsvRow(csv, values);
+            }
+
+            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv.ToString())))
+            {
+                var imported = Import(stream, retrievedOn);
+                if (imported.Records.Count == 0 && imported.Errors.Count == 0)
+                    imported.Errors.Add("Arkusz XLSX nie zawiera rekordów zastosowań.");
+                return imported;
+            }
+        }
+
+        private static string NormalizeExcelDate(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return value ?? "";
+            double serial;
+            if (double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out serial) &&
+                serial >= 1d && serial <= 100000d)
+            {
+                try { return DateTime.FromOADate(serial).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture); }
+                catch (ArgumentException) { return value; }
+            }
+            return value;
+        }
+
+        private static void AppendCsvRow(StringBuilder output, IEnumerable<string> values)
+        {
+            bool first = true;
+            foreach (string raw in values)
+            {
+                if (!first) output.Append(';');
+                first = false;
+                string value = raw ?? "";
+                if (value.IndexOfAny(new[] { ';', '"', '\r', '\n' }) >= 0)
+                    output.Append('"').Append(value.Replace("\"", "\"\"")).Append('"');
+                else output.Append(value);
+            }
+            output.Append("\r\n");
+        }
+
         public static AgroChemMrirwImportResult Import(Stream input, DateTime retrievedOn)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
