@@ -96,8 +96,17 @@ namespace AgOpenGPS
                 return failure;
             }
 
-            var headerMap = sourceSheet.Rows[headerRowIndex]
-                .Select((value, index) => new { Name = (value ?? "").Trim(), Index = index })
+            var headerCells = sourceSheet.Rows[headerRowIndex]
+                .Select((value, index) => new { Name = (value ?? "").Trim(), Index = index }).ToList();
+            var duplicateHeaders = headerCells.Where(x => x.Name.Length > 0)
+                .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() > 1).Select(group => group.Key).ToList();
+            if (duplicateHeaders.Count > 0)
+            {
+                failure.Errors.Add("Arkusz XLSX zawiera powtórzone kolumny: " + string.Join(", ", duplicateHeaders));
+                return failure;
+            }
+            var headerMap = headerCells.Where(x => x.Name.Length > 0)
                 .ToDictionary(x => x.Name, x => x.Index, StringComparer.OrdinalIgnoreCase);
             var csv = new StringBuilder();
             AppendCsvRow(csv, sourceSheet.Rows[headerRowIndex]);
