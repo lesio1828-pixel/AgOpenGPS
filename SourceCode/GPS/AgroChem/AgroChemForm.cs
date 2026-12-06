@@ -409,14 +409,38 @@ namespace AgOpenGPS
         {
             if (string.IsNullOrWhiteSpace(txtHarvestDate.Text)) return null;
             DateTime value;
-            return DateTime.TryParseExact(txtHarvestDate.Text.Trim(), "yyyy-MM-dd",
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out value) ? value.Date : (DateTime?)null;
+            if (!DateTime.TryParseExact(txtHarvestDate.Text.Trim(), "yyyy-MM-dd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out value))
+                throw new FormatException("Datę zbioru wpisz w formacie RRRR-MM-DD.");
+            return value.Date;
         }
 
         private void SaveRecord()
         {
             decimal area, dose, water;
             if (!TryGetValues(out area, out dose, out water)) return;
+
+            int? bbchValue = null;
+            if (!string.IsNullOrWhiteSpace(txtBbch.Text))
+            {
+                int parsedBbch;
+                if (!int.TryParse(txtBbch.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedBbch) || parsedBbch < 0 || parsedBbch > 99)
+                {
+                    MessageBox.Show(this, "BBCH musi być liczbą całkowitą od 0 do 99.", "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtBbch.Focus();
+                    return;
+                }
+                bbchValue = parsedBbch;
+            }
+
+            DateTime? harvestDate;
+            try { harvestDate = ParseHarvestDateForRecord(); }
+            catch (FormatException ex)
+            {
+                MessageBox.Show(this, ex.Message, "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtHarvestDate.Focus();
+                return;
+            }
 
             var position = gps.AppModel.CurrentLatLon;
             var record = new AgroChemRecord
@@ -426,8 +450,8 @@ namespace AgOpenGPS
                 Crop = txtCrop.Text.Trim(),
                 Product = txtProduct.Text.Trim(),
                 Target = txtTarget.Text.Trim(),
-                Bbch = string.IsNullOrWhiteSpace(txtBbch.Text) ? (int?)null : int.Parse(txtBbch.Text.Trim(), CultureInfo.InvariantCulture),
-                PlannedHarvestDate = ParseHarvestDateForRecord(),
+                Bbch = bbchValue,
+                PlannedHarvestDate = harvestDate,
                 AreaHa = area,
                 DosePerHa = dose,
                 DoseUnit = Convert.ToString(cmbDoseUnit.SelectedItem, CultureInfo.InvariantCulture),
