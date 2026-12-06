@@ -149,7 +149,7 @@ namespace AgOpenGPS
             lstMrirwMatches.Height = 115;
             lstMrirwMatches.IntegralHeight = false;
             lstMrirwMatches.SelectedIndexChanged += (s, e) => ApplySelectedMrirwMatch();
-            resultPanel.Controls.Add(lstMrirwMatches, 0, 0);
+            resultPanel.Controls.Add(lstMrirwMatches, 0, 1);
             txtMrirwResults.Multiline = true;
             txtMrirwResults.ReadOnly = true;
             txtMrirwResults.ScrollBars = ScrollBars.Vertical;
@@ -157,7 +157,7 @@ namespace AgOpenGPS
             txtMrirwResults.Height = 125;
             txtMrirwResults.Font = new System.Drawing.Font("Consolas", 9F);
             txtMrirwResults.Text = "Baza zastosowań MRiRW: importuj oryginalny XLSX lub eksport CSV z oficjalnej wyszukiwarki. Wyszukuj po uprawie, preparacie lub agrofagu. To dane referencyjne, nie pełna etykieta.";
-            resultPanel.Controls.Add(txtMrirwResults, 0, 1);
+            resultPanel.Controls.Add(txtMrirwResults, 0, 2);
             root.Controls.Add(resultPanel, 0, 4);
 
             var actions = new FlowLayoutPanel
@@ -507,6 +507,8 @@ namespace AgOpenGPS
 
             if (matches.Count == 0)
             {
+                currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
+                lstMrirwMatches.Items.Clear();
                 txtMrirwResults.Text = "Brak wyników dla podanych kryteriów w lokalnym eksporcie MRiRW.";
                 return;
             }
