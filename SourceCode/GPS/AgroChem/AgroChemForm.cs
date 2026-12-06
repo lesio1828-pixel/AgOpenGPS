@@ -167,6 +167,7 @@ namespace AgOpenGPS
             var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
             var btnImportMrirw = new Button { Text = "Importuj CSV MRiRW", Width = 165, Height = 42 };
             var btnSearchMrirw = new Button { Text = "Szukaj MRiRW", Width = 135, Height = 42 };
+            var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 175, Height = 42 };
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
@@ -174,6 +175,7 @@ namespace AgOpenGPS
             btnValidate.Click += (s, e) => ValidateCurrentUse();
             btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
             btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
+            btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
@@ -181,6 +183,7 @@ namespace AgOpenGPS
             actions.Controls.Add(btnValidate);
             actions.Controls.Add(btnImportMrirw);
             actions.Controls.Add(btnSearchMrirw);
+            actions.Controls.Add(btnInspectXlsx);
             root.Controls.Add(actions, 0, 5);
         }
 
@@ -319,6 +322,47 @@ namespace AgOpenGPS
             lblVerification.Text = "WYNIK: " + result.Status + "\r\n" + string.Join("\r\n", lines);
             lblVerification.ForeColor = result.Status == "RULES_MATCH_LABEL_DATA" ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
         }
+        private void InspectMrirwXlsx()
+        {
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = "Wybierz oryginalny plik XLSX MRiRW";
+                dialog.Filter = "Skoroszyty Excel (*.xlsx)|*.xlsx";
+                dialog.CheckFileExists = true;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                AgroChemXlsxInspectionResult inspection;
+                try
+                {
+                    using (var stream = new FileStream(dialog.FileName, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        inspection = AgroChemXlsxInspector.Inspect(stream, 8, 20);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się odczytać skoroszytu: " + ex.Message,
+                        "Podgląd XLSX MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                var output = new StringBuilder();
+                output.AppendLine("PODGLĄD STRUKTURY XLSX — bez importowania danych");
+                output.AppendLine("Arkusze: " + inspection.Sheets.Count.ToString(CultureInfo.CurrentCulture));
+                output.AppendLine("Pokazano maksymalnie 8 pierwszych wierszy i 20 kolumn każdego arkusza.");
+                output.AppendLine("Najpierw sprawdzamy rzeczywiste nagłówki i układ pliku. Podgląd nie zatwierdza zastosowania środka.");
+                output.AppendLine();
+                foreach (var sheet in inspection.Sheets)
+                {
+                    output.AppendLine("=== ARKUSZ: " + sheet.Name + " ===");
+                    foreach (var row in sheet.Rows)
+                        output.AppendLine(string.Join(" | ", row.Select(x => (x ?? "").Replace("\r", " ").Replace("\n", " "))));
+                    output.AppendLine();
+                }
+                if (inspection.Errors.Count > 0)
+                    output.AppendLine("BŁĘDY:\r\n" + string.Join("\r\n", inspection.Errors));
+                txtMrirwResults.Text = output.ToString();
+            }
+        }
+
         private void ImportMrirwUseExport()
         {
             using (var dialog = new OpenFileDialog())
