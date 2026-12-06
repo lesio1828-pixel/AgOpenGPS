@@ -1,0 +1,28 @@
+name: Geoportal Test App
+
+on:
+  push:
+    branches:
+      - agrochem-gps-mvp
+    paths:
+      - 'Tools/GeoportalTest/**'
+      - '.github/workflows/geoportal-test.yml'
+  workflow_dispatch:
+
+jobs:
+  build-test-app:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+      - name: Restore
+        run: dotnet restore Tools/GeoportalTest/GeoportalTest.csproj
+      - name: Build
+        run: dotnet build Tools/GeoportalTest/GeoportalTest.csproj --no-restore --configuration Release
+      - name: Upload test application
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoportalTest-Windows
+          path: Tools/GeoportalTest/bin/Release/net48/
