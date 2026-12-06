@@ -31,6 +31,7 @@ namespace AgOpenGPS
         private readonly GMapOverlay trackOverlay = new GMapOverlay("agrochem-spray-track");
         private readonly GMapOverlay boundaryOverlay = new GMapOverlay("agrochem-field-boundary");
         private readonly GMapOverlay overlapOverlay = new GMapOverlay("agrochem-potential-overlap");
+        private readonly CheckBox showOverlapLayer = new CheckBox();
         private readonly FormGPS gps;
         private readonly Label details = new Label();
         private readonly IList<AgroChemRecord> records;
@@ -155,6 +156,24 @@ namespace AgOpenGPS
             resultCount.AutoSize = true;
             resultCount.Padding = new Padding(6);
             footer.Controls.Add(resultCount);
+            showOverlapLayer.Text = "Pokaż możliwe nakładki";
+            showOverlapLayer.AutoSize = true;
+            showOverlapLayer.Checked = true;
+            showOverlapLayer.Padding = new Padding(6);
+            showOverlapLayer.CheckedChanged += (sender, args) =>
+            {
+                overlapOverlay.IsVisibile = showOverlapLayer.Checked;
+                mapControl.Refresh();
+            };
+            footer.Controls.Add(showOverlapLayer);
+            var overlapLegend = new Label
+            {
+                AutoSize = true,
+                Text = "Legenda: niebieski — ślad GPS; pomarańczowy — potencjalne nakładanie",
+                ForeColor = Color.DarkSlateGray,
+                Padding = new Padding(6)
+            };
+            footer.Controls.Add(overlapLegend);
             var btnExportGpx = new Button { Text = "Eksportuj ślad GPX", AutoSize = true, Height = 36 };
             btnExportGpx.Click += (sender, args) => ExportSelectedTrackAsGpx();
             footer.Controls.Add(btnExportGpx);
@@ -181,6 +200,7 @@ namespace AgOpenGPS
                 resultCount.Text = "Wyniki: 0";
                 trackOverlay.Routes.Clear();
                 boundaryOverlay.Polygons.Clear();
+                overlapOverlay.Routes.Clear();
                 mapControl.Refresh();
                 details.Text = "Nieprawidłowy zakres dat: data „Od” jest późniejsza niż data „Do”.";
                 return;
@@ -223,6 +243,7 @@ namespace AgOpenGPS
             {
                 trackOverlay.Routes.Clear();
                 boundaryOverlay.Polygons.Clear();
+                overlapOverlay.Routes.Clear();
                 mapControl.Refresh();
                 details.Text = "Brak zabiegów dla wybranych filtrów.";
             }
