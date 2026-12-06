@@ -38,7 +38,6 @@ namespace AgOpenGPS
         private Button btnGeoportalGps;
         private Button btnGeoportalSearch;
         private Button btnGeoportalAccept;
-        private Button btnGeoportalKeyboard;
         private CheckBox chkGeoportalOrtho;
         private CheckBox chkGeoportalMapPick;
         private FlowLayoutPanel geoportalPanel;
@@ -94,7 +93,6 @@ namespace AgOpenGPS
                 AccessibleName = "Identyfikator działki"
             };
             btnGeoportalSearch = new GeoportalButton { Text = "Szukaj ID", Size = new Size(100, 36) };
-            btnGeoportalKeyboard = new GeoportalButton { Text = "Klawiatura", Size = new Size(112, 36) };
             btnGeoportalGps = new GeoportalButton { Text = "Działka pod GPS", Size = new Size(145, 36) };
             btnGeoportalAccept = new GeoportalButton { Text = "Zatwierdź granicę", Size = new Size(150, 36), Enabled = false };
             chkGeoportalOrtho = new GeoportalToggle { Text = "Ortofoto GUGiK", Size = new Size(132, 36) };
@@ -109,7 +107,6 @@ namespace AgOpenGPS
             StyleGeoportalButton(btnGeoportalSearch);
             StyleGeoportalButton(btnGeoportalGps);
             StyleGeoportalButton(btnGeoportalAccept);
-            StyleGeoportalButton(btnGeoportalKeyboard);
             StyleGeoportalToggle(chkGeoportalOrtho);
             StyleGeoportalToggle(chkGeoportalMapPick);
 
@@ -135,7 +132,6 @@ namespace AgOpenGPS
             };
 
             txtGeoportalParcel.Enter += (s, e) => ShowTouchKeyboard();
-            btnGeoportalKeyboard.Click += (s, e) => ShowTouchKeyboard();
             btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByIdAsync();
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
             btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
@@ -150,7 +146,6 @@ namespace AgOpenGPS
 
             geoportalPanel.Controls.Add(txtGeoportalParcel);
             geoportalPanel.Controls.Add(btnGeoportalSearch);
-            geoportalPanel.Controls.Add(btnGeoportalKeyboard);
             geoportalPanel.Controls.Add(btnGeoportalGps);
             geoportalPanel.Controls.Add(btnGeoportalAccept);
             geoportalPanel.Controls.Add(chkGeoportalOrtho);
