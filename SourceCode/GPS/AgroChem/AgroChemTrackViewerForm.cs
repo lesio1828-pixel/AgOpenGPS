@@ -30,6 +30,7 @@ namespace AgOpenGPS
         private readonly GMapControl mapControl = new GMapControl();
         private readonly GMapOverlay trackOverlay = new GMapOverlay("agrochem-spray-track");
         private readonly GMapOverlay boundaryOverlay = new GMapOverlay("agrochem-field-boundary");
+        private readonly GMapOverlay overlapOverlay = new GMapOverlay("agrochem-potential-overlap");
         private readonly FormGPS gps;
         private readonly Label details = new Label();
         private readonly IList<AgroChemRecord> records;
@@ -128,6 +129,7 @@ namespace AgOpenGPS
             mapControl.DragButton = MouseButtons.Left;
             mapControl.Overlays.Add(boundaryOverlay);
             mapControl.Overlays.Add(trackOverlay);
+            mapControl.Overlays.Add(overlapOverlay);
             layout.Controls.Add(mapControl, 1, 0);
             try
             {
@@ -347,6 +349,7 @@ namespace AgOpenGPS
         {
             trackOverlay.Routes.Clear();
             boundaryOverlay.Polygons.Clear();
+            overlapOverlay.Routes.Clear();
             RecordListItem item = recordsList.SelectedItem as RecordListItem;
             List<AgroChemGpsPoint> points = item == null || item.Record.GpsTrack == null
                 ? new List<AgroChemGpsPoint>()
@@ -381,6 +384,41 @@ namespace AgOpenGPS
             details.Text += hasBoundary
                 ? "\r\nObrys: aktywna granica pola AgOpenGPS (nie granica ewidencyjna działki)."
                 : "\r\nObrys aktywnego pola niedostępny lub nieprawidłowy.";
+
+            if (item.Record.GpsTrack != null && item.Record.GpsTrack.Count >= 2 &&
+                item.Record.EffectiveSprayWidthMetres > 0 &&
+                item.Record.AreaMeasurementMethod == "GPS_TRACK_ESTIMATE")
+            {
+                try
+                {
+                    AgroChemGpsOverlapAnalyzer.Result overlap = AgroChemGpsOverlapAnalyzer.Analyze(
+                        item.Record.GpsTrack, (double)item.Record.EffectiveSprayWidthMetres);
+                    foreach (AgroChemGpsOverlapAnalyzer.PotentialOverlapSegment fragment in overlap.PotentialSegments)
+                    {
+                        var highlighted = new List<PointLatLng>
+                        {
+                            new PointLatLng(fragment.StartLatitude, fragment.StartLongitude),
+                            new PointLatLng(fragment.EndLatitude, fragment.EndLongitude)
+                        };
+                        overlapOverlay.Routes.Add(new GMapRoute(highlighted, "Możliwa nakładka")
+                        {
+                            Stroke = new Pen(Color.OrangeRed, 7F)
+                        });
+                    }
+
+                    details.Text += overlap.HasPotentialOverlap
+                        ? "\r\nPOMARAŃCZOWY: możliwe nakładki (" +
+                            overlap.PotentialOverlapPairs.ToString(CultureInfo.CurrentCulture) +
+                            " par; maks. szacowana szerokość " +
+                            overlap.MaximumPotentialOverlapWidthMetres.ToString("N1", CultureInfo.CurrentCulture) +
+                            " m). To wskazanie diagnostyczne, nie potwierdzenie oprysku."
+                        : "\r\nNie wykryto długich, równoległych nakładek.";
+                }
+                catch (Exception ex)
+                {
+                    details.Text += "\r\nAnaliza nakładek niedostępna: " + ex.Message;
+                }
+            }
             FitMap(mapPoints);
         }
 
