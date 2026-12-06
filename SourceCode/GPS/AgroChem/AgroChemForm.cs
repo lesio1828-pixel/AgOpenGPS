@@ -40,6 +40,7 @@ namespace AgOpenGPS
         private readonly Button btnGpsStop = new Button();
         private readonly Button btnGpsPause = new Button();
         private readonly System.Windows.Forms.Timer gpsMeasureTimer = new System.Windows.Forms.Timer();
+        private readonly System.Windows.Forms.Timer gpsStartWaitTimer = new System.Windows.Forms.Timer();
         private bool gpsMeasureActive;
         private bool gpsMeasurePaused;
         private double lastTrackLatitude;
@@ -83,6 +84,7 @@ namespace AgOpenGPS
             {
                 gps.AutoSteerStateChanged -= OnAutoSteerStateChanged;
                 gpsMeasureTimer.Stop();
+                gpsStartWaitTimer.Stop();
             };
             RefreshGpsContext();
             RefreshCatalogStatus();
@@ -202,6 +204,16 @@ namespace AgOpenGPS
             fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             gpsMeasureTimer.Interval = 1000;
             gpsMeasureTimer.Tick += (sender, args) => SampleGpsSprayTrack();
+            gpsStartWaitTimer.Interval = 1000;
+            gpsStartWaitTimer.Tick += (sender, args) =>
+            {
+                if (!gps.isBtnAutoSteerOn || gpsMeasureActive || gpsMeasurePaused)
+                {
+                    gpsStartWaitTimer.Stop();
+                    return;
+                }
+                OnAutoSteerStateChanged(true);
+            };
 
             var resultPanel = new TableLayoutPanel
             {
@@ -306,11 +318,15 @@ namespace AgOpenGPS
 
             if (!enabled)
             {
+                gpsStartWaitTimer.Stop();
                 StopGpsSprayMeasure();
                 return;
             }
 
             if (gpsMeasureActive || gpsMeasurePaused) return;
+
+            // Keep checking until both the real working width and a valid GPS fix are available.
+            if (!gpsStartWaitTimer.Enabled) gpsStartWaitTimer.Start();
 
             double width;
             if (!double.TryParse(txtEffectiveWidth.Text.Trim().Replace(',', '.'),
@@ -346,6 +362,7 @@ namespace AgOpenGPS
                 lastTrackLongitude = resumePosition.Longitude;
                 lastTrackSample = DateTime.Now;
                 gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude, StartsNewSegment = true });
+                gpsStartWaitTimer.Stop();
                 gpsMeasurePaused = false;
                 gpsMeasureActive = true;
                 txtEffectiveWidth.Enabled = false;
@@ -380,6 +397,7 @@ namespace AgOpenGPS
             trackDistanceMetres = 0;
             gpsTrackPoints.Clear();
             gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude, StartsNewSegment = true });
+            gpsStartWaitTimer.Stop();
             gpsMeasureActive = true;
             gpsMeasurePaused = false;
             txtEffectiveWidth.Enabled = false;
