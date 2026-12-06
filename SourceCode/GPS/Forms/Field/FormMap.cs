@@ -728,15 +728,16 @@ namespace AgOpenGPS
                     if (toolbarVisible) geoportalPanel.Visible = true;
                 }
 
-                // The toolbar is intentionally excluded from the captured map.
-                // Keep the orthophoto source credit on the saved OpenGL texture.
-                if (chkGeoportalOrtho != null && chkGeoportalOrtho.Checked)
-                    DrawGeoportalAttribution(bitmap);
-
                 if (!isColorMap)
                 {
                     bitmap = glm.MakeGrayscale3(bitmap);
                 }
+
+                // Add the source credit after optional grayscale conversion so
+                // the attribution remains crisp and readable on the saved texture.
+                if (chkGeoportalOrtho != null && chkGeoportalOrtho.Checked)
+                    DrawGeoportalAttribution(bitmap);
+
                 bingMap = new BingMap(geoBoundingBox, bitmap);
             }
             return bingMap;
