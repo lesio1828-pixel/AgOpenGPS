@@ -254,6 +254,8 @@ namespace AgOpenGPS
             var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
             var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
             btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
+            var btnExportRecords = new Button { Text = "Eksport ewidencji CSV", Width = 190, Height = 42 };
+            btnExportRecords.Click += (sender, args) => ExportRecordsToCsv();
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
@@ -273,6 +275,7 @@ namespace AgOpenGPS
             btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnTracks);
+            actions.Controls.Add(btnExportRecords);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
             actions.Controls.Add(btnImport);
@@ -984,6 +987,107 @@ namespace AgOpenGPS
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out value))
                 throw new FormatException("Datę zbioru wpisz w formacie RRRR-MM-DD.");
             return value.Date;
+        }
+
+        private void ExportRecordsToCsv()
+        {
+            IList<AgroChemRecord> records;
+            try
+            {
+                records = AgroChemRecordStore.LoadAll();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można odczytać historii zabiegów: " + ex.Message,
+                    "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (records.Count == 0)
+            {
+                MessageBox.Show(this, "Ewidencja nie zawiera jeszcze żadnych zapisanych zabiegów.",
+                    "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (var dialog = new SaveFileDialog
+            {
+                Title = "Eksportuj ewidencję zabiegów do CSV",
+                Filter = "Plik CSV (*.csv)|*.csv",
+                DefaultExt = "csv",
+                AddExtension = true,
+                FileName = "AgroChem_ewidencja_" + DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture) + ".csv"
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    using (var writer = new StreamWriter(dialog.FileName, false, new UTF8Encoding(true)))
+                    {
+                        writer.WriteLine(string.Join(";", new[]
+                        {
+                            "Data zabiegu", "Pole", "Uprawa", "Preparat", "Agrofag / cel", "BBCH",
+                            "Planowany zbiór", "Powierzchnia ha", "Dawka/ha", "Jednostka dawki",
+                            "Woda l/ha", "Łączna ilość preparatu", "Łączna ilość wody l",
+                            "Szerokość belki m", "Szerokość robocza m", "Dystans GPS m",
+                            "Metoda pomiaru powierzchni", "Liczba punktów GPS", "Szerokość geograficzna",
+                            "Długość geograficzna", "Status kontroli etykiety"
+                        }));
+
+                        foreach (AgroChemRecord record in records.OrderBy(r => r.DateLocal))
+                        {
+                            var cells = new[]
+                            {
+                                CsvCell(record.DateLocal.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), false),
+                                CsvCell(record.FieldName, true),
+                                CsvCell(record.Crop, true),
+                                CsvCell(record.Product, true),
+                                CsvCell(record.Target, true),
+                                CsvCell(record.Bbch.HasValue ? record.Bbch.Value.ToString(CultureInfo.InvariantCulture) : "", false),
+                                CsvCell(record.PlannedHarvestDate.HasValue ? record.PlannedHarvestDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "", false),
+                                CsvCell(record.AreaHa.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.DosePerHa.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.DoseUnit, true),
+                                CsvCell(record.WaterPerHa.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.TotalProduct.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.TotalWaterLitres.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.BoomWidthMetres.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.EffectiveSprayWidthMetres.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.GpsTrackDistanceMetres.ToString("0.0", CultureInfo.InvariantCulture), false),
+                                CsvCell(record.AreaMeasurementMethod, true),
+                                CsvCell(record.GpsTrack == null ? "0" : record.GpsTrack.Count.ToString(CultureInfo.InvariantCulture), false),
+                                CsvCell(record.Latitude.ToString("0.0000000", CultureInfo.InvariantCulture), false),
+                                CsvCell(record.Longitude.ToString("0.0000000", CultureInfo.InvariantCulture), false),
+                                CsvCell(record.LabelVerification, true)
+                            };
+                            writer.WriteLine(string.Join(";", cells));
+                        }
+                    }
+
+                    MessageBox.Show(this,
+                        "Wyeksportowano " + records.Count.ToString(CultureInfo.CurrentCulture) +
+                        " zabiegów. Plik CSV jest zapisany w UTF-8 z separatorem średnikowym i można go otworzyć w Excelu.",
+                        "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się wyeksportować ewidencji: " + ex.Message,
+                        "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private static string CsvCell(string value, bool protectFormula)
+        {
+            string safeValue = value ?? "";
+            if (protectFormula)
+            {
+                string trimmed = safeValue.TrimStart();
+                if (trimmed.Length > 0 && (trimmed[0] == '=' || trimmed[0] == '+' ||
+                    trimmed[0] == '-' || trimmed[0] == '@' || trimmed[0] == '\\t'))
+                    safeValue = "'" + safeValue;
+            }
+            return "\"" + safeValue.Replace("\"", "\"\"") + "\"";
         }
 
         private void SaveRecord()
