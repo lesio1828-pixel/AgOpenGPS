@@ -10,6 +10,7 @@ This module is the first in-application step toward a crop-protection workflow i
 - Calculates total product quantity and carrier-water volume from entered hectares and per-hectare rates.
 - Saves records locally to `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\spray-records.xml`.
 - Exports the complete treatment history to UTF-8 CSV (semicolon-delimited, Excel-friendly), including treatment data, GPS summary, measurement method, and label-verification status. Text cells are escaped and guarded against spreadsheet-formula injection.
+- Exports a native XLSX workbook with separate `Zabiegi`, `Dawki i ilosci`, and `GPS` worksheets. GPS rows are explicitly identified as vehicle-track observations, not proof of liquid flow or sprayed coverage.
 - Stores the field name, timestamp, crop, product, entered area, dose, water rate, calculated quantities, boom width, GPS track distance, effective working width, area-measurement method, and timestamped GPS track points.
 
 ## MRiRW use-search import
