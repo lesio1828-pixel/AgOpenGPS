@@ -102,6 +102,9 @@ namespace AgOpenGPS
         // Notifies add-on modules when the operator changes AutoSteer state.
         public event Action<bool> AutoSteerStateChanged;
 
+        // Keep AgroChem available alongside the main guidance window.
+        private AgroChemForm agroChemForm;
+
         //if we are saving a file
         public bool isSavingFile = false;
 
@@ -325,8 +328,19 @@ namespace AgOpenGPS
             var agroChemMenuItem = new ToolStripMenuItem("AgroChem GPS");
             agroChemMenuItem.Click += (sender, args) =>
             {
-                using (var form = new AgroChemForm(this))
-                    form.ShowDialog(this);
+                if (agroChemForm == null || agroChemForm.IsDisposed)
+                {
+                    agroChemForm = new AgroChemForm(this);
+                    agroChemForm.FormClosed += (formSender, formArgs) => agroChemForm = null;
+                    agroChemForm.Show(this);
+                }
+                else
+                {
+                    if (agroChemForm.WindowState == FormWindowState.Minimized)
+                        agroChemForm.WindowState = FormWindowState.Normal;
+                    agroChemForm.BringToFront();
+                    agroChemForm.Activate();
+                }
             };
             toolStripBtnFieldTools.DropDownItems.Add(new ToolStripSeparator());
             toolStripBtnFieldTools.DropDownItems.Add(agroChemMenuItem);
