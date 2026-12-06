@@ -29,6 +29,7 @@ Official source: https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-r
 - The operator can also start, pause, resume, and finish a track manually.
 - Saving a treatment is blocked while track capture is active or paused; finish the measurement first.
 - The displayed area derived from GPS is an estimate: accepted track distance multiplied by the entered effective working width. It does not account for manual section switching, overlap, headlands, skipped areas, or actual spray flow.
+- Treatment history can display a separate orange-red diagnostic map layer for potential overlaps between long, near-parallel GPS track segments. The `Pokaż możliwe nakładki` checkbox toggles this layer; the blue route remains the recorded vehicle track. Highlighted fragments are clipped to the estimated shared longitudinal span and are not proof of sprayed coverage or liquid flow. The detector is heuristic and its pair count is not a count of unique field locations.
 - The treatment history labels this value `GPS_TRACK_ESTIMATE`; manually edited area is stored as `MANUAL_ENTRY`. Editing the area after GPS calculation changes its source to manual entry.
 - `GPS_TRACK_ESTIMATE` must not be interpreted as net treated area. Repeated passes are counted again, and the estimate can therefore exceed the actual field coverage. The effective width is an operator-entered value, not a sensor measurement of the liquid spray pattern.
 
