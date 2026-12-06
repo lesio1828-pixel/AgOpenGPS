@@ -510,9 +510,25 @@ namespace AgOpenGPS
             txtArea.Text = estimatedArea.ToString("0.000", CultureInfo.InvariantCulture);
             isSettingGpsEstimatedArea = false;
             gpsAreaEstimateApplied = trackDistanceMetres > 0 && width > 0;
+            string overlapDiagnostic = "analiza nakładek: brak danych";
+            if (gpsTrackPoints.Count >= 2 && width > 0)
+            {
+                try
+                {
+                    AgroChemGpsOverlapAnalyzer.Result overlap =
+                        AgroChemGpsOverlapAnalyzer.Analyze(gpsTrackPoints, width);
+                    overlapDiagnostic = overlap.HasPotentialOverlap
+                        ? "UWAGA: możliwe nakładanie pasów (" + overlap.PotentialOverlapPairs.ToString(CultureInfo.CurrentCulture) + " par)"
+                        : "nie wykryto długich, równoległych nakładek";
+                }
+                catch
+                {
+                    overlapDiagnostic = "analiza nakładek niedostępna";
+                }
+            }
             lblGpsMeasure.Text = string.Format(CultureInfo.CurrentCulture,
-                "POMIAR ZAKOŃCZONY | dystans: {0:N0} m | szacunek: {1:N3} ha (bez korekty nakładek). Zweryfikuj powierzchnię i popraw ją przed zapisem.",
-                trackDistanceMetres, estimatedArea);
+                "POMIAR ZAKOŃCZONY | dystans: {0:N0} m | szacunek: {1:N3} ha (bez korekty nakładek) | {2}. Zweryfikuj powierzchnię i popraw ją przed zapisem.",
+                trackDistanceMetres, estimatedArea, overlapDiagnostic);
         }
 
         private static bool IsValidGpsCoordinate(double latitude, double longitude)
