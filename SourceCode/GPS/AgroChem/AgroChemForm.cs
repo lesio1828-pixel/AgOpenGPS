@@ -8,9 +8,9 @@ using System.Xml.Serialization;
 namespace AgOpenGPS
 {
     /// <summary>
-    /// First AgroChem GPS screen. This MVP records a planned/completed spray entry
-    /// and calculates quantities. It deliberately does not approve pesticide use:
-    /// current MRiRW label verification is not connected yet.
+    /// AgroChem GPS screen for spray records, quantity calculations, local
+    /// label-catalog import, and exact-match checks against imported label data.
+    /// This does not control sprayer hardware or replace the official product label.
     /// </summary>
     internal sealed class AgroChemForm : Form
     {
