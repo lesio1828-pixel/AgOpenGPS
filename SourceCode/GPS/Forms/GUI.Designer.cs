@@ -363,13 +363,13 @@ namespace AgOpenGPS
                 //the main formgps window
                 if (isMetric)  //metric or imperial
                 {
-                    lblSpeed.Text = SpeedKPH;
+                    lblSpeed.Text = SpeedKPH + " " + gStr.gsKmH;
                     //btnContour.Text = XTE; //cross track error
 
                 }
                 else  //Imperial Measurements
                 {
-                    lblSpeed.Text = SpeedMPH;
+                    lblSpeed.Text = SpeedMPH + " " + gStr.gsMPH;
                     //btnContour.Text = InchXTE; //cross track error
                 }
             } //end every 1/2 second
