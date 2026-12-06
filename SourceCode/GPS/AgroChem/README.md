@@ -13,7 +13,7 @@ This module is the first in-application step toward a crop-protection workflow i
 
 ## MRiRW use-search import
 
-The form can import the semicolon-delimited CSV export from the official MRiRW use-search page into `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\mrirw-use-search.xml`. The previous local export is copied into the `archive` subfolder before replacement. Search is available by product, crop, and target. This dataset contains reference fields (including dose and timing text), but it does not contain every detailed label restriction in a normalized form. It must not be used by itself to approve a treatment. The XLSX source is not yet imported directly; export/download it as CSV first.
+The official MRiRW page publishes the use-search source as XLSX, not as a ready-made CSV export. AgroChem currently has a read-only XLSX structure preview (worksheet names and the first rows) so the real workbook layout can be inspected before mapping fields. Direct XLSX import is not implemented yet. The separate CSV importer accepts a normalized semicolon-delimited AgroChem CSV schema; do not assume that saving the official workbook as CSV will match it. Imported search records are stored in `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\mrirw-use-search.xml`; the previous local set is copied into the `archive` subfolder before replacement. Search is available by product, crop, and target. These records are references, not complete labels, and must not approve a treatment.
 
 Official source: https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin---zastosowanie (source update shown by MRiRW: 01.12.2026).
 
