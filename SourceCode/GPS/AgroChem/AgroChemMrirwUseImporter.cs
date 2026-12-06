@@ -131,7 +131,7 @@ namespace AgOpenGPS
             if (double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out serial) &&
                 serial >= 1d && serial <= 100000d)
             {
-                try { return DateTime.FromOADate(serial).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture); }
+                try { return DateTime.FromOADate(serial + 2d).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture); }
                 catch (ArgumentException) { return value; }
             }
             return value;
