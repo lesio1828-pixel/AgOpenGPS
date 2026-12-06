@@ -153,7 +153,7 @@ namespace AgOpenGPS
             AddField(fields, "Woda (l/ha)", txtWater, "ilość cieczy roboczej");
             AddField(fields, "Rzeczywista szerokość oprysku (m)", txtEffectiveWidth, "wpisz faktyczną szerokość opryskaną, nie zawsze 24 m");
             txtEffectiveWidth.Text = "";
-            txtEffectiveWidth.TextChanged += (sender, args) =>
+            txtEffectiveWidth.Leave += (sender, args) =>
             {
                 if (gps.isBtnAutoSteerOn && !gpsMeasureActive && !gpsMeasurePaused)
                     OnAutoSteerStateChanged(true);
