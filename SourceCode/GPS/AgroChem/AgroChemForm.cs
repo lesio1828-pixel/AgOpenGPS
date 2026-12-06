@@ -34,6 +34,14 @@ namespace AgOpenGPS
         private readonly TextBox txtMrirwResults = new TextBox();
         private readonly ListBox lstMrirwMatches = new ListBox();
         private IList<AgroChemMrirwUseRecord> currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
+        private readonly TextBox txtEffectiveWidth = new TextBox();
+        private readonly Label lblGpsMeasure = new Label();
+        private readonly System.Windows.Forms.Timer gpsMeasureTimer = new System.Windows.Forms.Timer();
+        private bool gpsMeasureActive;
+        private double lastTrackLatitude;
+        private double lastTrackLongitude;
+        private DateTime lastTrackSample;
+        private double trackDistanceMetres;
 
         private const decimal BoomWidthMeters = 24m;
 
@@ -130,6 +138,26 @@ namespace AgOpenGPS
             cmbDoseUnit.SelectedIndex = 0;
             AddField(fields, "Jednostka dawki", cmbDoseUnit, null);
             AddField(fields, "Woda (l/ha)", txtWater, "ilość cieczy roboczej");
+            AddField(fields, "Rzeczywista szerokość oprysku (m)", txtEffectiveWidth, "wpisz faktyczną szerokość opryskaną, nie zawsze 24 m");
+            txtEffectiveWidth.Text = "";
+            var gpsMeasurePanel = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.LeftToRight };
+            var btnGpsStart = new Button { Text = "Rozpocznij pomiar oprysku", Width = 220, Height = 38 };
+            var btnGpsStop = new Button { Text = "Zakończ pomiar", Width = 160, Height = 38 };
+            btnGpsStart.Click += (sender, args) => StartGpsSprayMeasure();
+            btnGpsStop.Click += (sender, args) => StopGpsSprayMeasure();
+            btnGpsStop.Enabled = false;
+            gpsMeasurePanel.Controls.Add(btnGpsStart);
+            gpsMeasurePanel.Controls.Add(btnGpsStop);
+            lblGpsMeasure.AutoSize = true;
+            lblGpsMeasure.Text = "Pomiar GPS nieaktywny. Wpisz rzeczywistą szerokość oprysku.";
+            gpsMeasurePanel.Controls.Add(lblGpsMeasure);
+            fields.Controls.Add(gpsMeasurePanel, 0, fields.RowCount);
+            fields.SetColumnSpan(gpsMeasurePanel, 2);
+            fields.RowCount++;
+            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            gpsMeasureTimer.Interval = 1000;
+            gpsMeasureTimer.Tick += (sender, args) => SampleGpsSprayTrack();
+            FormClosed += (sender, args) => gpsMeasureTimer.Stop();
 
             var resultPanel = new TableLayoutPanel
             {
@@ -217,6 +245,83 @@ namespace AgOpenGPS
             }
             table.Controls.Add(label, 0, row);
             table.Controls.Add(input, 1, row);
+        }
+
+        private void StartGpsSprayMeasure()
+        {
+            if (gpsMeasureActive) return;
+            double width;
+            if (!double.TryParse(txtEffectiveWidth.Text.Trim().Replace(',', '.'),
+                NumberStyles.Float, CultureInfo.InvariantCulture, out width) || width <= 0 || width > 24)
+            {
+                MessageBox.Show(this, "Wpisz rzeczywistą szerokość oprysku od 0 do 24 m. Przy ręcznych sekcjach nie zakładaj automatycznie pełnych 24 m.",
+                    "Pomiar GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtEffectiveWidth.Focus();
+                return;
+            }
+
+            var position = gps.AppModel.CurrentLatLon;
+            lastTrackLatitude = position.Latitude;
+            lastTrackLongitude = position.Longitude;
+            lastTrackSample = DateTime.Now;
+            trackDistanceMetres = 0;
+            gpsMeasureActive = true;
+            gpsMeasureTimer.Start();
+            lblGpsMeasure.Text = "POMIAR AKTYWNY — potwierdzono ręcznie rozpoczęcie oprysku.";
+        }
+
+        private void SampleGpsSprayTrack()
+        {
+            if (!gpsMeasureActive) return;
+            var position = gps.AppModel.CurrentLatLon;
+            DateTime now = DateTime.Now;
+            double elapsed = (now - lastTrackSample).TotalSeconds;
+            if (elapsed <= 0 || elapsed > 10)
+            {
+                lastTrackLatitude = position.Latitude;
+                lastTrackLongitude = position.Longitude;
+                lastTrackSample = now;
+                lblGpsMeasure.Text = "POMIAR WSTRZYMANY: przerwa w próbkach GPS; dystans nie jest doliczany.";
+                return;
+            }
+
+            double segment = DistanceMetres(lastTrackLatitude, lastTrackLongitude, position.Latitude, position.Longitude);
+            double maxPlausible = Math.Max(30.0, elapsed * 15.0);
+            if (segment <= maxPlausible && segment >= 0.5)
+                trackDistanceMetres += segment;
+
+            lastTrackLatitude = position.Latitude;
+            lastTrackLongitude = position.Longitude;
+            lastTrackSample = now;
+            lblGpsMeasure.Text = string.Format(CultureInfo.CurrentCulture,
+                "POMIAR AKTYWNY | dystans: {0:N0} m | powierzchnia szacunkowa: {1:N3} ha",
+                trackDistanceMetres, trackDistanceMetres * Convert.ToDouble(txtEffectiveWidth.Text.Trim().Replace(',', '.')) / 10000.0);
+        }
+
+        private void StopGpsSprayMeasure()
+        {
+            if (!gpsMeasureActive) return;
+            SampleGpsSprayTrack();
+            gpsMeasureActive = false;
+            gpsMeasureTimer.Stop();
+            double width = Convert.ToDouble(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture);
+            double estimatedArea = trackDistanceMetres * width / 10000.0;
+            txtArea.Text = estimatedArea.ToString("0.000", CultureInfo.InvariantCulture);
+            lblGpsMeasure.Text = string.Format(CultureInfo.CurrentCulture,
+                "POMIAR ZAKOŃCZONY | dystans: {0:N0} m | powierzchnia szacunkowa: {1:N3} ha. Sprawdź i popraw powierzchnię przed zapisem.",
+                trackDistanceMetres, estimatedArea);
+        }
+
+        private static double DistanceMetres(double lat1, double lon1, double lat2, double lon2)
+        {
+            const double earthRadius = 6371000.0;
+            double toRadians = Math.PI / 180.0;
+            double dLat = (lat2 - lat1) * toRadians;
+            double dLon = (lon2 - lon1) * toRadians;
+            double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1 * toRadians) * Math.Cos(lat2 * toRadians) *
+                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+            return earthRadius * 2.0 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1.0 - a));
         }
 
         private void RefreshGpsContext()
