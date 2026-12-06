@@ -178,6 +178,8 @@ namespace AgOpenGPS
                     double by = b.Y2 - b.Y1;
                     double bLength = Math.Sqrt(bx * bx + by * by);
                     if (bLength < MinimumChunkLengthMetres) continue;
+
+                    comparisons++;
                     double dot = Math.Abs((ax * bx + ay * by) / (aLength * bLength));
                     if (dot < minimumDot) continue;
 
@@ -195,15 +197,45 @@ namespace AgOpenGPS
                         Math.Max(Math.Min(aStart, aEnd), Math.Min(bStart, bEnd));
                     if (overlapLength < MinimumLongitudinalOverlapMetres) continue;
 
-                    comparisons++;
                     potentialPairs++;
                     maximumWidth = Math.Max(maximumWidth, overlapWidth);
-                    potentialSegments.Add(new PotentialOverlapSegment(a.Y1 / latitudeScale, a.X1 / longitudeScale, a.Y2 / latitudeScale, a.X2 / longitudeScale));
-                    potentialSegments.Add(new PotentialOverlapSegment(b.Y1 / latitudeScale, b.X1 / longitudeScale, b.Y2 / latitudeScale, b.X2 / longitudeScale));
+                    double overlapStart = Math.Max(Math.Min(aStart, aEnd), Math.Min(bStart, bEnd));
+                    double overlapEnd = Math.Min(Math.Max(aStart, aEnd), Math.Max(bStart, bEnd));
+                    potentialSegments.Add(CreateOverlapSegment(a, overlapStart, overlapEnd, ux, uy,
+                        latitudeScale, longitudeScale));
+                    potentialSegments.Add(CreateOverlapSegment(b, overlapStart, overlapEnd, ux, uy,
+                        latitudeScale, longitudeScale));
                 }
             }
 
             return new Result(comparisons, potentialPairs, maximumWidth, potentialSegments);
+        }
+
+        private static PotentialOverlapSegment CreateOverlapSegment(
+            Chunk chunk, double projectionStart, double projectionEnd,
+            double axisX, double axisY, double latitudeScale, double longitudeScale)
+        {
+            double startProjection = chunk.X1 * axisX + chunk.Y1 * axisY;
+            double endProjection = chunk.X2 * axisX + chunk.Y2 * axisY;
+            double projectionLength = endProjection - startProjection;
+            if (Math.Abs(projectionLength) < 0.000001)
+                return new PotentialOverlapSegment(
+                    chunk.Y1 / latitudeScale, chunk.X1 / longitudeScale,
+                    chunk.Y2 / latitudeScale, chunk.X2 / longitudeScale);
+
+            double startRatio = (projectionStart - startProjection) / projectionLength;
+            double endRatio = (projectionEnd - startProjection) / projectionLength;
+            startRatio = Math.Max(0.0, Math.Min(1.0, startRatio));
+            endRatio = Math.Max(0.0, Math.Min(1.0, endRatio));
+
+            double startX = chunk.X1 + (chunk.X2 - chunk.X1) * startRatio;
+            double startY = chunk.Y1 + (chunk.Y2 - chunk.Y1) * startRatio;
+            double endX = chunk.X1 + (chunk.X2 - chunk.X1) * endRatio;
+            double endY = chunk.Y1 + (chunk.Y2 - chunk.Y1) * endRatio;
+
+            return new PotentialOverlapSegment(
+                startY / latitudeScale, startX / longitudeScale,
+                endY / latitudeScale, endX / longitudeScale);
         }
 
         private static bool IsValid(AgroChemGpsPoint point)
