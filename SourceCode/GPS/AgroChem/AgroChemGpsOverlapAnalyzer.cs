@@ -24,18 +24,32 @@ namespace AgOpenGPS
             public double Length;
         }
 
+        public sealed class PotentialOverlapSegment
+        {
+            internal PotentialOverlapSegment(double startLatitude, double startLongitude, double endLatitude, double endLongitude)
+            {
+                StartLatitude = startLatitude; StartLongitude = startLongitude;
+                EndLatitude = endLatitude; EndLongitude = endLongitude;
+            }
+            public double StartLatitude { get; private set; }
+            public double StartLongitude { get; private set; }
+            public double EndLatitude { get; private set; }
+            public double EndLongitude { get; private set; }
+        }
+
         public sealed class Result
         {
-            internal Result(int comparisons, int potentialPairs, double maximumOverlapWidth)
+            internal Result(int comparisons, int potentialPairs, double maximumOverlapWidth, IList<PotentialOverlapSegment> segments)
             {
                 ComparedChunkPairs = comparisons;
                 PotentialOverlapPairs = potentialPairs;
                 MaximumPotentialOverlapWidthMetres = maximumOverlapWidth;
+                PotentialSegments = segments;
             }
-
             public int ComparedChunkPairs { get; private set; }
             public int PotentialOverlapPairs { get; private set; }
             public double MaximumPotentialOverlapWidthMetres { get; private set; }
+            public IList<PotentialOverlapSegment> PotentialSegments { get; private set; }
             public bool HasPotentialOverlap { get { return PotentialOverlapPairs > 0; } }
         }
 
@@ -51,7 +65,7 @@ namespace AgOpenGPS
                 effectiveWidthMetres <= 0.0 || effectiveWidthMetres > 100.0)
                 throw new ArgumentOutOfRangeException(nameof(effectiveWidthMetres));
 
-            if (points.Count < 2) return new Result(0, 0, 0.0);
+            if (points.Count < 2) return new Result(0, 0, 0.0, new List<PotentialOverlapSegment>());
 
             double referenceLatitude = 0.0;
             int validCount = 0;
@@ -139,6 +153,7 @@ namespace AgOpenGPS
             int comparisons = 0;
             int potentialPairs = 0;
             double maximumWidth = 0.0;
+            var potentialSegments = new List<PotentialOverlapSegment>();
             double minimumDot = Math.Cos(MaximumDirectionDifferenceDegrees * Math.PI / 180.0);
 
             for (int i = 0; i < chunks.Count; i++)
@@ -181,10 +196,12 @@ namespace AgOpenGPS
                     comparisons++;
                     potentialPairs++;
                     maximumWidth = Math.Max(maximumWidth, overlapWidth);
+                    potentialSegments.Add(new PotentialOverlapSegment(a.Y1 / latitudeScale, a.X1 / longitudeScale, a.Y2 / latitudeScale, a.X2 / longitudeScale));
+                    potentialSegments.Add(new PotentialOverlapSegment(b.Y1 / latitudeScale, b.X1 / longitudeScale, b.Y2 / latitudeScale, b.X2 / longitudeScale));
                 }
             }
 
-            return new Result(comparisons, potentialPairs, maximumWidth);
+            return new Result(comparisons, potentialPairs, maximumWidth, potentialSegments);
         }
 
         private static bool IsValid(AgroChemGpsPoint point)
