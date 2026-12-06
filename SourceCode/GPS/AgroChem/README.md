@@ -9,7 +9,7 @@ This module is the first in-application step toward a crop-protection workflow i
 - Uses the configured 24 m sprayer boom width.
 - Calculates total product quantity and carrier-water volume from entered hectares and per-hectare rates.
 - Saves records locally to `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\spray-records.xml`.
-- Stores the field name, timestamp, crop, product, entered area, dose, water rate, calculated quantities, boom width, and GPS position at the time of saving.
+- Stores the field name, timestamp, crop, product, entered area, dose, water rate, calculated quantities, boom width, GPS track distance, effective working width, area-measurement method, and timestamped GPS track points.
 
 ## MRiRW use-search import
 
@@ -18,6 +18,15 @@ The form supports direct import of the official MRiRW XLSX workbook and the semi
 The local reference catalogue is stored in `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\mrirw-use-search.xml`; the previous local set is copied into the `archive` subfolder before replacement. Search is available by product, crop, and target. These records are from the MRiRW use-search dataset, not complete product labels, and must not by themselves approve a treatment. The XLSX importer requires the expected official 18-column schema; if MRiRW changes it, import is rejected until the mapping is reviewed.
 
 Official source: https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin---zastosowanie (source update shown by MRiRW: 01.12.2026).
+
+## GPS track capture
+
+- Turning AgOpenGPS Autosteer on starts track capture when a valid GPS position and a valid effective working width (greater than 0 m and no more than 24 m) are available.
+- If GPS is not ready when Autosteer is enabled, the form retries the start check once per second until a valid fix is available or Autosteer is turned off.
+- Turning Autosteer off ends the current track capture. A GPS outage or implausible position jump starts a new track segment instead of connecting unrelated points.
+- The operator can also start, pause, resume, and finish a track manually.
+- Saving a treatment is blocked while track capture is active or paused; finish the measurement first.
+- The displayed area derived from GPS is an estimate: accepted track distance multiplied by the entered effective working width. It does not account for manual section switching, overlap, headlands, skipped areas, or actual spray flow.
 
 ## Safety boundary
 
@@ -30,7 +39,7 @@ Do not use this MVP as a substitute for checking the current product label and o
 1. Import and version the current MRiRW product register and label documents.
 2. Build a rules engine for crop, target pest, BBCH, dose range, maximum number of applications, intervals, buffer zones, and pre-harvest interval.
 3. Add a tank-mix compatibility workflow. Unknown combinations must remain unverified; separate product authorizations do not imply tank-mix compatibility.
-4. Read actual field boundary and coverage/application data from AgOpenGPS. The current MVP only records the current field name and a GPS point; it does not claim to measure sprayed area automatically.
+4. Improve the GPS record by using actual section-state and coverage/application data from AgOpenGPS. The current GPS track is a vehicle path, not proof of sprayed coverage.
 5. Add treatment history, offline database updates, export, and audit trail.
 6. Validate the integration against the tablet build before field use.
 
