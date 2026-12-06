@@ -258,6 +258,8 @@ namespace AgOpenGPS
             btnExportRecords.Click += (sender, args) => ExportRecordsToCsv();
             var btnExportXlsx = new Button { Text = "Eksport ewidencji XLSX", Width = 205, Height = 42 };
             btnExportXlsx.Click += (sender, args) => ExportRecordsToXlsx();
+            var btnReuseLast = new Button { Text = "Wczytaj ostatni zabieg", Width = 195, Height = 42 };
+            btnReuseLast.Click += (sender, args) => LoadLastRecordForReuse();
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
@@ -279,6 +281,7 @@ namespace AgOpenGPS
             actions.Controls.Add(btnTracks);
             actions.Controls.Add(btnExportRecords);
             actions.Controls.Add(btnExportXlsx);
+            actions.Controls.Add(btnReuseLast);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
             actions.Controls.Add(btnImport);
@@ -1140,6 +1143,49 @@ namespace AgOpenGPS
                     safeValue = "'" + safeValue;
             }
             return "\"" + safeValue.Replace("\"", "\"\"") + "\"";
+        }
+
+        private void LoadLastRecordForReuse()
+        {
+            AgroChemRecord previous = AgroChemRecordStore.LoadAll()
+                .OrderByDescending(record => record.DateLocal)
+                .FirstOrDefault();
+            if (previous == null)
+            {
+                MessageBox.Show(this, "Brak zapisanych zabiegów do ponownego wykorzystania.",
+                    "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (gpsMeasureActive || gpsMeasurePaused)
+            {
+                MessageBox.Show(this, "Najpierw zakończ bieżący pomiar GPS.",
+                    "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            txtCrop.Text = previous.Crop ?? "";
+            txtProduct.Text = previous.Product ?? "";
+            txtTarget.Text = previous.Target ?? "";
+            txtBbch.Text = previous.Bbch.HasValue
+                ? previous.Bbch.Value.ToString(CultureInfo.InvariantCulture) : "";
+            txtArea.Clear();
+            txtDose.Text = previous.DosePerHa.ToString(CultureInfo.InvariantCulture);
+            txtWater.Text = previous.WaterPerHa.ToString(CultureInfo.InvariantCulture);
+
+            int unitIndex = cmbDoseUnit.Items.IndexOf(previous.DoseUnit);
+            cmbDoseUnit.SelectedIndex = unitIndex >= 0 ? unitIndex : 0;
+
+            // Do not carry over the previous harvest date, GPS track, area,
+            // date of treatment, or label-verification result.
+            txtHarvestDate.Clear();
+            txtEffectiveWidth.Clear();
+            trackDistanceMetres = 0;
+            gpsTrackPoints.Clear();
+            gpsTrackNeedsNewSegment = false;
+            lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Dane skopiowano z poprzedniego zabiegu — ponownie sprawdź aktualną etykietę.";
+            lblVerification.ForeColor = System.Drawing.Color.DarkRed;
+            lblResult.Text = "Wczytano dane poprzedniego zabiegu. Uzupełnij powierzchnię, sprawdź dawkę i ponownie zweryfikuj etykietę.";
         }
 
         private void SaveRecord()
