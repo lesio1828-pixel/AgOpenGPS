@@ -4,6 +4,9 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Linq;
+using System.IO;
+using System.Text;
+using System.Xml;
 using System.Windows.Forms;
 using GMap.NET;
 using GMap.NET.MapProviders;
@@ -74,18 +77,114 @@ namespace AgOpenGPS
                 details.Text = "Nie można uruchomić ortofotomapy Geoportalu: " + ex.Message;
             }
 
-            details.Dock = DockStyle.Fill;
+            var footer = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true
+            };
             details.AutoSize = true;
             details.Padding = new Padding(6);
             details.Text = "Wybierz zabieg z listy.";
-            layout.Controls.Add(details, 0, 1);
-            layout.SetColumnSpan(details, 2);
+            footer.Controls.Add(details);
+            var btnExportGpx = new Button { Text = "Eksportuj ślad GPX", AutoSize = true, Height = 36 };
+            btnExportGpx.Click += (sender, args) => ExportSelectedTrackAsGpx();
+            footer.Controls.Add(btnExportGpx);
+            layout.Controls.Add(footer, 0, 1);
+            layout.SetColumnSpan(footer, 2);
 
             foreach (AgroChemRecord record in records)
                 recordsList.Items.Add(new RecordListItem(record));
 
             if (recordsList.Items.Count > 0) recordsList.SelectedIndex = 0;
             else details.Text = "Brak zapisanych zabiegów.";
+        }
+
+        private void ExportSelectedTrackAsGpx()
+        {
+            RecordListItem item = recordsList.SelectedItem as RecordListItem;
+            if (item == null || item.Record.GpsTrack == null)
+            {
+                MessageBox.Show(this, "Wybrany zabieg nie zawiera śladu GPS.", "Eksport GPX",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            List<AgroChemGpsPoint> points = item.Record.GpsTrack.Where(IsValid).ToList();
+            if (points.Count == 0)
+            {
+                MessageBox.Show(this, "Brak poprawnych punktów GPS do eksportu.", "Eksport GPX",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string safeField = string.Join("_", (item.Record.FieldName ?? "pole").Split(Path.GetInvalidFileNameChars()));
+            string defaultName = string.Format(CultureInfo.InvariantCulture, "AgroChem_{0:yyyyMMdd_HHmm}_{1}.gpx",
+                item.Record.DateLocal, string.IsNullOrWhiteSpace(safeField) ? "pole" : safeField);
+            using (var dialog = new SaveFileDialog
+            {
+                Title = "Zapisz ślad GPS w formacie GPX",
+                Filter = "Plik GPX (*.gpx)|*.gpx",
+                DefaultExt = "gpx",
+                AddExtension = true,
+                FileName = defaultName
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    WriteGpx(dialog.FileName, item.Record, points);
+                    MessageBox.Show(this, "Wyeksportowano ślad GPS. Plik zawiera trasę przejazdu, nie potwierdzenie opryskania.",
+                        "Eksport GPX", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się wyeksportować GPX: " + ex.Message,
+                        "Eksport GPX", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private static void WriteGpx(string fileName, AgroChemRecord record, IList<AgroChemGpsPoint> points)
+        {
+            var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true };
+            using (XmlWriter writer = XmlWriter.Create(fileName, settings))
+            {
+                writer.WriteStartDocument();
+                writer.WriteStartElement("gpx", "http://www.topografix.com/GPX/1/1");
+                writer.WriteAttributeString("version", "1.1");
+                writer.WriteAttributeString("creator", "AgroChem GPS / AgOpenGPS");
+                writer.WriteStartElement("metadata");
+                writer.WriteElementString("name", string.Format(CultureInfo.InvariantCulture,
+                    "AgroChem GPS - {0}", record.FieldName ?? "pole"));
+                writer.WriteElementString("desc", "Ślad przejazdu GPS. Nie jest dowodem faktycznego opryskania.");
+                writer.WriteEndElement();
+                writer.WriteStartElement("trk");
+                writer.WriteElementString("name", string.Format(CultureInfo.InvariantCulture,
+                    "{0:yyyy-MM-dd HH:mm} - {1}", record.DateLocal, record.Product ?? "zabieg"));
+
+                bool segmentOpen = false;
+                foreach (AgroChemGpsPoint point in points)
+                {
+                    if (!segmentOpen || point.StartsNewSegment)
+                    {
+                        if (segmentOpen) writer.WriteEndElement();
+                        writer.WriteStartElement("trkseg");
+                        segmentOpen = true;
+                    }
+
+                    writer.WriteStartElement("trkpt");
+                    writer.WriteAttributeString("lat", point.Latitude.ToString("R", CultureInfo.InvariantCulture));
+                    writer.WriteAttributeString("lon", point.Longitude.ToString("R", CultureInfo.InvariantCulture));
+                    writer.WriteElementString("time", point.TimestampLocal.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+                    writer.WriteEndElement();
+                }
+                if (segmentOpen) writer.WriteEndElement();
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+                writer.WriteEndDocument();
+            }
         }
 
         private void UpdateSelection()
