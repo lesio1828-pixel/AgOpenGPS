@@ -39,7 +39,7 @@ Do not use this MVP as a substitute for checking the current product label and o
 1. Import and version the current MRiRW product register and label documents.
 2. Build a rules engine for crop, target pest, BBCH, dose range, maximum number of applications, intervals, buffer zones, and pre-harvest interval.
 3. Add a tank-mix compatibility workflow. Unknown combinations must remain unverified; separate product authorizations do not imply tank-mix compatibility.
-4. Improve the GPS record by using actual section-state and coverage/application data from AgOpenGPS. The current GPS track is a vehicle path, not proof of sprayed coverage.
+4. Improve the GPS record only after defining a trustworthy application-state source. AgOpenGPS exposes logical section states and section output states, but these do not independently prove that a manually operated sprayer valve is open or that liquid is flowing. The current GPS track is a vehicle path, not proof of sprayed coverage. A coverage map must remain an estimate unless actual section/flow feedback is available and validated.
 5. Add treatment history, offline database updates, export, and audit trail.
 6. Validate the integration against the tablet build before field use.
 
