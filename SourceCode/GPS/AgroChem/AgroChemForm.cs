@@ -256,6 +256,8 @@ namespace AgOpenGPS
             btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
             var btnExportRecords = new Button { Text = "Eksport ewidencji CSV", Width = 190, Height = 42 };
             btnExportRecords.Click += (sender, args) => ExportRecordsToCsv();
+            var btnExportXlsx = new Button { Text = "Eksport ewidencji XLSX", Width = 205, Height = 42 };
+            btnExportXlsx.Click += (sender, args) => ExportRecordsToXlsx();
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
@@ -276,6 +278,7 @@ namespace AgOpenGPS
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnTracks);
             actions.Controls.Add(btnExportRecords);
+            actions.Controls.Add(btnExportXlsx);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
             actions.Controls.Add(btnImport);
@@ -1072,6 +1075,55 @@ namespace AgOpenGPS
                 catch (Exception ex)
                 {
                     MessageBox.Show(this, "Nie udało się wyeksportować ewidencji: " + ex.Message,
+                        "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void ExportRecordsToXlsx()
+        {
+            IList<AgroChemRecord> records;
+            try
+            {
+                records = AgroChemRecordStore.LoadAll();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można odczytać historii zabiegów: " + ex.Message,
+                    "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (records.Count == 0)
+            {
+                MessageBox.Show(this, "Ewidencja nie zawiera jeszcze żadnych zapisanych zabiegów.",
+                    "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (var dialog = new SaveFileDialog
+            {
+                Title = "Eksportuj ewidencję zabiegów do skoroszytu Excel",
+                Filter = "Skoroszyt Excel (*.xlsx)|*.xlsx",
+                DefaultExt = "xlsx",
+                AddExtension = true,
+                FileName = "AgroChem_ewidencja_" + DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture) + ".xlsx"
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    AgroChemXlsxExporter.Export(dialog.FileName, records);
+                    int gpsPoints = records.Sum(r => r.GpsTrack == null ? 0 : r.GpsTrack.Count);
+                    MessageBox.Show(this,
+                        "Wyeksportowano " + records.Count.ToString(CultureInfo.CurrentCulture) +
+                        " zabiegów i " + gpsPoints.ToString(CultureInfo.CurrentCulture) +
+                        " punktów GPS do skoroszytu Excel. Dane GPS opisują ślad przejazdu, a nie potwierdzają przepływu cieczy.",
+                        "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się wyeksportować skoroszytu XLSX: " + ex.Message,
                         "Eksport ewidencji", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
