@@ -34,6 +34,7 @@ namespace AgOpenGPS
         private bool isColorMap = true;
         private readonly List<List<PointLatLng>> geoportalPreviewRings = new List<List<PointLatLng>>();
         private readonly List<GMapPolygon> geoportalPreviewPolygons = new List<GMapPolygon>();
+        private readonly List<string> geoportalSelectedParcelWkts = new List<string>();
         private TextBox txtGeoportalParcel;
         private Button btnGeoportalGps;
         private Button btnGeoportalSearch;
@@ -350,7 +351,7 @@ namespace AgOpenGPS
                 if (btnGeoportalAccept != null) btnGeoportalAccept.Enabled = false;
 
                 var parcel = await GeoportalClient.FindParcelByPositionAsync(point.Lat, point.Lng);
-                ShowGeoportalParcel(parcel);
+                ShowGeoportalParcel(parcel, true);
                 Text = "Geoportal: " +
                     (string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelNumber : parcel.ParcelId);
             }
@@ -385,9 +386,14 @@ namespace AgOpenGPS
             }
         }
 
-        private void ShowGeoportalParcel(GeoportalClient.ParcelResult parcel)
+        private void ShowGeoportalParcel(GeoportalClient.ParcelResult parcel, bool append = false)
         {
-            ClearGeoportalPreview();
+            if (!append) ClearGeoportalPreview();
+            if (geoportalSelectedParcelWkts.Contains(parcel.Wkt, StringComparer.Ordinal))
+            {
+                Text = "Geoportal: ta działka jest już zaznaczona";
+                return;
+            }
             geoportalPreviewRings.AddRange(GeoportalClient.ParseOuterRings(parcel.Wkt));
             geoportalPreviewRings.RemoveAll(ring => ring == null || ring.Count < 3);
             if (geoportalPreviewRings.Count == 0)
@@ -397,8 +403,9 @@ namespace AgOpenGPS
                 return;
             }
 
-            int index = 0;
-            foreach (var ring in geoportalPreviewRings)
+            geoportalSelectedParcelWkts.Add(parcel.Wkt);
+            int index = geoportalPreviewPolygons.Count;
+            foreach (var ring in GeoportalClient.ParseOuterRings(parcel.Wkt))
             {
                 var preview = new GMapPolygon(ring, "geoportalPreview" + index++)
                 {
@@ -426,6 +433,7 @@ namespace AgOpenGPS
             }
             geoportalPreviewPolygons.Clear();
             geoportalPreviewRings.Clear();
+            geoportalSelectedParcelWkts.Clear();
             btnGeoportalAccept.Enabled = false;
         }
 
@@ -444,20 +452,29 @@ namespace AgOpenGPS
                 return;
             }
 
-            foreach (var ring in geoportalPreviewRings)
+            List<PointLatLng> mergedRing;
+            try
             {
-                var boundary = new CBoundaryList();
-                foreach (var point in ring)
-                {
-                    GeoCoord geoCoord = mf.AppModel.LocalPlane.ConvertWgs84ToGeoCoord(
-                        new Wgs84(point.Lat, point.Lng));
-                    boundary.fenceLine.Add(new vec3(geoCoord));
-                }
-
-                boundary.CalculateFenceArea(mf.bnd.bndList.Count);
-                boundary.FixFenceLine(mf.bnd.bndList.Count);
-                mf.bnd.bndList.Add(boundary);
+                mergedRing = GeoportalClient.MergeAdjacentParcels(geoportalSelectedParcelWkts);
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można połączyć zaznaczonych działek w jedno pole. " + ex.Message,
+                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var boundary = new CBoundaryList();
+            foreach (var point in mergedRing)
+            {
+                GeoCoord geoCoord = mf.AppModel.LocalPlane.ConvertWgs84ToGeoCoord(
+                    new Wgs84(point.Lat, point.Lng));
+                boundary.fenceLine.Add(new vec3(geoCoord));
+            }
+
+            boundary.CalculateFenceArea(0);
+            boundary.FixFenceLine(0);
+            mf.bnd.bndList.Add(boundary);
 
             mf.fd.UpdateFieldBoundaryGUIAreas();
             mf.CalculateMinMax();
