@@ -98,8 +98,13 @@ namespace AgOpenGPS
                 {
                     chunks.Add(new Chunk
                     {
-                        X1 = runStartX, Y1 = runStartY, X2 = previousX, Y2 = previousY,
-                        RunIndex = runIndex, ChunkIndex = chunkIndex++, Length = length
+                        X1 = runStartX,
+                        Y1 = runStartY,
+                        X2 = previousX,
+                        Y2 = previousY,
+                        RunIndex = runIndex,
+                        ChunkIndex = chunkIndex++,
+                        Length = length
                     });
                 }
                 runStartX = previousX;
