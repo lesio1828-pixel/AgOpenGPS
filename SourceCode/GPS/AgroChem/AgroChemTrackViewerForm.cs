@@ -321,11 +321,19 @@ namespace AgOpenGPS
             int count = record.GpsTrack == null ? 0 : record.GpsTrack.Count;
             int segments = record.GpsTrack == null ? 0 : record.GpsTrack.Count(p => p.StartsNewSegment);
             details.Text = string.Format(CultureInfo.CurrentCulture,
-                "{0:yyyy-MM-dd HH:mm} | Pole: {1} | Uprawa: {2} | Preparat: {3}\r\n" +
-                "Punkty śladu: {4} | Odcinki: {5} | Dystans: {6:N0} m | Powierzchnia: {7:N3} ha ({8})",
-                record.DateLocal, record.FieldName, record.Crop, record.Product, count, segments,
-                record.GpsTrackDistanceMetres, record.AreaHa,
-                record.AreaMeasurementMethod == "GPS_TRACK_ESTIMATE" ? "szacunek GPS" : "wpis ręczny");
+                "{0:yyyy-MM-dd HH:mm} | Pole: {1} | Uprawa: {2} | Preparat: {3} | Cel: {4}\\r\\n" +
+                "BBCH: {5} | Dawka: {6:N3} {7} | Łącznie preparatu: {8:N3} {9} | Woda: {10:N0} l/ha ({11:N0} l łącznie)\\r\\n" +
+                "Powierzchnia: {12:N3} ha ({13}) | Punkty śladu: {14} | Odcinki: {15} | Dystans: {16:N0} m\\r\\n" +
+                "Kontrola etykiety: {17} | Planowany zbiór: {18}",
+                record.DateLocal, record.FieldName, record.Crop, record.Product, record.Target,
+                record.Bbch.HasValue ? record.Bbch.Value.ToString(CultureInfo.InvariantCulture) : "nie podano",
+                record.DosePerHa, record.DoseUnit, record.TotalProduct, record.DoseUnit == "l/ha" ? "l" :
+                    (record.DoseUnit == "kg/ha" ? "kg" : (record.DoseUnit == "ml/ha" ? "ml" : "g")),
+                record.WaterPerHa, record.TotalWaterLitres, record.AreaHa,
+                record.AreaMeasurementMethod == "GPS_TRACK_ESTIMATE" ? "szacunek GPS" : "wpis ręczny",
+                count, segments, record.GpsTrackDistanceMetres,
+                string.IsNullOrWhiteSpace(record.LabelVerification) ? "NIEPOTWIERDZONA" : record.LabelVerification,
+                record.PlannedHarvestDate.HasValue ? record.PlannedHarvestDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "nie podano");
             DrawSelectedTrack();
         }
 
@@ -456,8 +464,8 @@ namespace AgOpenGPS
 
             public override string ToString()
             {
-                return string.Format(CultureInfo.CurrentCulture, "{0:yyyy-MM-dd HH:mm} | {1} | {2}",
-                    Record.DateLocal, Record.FieldName, Record.Product);
+                return string.Format(CultureInfo.CurrentCulture, "{0:yyyy-MM-dd HH:mm} | {1} | {2} | {3}",
+                    Record.DateLocal, Record.FieldName, Record.Crop, Record.Product);
             }
         }
     }
