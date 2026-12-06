@@ -41,6 +41,7 @@ namespace AgOpenGPS
         private Button btnGeoportalKeyboard;
         private CheckBox chkGeoportalOrtho;
         private CheckBox chkGeoportalMapPick;
+        private FlowLayoutPanel geoportalPanel;
 
         public FormMap(Form callingForm)
         {
@@ -67,16 +68,17 @@ namespace AgOpenGPS
             overlay.Polygons.Add(polygon);
             gMapControl.Overlays.Add(overlay);
             AddGeoportalControls();
+            gMapControl.SizeChanged += (s, e) => ResizeGeoportalPanel();
         }
 
 
         private void AddGeoportalControls()
         {
-            var panel = new FlowLayoutPanel
+            geoportalPanel = new FlowLayoutPanel
             {
                 AutoSize = true,
                 WrapContents = true,
-                MaximumSize = new Size(860, 0),
+                MaximumSize = new Size(Math.Max(240, gMapControl.ClientSize.Width - 16), 0),
                 BackColor = Color.FromArgb(225, 248, 250, 249),
                 Padding = new Padding(7),
                 Margin = new Padding(8),
@@ -146,17 +148,25 @@ namespace AgOpenGPS
                     UpdateWindowTitle();
             };
 
-            panel.Controls.Add(txtGeoportalParcel);
-            panel.Controls.Add(btnGeoportalSearch);
-            panel.Controls.Add(btnGeoportalKeyboard);
-            panel.Controls.Add(btnGeoportalGps);
-            panel.Controls.Add(btnGeoportalAccept);
-            panel.Controls.Add(chkGeoportalOrtho);
-            panel.Controls.Add(chkGeoportalMapPick);
+            geoportalPanel.Controls.Add(txtGeoportalParcel);
+            geoportalPanel.Controls.Add(btnGeoportalSearch);
+            geoportalPanel.Controls.Add(btnGeoportalKeyboard);
+            geoportalPanel.Controls.Add(btnGeoportalGps);
+            geoportalPanel.Controls.Add(btnGeoportalAccept);
+            geoportalPanel.Controls.Add(chkGeoportalOrtho);
+            geoportalPanel.Controls.Add(chkGeoportalMapPick);
             // The orthophoto remains the full map background; Geoportal controls
             // are layered directly over the map surface.
-            gMapControl.Controls.Add(panel);
-            panel.BringToFront();
+            gMapControl.Controls.Add(geoportalPanel);
+            ResizeGeoportalPanel();
+            geoportalPanel.BringToFront();
+        }
+
+        private void ResizeGeoportalPanel()
+        {
+            if (geoportalPanel == null || gMapControl == null) return;
+            geoportalPanel.MaximumSize = new Size(Math.Max(240, gMapControl.ClientSize.Width - 16), 0);
+            geoportalPanel.PerformLayout();
         }
 
         private void ShowTouchKeyboard()
