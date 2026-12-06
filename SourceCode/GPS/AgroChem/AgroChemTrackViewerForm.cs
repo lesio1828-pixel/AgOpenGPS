@@ -149,19 +149,20 @@ namespace AgOpenGPS
         private static void WriteGpx(string fileName, AgroChemRecord record, IList<AgroChemGpsPoint> points)
         {
             var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true };
+            const string gpxNamespace = "http://www.topografix.com/GPX/1/1";
             using (XmlWriter writer = XmlWriter.Create(fileName, settings))
             {
                 writer.WriteStartDocument();
-                writer.WriteStartElement("gpx", "http://www.topografix.com/GPX/1/1");
+                writer.WriteStartElement("gpx", gpxNamespace);
                 writer.WriteAttributeString("version", "1.1");
                 writer.WriteAttributeString("creator", "AgroChem GPS / AgOpenGPS");
-                writer.WriteStartElement("metadata");
-                writer.WriteElementString("name", string.Format(CultureInfo.InvariantCulture,
+                writer.WriteStartElement("metadata", gpxNamespace);
+                writer.WriteElementString("name", gpxNamespace, string.Format(CultureInfo.InvariantCulture,
                     "AgroChem GPS - {0}", record.FieldName ?? "pole"));
-                writer.WriteElementString("desc", "Ślad przejazdu GPS. Nie jest dowodem faktycznego opryskania.");
+                writer.WriteElementString("desc", gpxNamespace, "Ślad przejazdu GPS. Nie jest dowodem faktycznego opryskania.");
                 writer.WriteEndElement();
-                writer.WriteStartElement("trk");
-                writer.WriteElementString("name", string.Format(CultureInfo.InvariantCulture,
+                writer.WriteStartElement("trk", gpxNamespace);
+                writer.WriteElementString("name", gpxNamespace, string.Format(CultureInfo.InvariantCulture,
                     "{0:yyyy-MM-dd HH:mm} - {1}", record.DateLocal, record.Product ?? "zabieg"));
 
                 bool segmentOpen = false;
@@ -170,14 +171,14 @@ namespace AgOpenGPS
                     if (!segmentOpen || point.StartsNewSegment)
                     {
                         if (segmentOpen) writer.WriteEndElement();
-                        writer.WriteStartElement("trkseg");
+                        writer.WriteStartElement("trkseg", gpxNamespace);
                         segmentOpen = true;
                     }
 
-                    writer.WriteStartElement("trkpt");
+                    writer.WriteStartElement("trkpt", gpxNamespace);
                     writer.WriteAttributeString("lat", point.Latitude.ToString("R", CultureInfo.InvariantCulture));
                     writer.WriteAttributeString("lon", point.Longitude.ToString("R", CultureInfo.InvariantCulture));
-                    writer.WriteElementString("time", point.TimestampLocal.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+                    writer.WriteElementString("time", gpxNamespace, point.TimestampLocal.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
                     writer.WriteEndElement();
                 }
                 if (segmentOpen) writer.WriteEndElement();
