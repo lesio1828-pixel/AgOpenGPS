@@ -384,9 +384,9 @@ namespace AgOpenGPS
         {
             ClearGeoportalPreview();
             geoportalPreviewRings.AddRange(GeoportalClient.ParseOuterRings(parcel.Wkt));
-            if (geoportalPreviewRings.Count == 0 || geoportalPreviewRings.All(ring => ring == null || ring.Count < 3))
+            geoportalPreviewRings.RemoveAll(ring => ring == null || ring.Count < 3);
+            if (geoportalPreviewRings.Count == 0)
             {
-                geoportalPreviewRings.Clear();
                 MessageBox.Show(this, "Geoportal nie zwrócił poprawnej geometrii granicy działki.",
                     "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
