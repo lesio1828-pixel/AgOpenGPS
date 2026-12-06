@@ -22,6 +22,9 @@ namespace AgOpenGPS
     internal sealed class AgroChemTrackViewerForm : Form
     {
         private readonly ListBox recordsList = new ListBox();
+        private readonly ComboBox fieldFilter = new ComboBox();
+        private readonly DateTimePicker dateFromFilter = new DateTimePicker();
+        private readonly DateTimePicker dateToFilter = new DateTimePicker();
         private readonly GMapControl mapControl = new GMapControl();
         private readonly GMapOverlay trackOverlay = new GMapOverlay("agrochem-spray-track");
         private readonly GMapOverlay boundaryOverlay = new GMapOverlay("agrochem-field-boundary");
@@ -53,10 +56,52 @@ namespace AgOpenGPS
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             Controls.Add(layout);
 
+            var leftPanel = new Panel { Dock = DockStyle.Fill };
+            var filterPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                Padding = new Padding(2)
+            };
+            fieldFilter.DropDownStyle = ComboBoxStyle.DropDownList;
+            fieldFilter.Width = 270;
+            fieldFilter.Items.Add("(wszystkie pola)");
+            foreach (string field in records.Select(r => r.FieldName)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase))
+                fieldFilter.Items.Add(field);
+            fieldFilter.SelectedIndex = 0;
+            fieldFilter.SelectedIndexChanged += (sender, args) => ApplyFilters();
+
+            dateFromFilter.Width = 135;
+            dateFromFilter.Format = DateTimePickerFormat.Custom;
+            dateFromFilter.CustomFormat = "dd.MM.yyyy";
+            dateFromFilter.ShowCheckBox = true;
+            dateFromFilter.Checked = false;
+            dateFromFilter.ValueChanged += (sender, args) => ApplyFilters();
+            dateToFilter.Width = 135;
+            dateToFilter.Format = DateTimePickerFormat.Custom;
+            dateToFilter.CustomFormat = "dd.MM.yyyy";
+            dateToFilter.ShowCheckBox = true;
+            dateToFilter.Checked = false;
+            dateToFilter.ValueChanged += (sender, args) => ApplyFilters();
+
+            filterPanel.Controls.Add(new Label { Text = "Pole:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
+            filterPanel.Controls.Add(fieldFilter);
+            filterPanel.Controls.Add(new Label { Text = "Od:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
+            filterPanel.Controls.Add(dateFromFilter);
+            filterPanel.Controls.Add(new Label { Text = "Do:", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
+            filterPanel.Controls.Add(dateToFilter);
+            leftPanel.Controls.Add(recordsList);
+            leftPanel.Controls.Add(filterPanel);
+
             recordsList.Dock = DockStyle.Fill;
             recordsList.IntegralHeight = false;
             recordsList.SelectedIndexChanged += (sender, args) => UpdateSelection();
-            layout.Controls.Add(recordsList, 0, 0);
+            layout.Controls.Add(leftPanel, 0, 0);
 
             mapControl.Dock = DockStyle.Fill;
             mapControl.MinZoom = 5;
@@ -94,11 +139,58 @@ namespace AgOpenGPS
             layout.Controls.Add(footer, 0, 1);
             layout.SetColumnSpan(footer, 2);
 
+            ApplyFilters();
+            if (recordsList.Items.Count == 0) details.Text = "Brak zapisanych zabiegów.";
+        }
+
+        private void ApplyFilters()
+        {
+            string selectedField = fieldFilter.SelectedItem as string;
+            bool filterByField = !string.IsNullOrWhiteSpace(selectedField) &&
+                !string.Equals(selectedField, "(wszystkie pola)", StringComparison.Ordinal);
+
+            DateTime? from = dateFromFilter.Checked ? dateFromFilter.Value.Date : (DateTime?)null;
+            DateTime? to = dateToFilter.Checked ? dateToFilter.Value.Date : (DateTime?)null;
+            if (from.HasValue && to.HasValue && from.Value > to.Value)
+            {
+                details.Text = "Nieprawidłowy zakres dat: data „Od” jest późniejsza niż data „Do”.";
+                return;
+            }
+
+            RecordListItem previous = recordsList.SelectedItem as RecordListItem;
+            recordsList.BeginUpdate();
+            recordsList.Items.Clear();
             foreach (AgroChemRecord record in records)
+            {
+                if (filterByField && !string.Equals(record.FieldName, selectedField,
+                    StringComparison.OrdinalIgnoreCase)) continue;
+                if (from.HasValue && record.DateLocal.Date < from.Value) continue;
+                if (to.HasValue && record.DateLocal.Date > to.Value) continue;
                 recordsList.Items.Add(new RecordListItem(record));
+            }
+            recordsList.EndUpdate();
+
+            if (previous != null)
+            {
+                for (int i = 0; i < recordsList.Items.Count; i++)
+                {
+                    RecordListItem item = recordsList.Items[i] as RecordListItem;
+                    if (item != null && ReferenceEquals(item.Record, previous.Record))
+                    {
+                        recordsList.SelectedIndex = i;
+                        return;
+                    }
+                }
+            }
 
             if (recordsList.Items.Count > 0) recordsList.SelectedIndex = 0;
-            else details.Text = "Brak zapisanych zabiegów.";
+            else
+            {
+                trackOverlay.Routes.Clear();
+                boundaryOverlay.Polygons.Clear();
+                mapControl.Refresh();
+                details.Text = "Brak zabiegów dla wybranych filtrów.";
+            }
         }
 
         private void ExportSelectedTrackAsGpx()
