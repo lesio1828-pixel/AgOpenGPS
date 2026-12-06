@@ -46,6 +46,7 @@ namespace AgOpenGPS
         private double lastTrackLongitude;
         private DateTime lastTrackSample;
         private double trackDistanceMetres;
+        private readonly List<AgroChemGpsPoint> gpsTrackPoints = new List<AgroChemGpsPoint>();
 
         private const decimal BoomWidthMeters = 24m;
 
@@ -270,6 +271,7 @@ namespace AgOpenGPS
                 lastTrackLatitude = resumePosition.Latitude;
                 lastTrackLongitude = resumePosition.Longitude;
                 lastTrackSample = DateTime.Now;
+                gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude });
                 gpsMeasurePaused = false;
                 gpsMeasureActive = true;
                 txtEffectiveWidth.Enabled = false;
@@ -296,6 +298,8 @@ namespace AgOpenGPS
             lastTrackLongitude = position.Longitude;
             lastTrackSample = DateTime.Now;
             trackDistanceMetres = 0;
+            gpsTrackPoints.Clear();
+            gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude });
             gpsMeasureActive = true;
             gpsMeasurePaused = false;
             txtEffectiveWidth.Enabled = false;
@@ -312,7 +316,7 @@ namespace AgOpenGPS
             var position = gps.AppModel.CurrentLatLon;
             DateTime now = DateTime.Now;
             double elapsed = (now - lastTrackSample).TotalSeconds;
-            if (elapsed <= 0 || elapsed > 10)
+            if (!IsValidGpsCoordinate(position.Latitude, position.Longitude) || elapsed <= 0 || elapsed > 10)
             {
                 lastTrackLatitude = position.Latitude;
                 lastTrackLongitude = position.Longitude;
@@ -324,7 +328,10 @@ namespace AgOpenGPS
             double segment = DistanceMetres(lastTrackLatitude, lastTrackLongitude, position.Latitude, position.Longitude);
             double maxPlausible = Math.Max(30.0, elapsed * 15.0);
             if (segment <= maxPlausible && segment >= 0.5)
+            {
                 trackDistanceMetres += segment;
+                gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = now, Latitude = position.Latitude, Longitude = position.Longitude });
+            }
 
             lastTrackLatitude = position.Latitude;
             lastTrackLongitude = position.Longitude;
@@ -366,6 +373,13 @@ namespace AgOpenGPS
             lblGpsMeasure.Text = string.Format(CultureInfo.CurrentCulture,
                 "POMIAR ZAKOŃCZONY | dystans: {0:N0} m | powierzchnia szacunkowa: {1:N3} ha. Sprawdź i popraw powierzchnię przed zapisem.",
                 trackDistanceMetres, estimatedArea);
+        }
+
+        private static bool IsValidGpsCoordinate(double latitude, double longitude)
+        {
+            return !double.IsNaN(latitude) && !double.IsInfinity(latitude) && latitude >= -90 && latitude <= 90 &&
+                !double.IsNaN(longitude) && !double.IsInfinity(longitude) && longitude >= -180 && longitude <= 180 &&
+                (latitude != 0 || longitude != 0);
         }
 
         private static double DistanceMetres(double lat1, double lon1, double lat2, double lon2)
@@ -904,6 +918,7 @@ namespace AgOpenGPS
                 GpsTrackDistanceMetres = trackDistanceMetres,
                 EffectiveSprayWidthMetres = trackDistanceMetres > 0 ? Convert.ToDecimal(txtEffectiveWidth.Text.Trim().Replace(',', '.'), CultureInfo.InvariantCulture) : 0m,
                 AreaMeasurementMethod = trackDistanceMetres > 0 ? "GPS_TRACK_ESTIMATE" : "MANUAL_ENTRY",
+                GpsTrack = new List<AgroChemGpsPoint>(gpsTrackPoints),
                 Latitude = position.Latitude,
                 Longitude = position.Longitude,
                 LabelVerification = "NOT_VERIFIED"
@@ -922,6 +937,14 @@ namespace AgOpenGPS
                     "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+    }
+
+    [Serializable]
+    public sealed class AgroChemGpsPoint
+    {
+        public DateTime TimestampLocal { get; set; }
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
     }
 
     [Serializable]
@@ -944,6 +967,7 @@ namespace AgOpenGPS
         public double GpsTrackDistanceMetres { get; set; }
         public decimal EffectiveSprayWidthMetres { get; set; }
         public string AreaMeasurementMethod { get; set; }
+        public List<AgroChemGpsPoint> GpsTrack { get; set; }
         public double Latitude { get; set; }
         public double Longitude { get; set; }
         public string LabelVerification { get; set; }
