@@ -318,6 +318,119 @@ namespace AgOpenGPS
             lblVerification.Text = "WYNIK: " + result.Status + "\r\n" + string.Join("\r\n", lines);
             lblVerification.ForeColor = result.Status == "RULES_MATCH_LABEL_DATA" ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
         }
+        private void ImportMrirwUseExport()
+        {
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = "Wybierz eksport CSV z wyszukiwarki zastosowań MRiRW";
+                dialog.Filter = "Pliki CSV (*.csv)|*.csv|Wszystkie pliki (*.*)|*.*";
+                dialog.CheckFileExists = true;
+                dialog.Multiselect = false;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                AgroChemMrirwImportResult imported;
+                try
+                {
+                    using (var stream = new FileStream(dialog.FileName, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        imported = AgroChemMrirwUseImporter.Import(stream, DateTime.Today);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się odczytać eksportu MRiRW: " + ex.Message,
+                        "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                if (imported.Records.Count == 0)
+                {
+                    MessageBox.Show(this, "Nie znaleziono poprawnych rekordów.\r\n" + string.Join("\r\n", imported.Errors),
+                        "Import MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                string summary = "Rekordy zastosowań: " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\r\nOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\r\nData pobrania/importu: " + DateTime.Today.ToString("yyyy-MM-dd") +
+                    "\r\n\r\nImport zastąpi poprzedni lokalny zestaw danych wyszukiwarki. Poprzednia wersja zostanie zarchiwizowana.";
+                if (imported.Errors.Count > 0) summary += "\r\n\r\nBłędy:\r\n" + string.Join("\r\n", imported.Errors);
+                summary += "\r\n\r\nKontynuować?";
+                if (MessageBox.Show(this, summary, "Potwierdź import MRiRW", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+
+                try
+                {
+                    AgroChemMrirwCatalog.Replace(imported.Records);
+                    txtMrirwResults.Text = "Zaimportowano " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
+                        " rekordów zastosowań MRiRW. Wpisz uprawę, preparat lub agrofag i wybierz „Szukaj MRiRW”.";
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się zapisać lokalnej bazy MRiRW: " + ex.Message,
+                        "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void SearchMrirwUseExport()
+        {
+            string crop = txtCrop.Text.Trim();
+            string product = txtProduct.Text.Trim();
+            string target = txtTarget.Text.Trim();
+            if (crop.Length == 0 && product.Length == 0 && target.Length == 0)
+            {
+                MessageBox.Show(this, "Wpisz przynajmniej uprawę, preparat lub agrofaga.", "Wyszukiwarka MRiRW",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            IList<AgroChemMrirwUseRecord> records;
+            try { records = AgroChemMrirwCatalog.Load(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można odczytać lokalnej bazy MRiRW: " + ex.Message,
+                    "Wyszukiwarka MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            var matches = records.Where(x =>
+                (crop.Length == 0 || ContainsText(x.Crop, crop)) &&
+                (product.Length == 0 || ContainsText(x.ProductName, product)) &&
+                (target.Length == 0 || ContainsText(x.Target, target)))
+                .Take(100).ToList();
+
+            if (matches.Count == 0)
+            {
+                txtMrirwResults.Text = "Brak wyników dla podanych kryteriów w lokalnym eksporcie MRiRW.";
+                return;
+            }
+
+            var output = new StringBuilder();
+            output.AppendLine("WYNIKI WYSZUKIWARKI MRiRW — " + matches.Count.ToString(CultureInfo.CurrentCulture) + " (maks. 100)");
+            output.AppendLine("UWAGA: to dane wyszukiwarki. Sprawdź aktualny rejestr i pełną etykietę; wynik nie zatwierdza zabiegu.");
+            output.AppendLine();
+            foreach (var item in matches)
+            {
+                output.AppendLine(item.ProductName + " | zezwolenie: " + item.AuthorizationNumber);
+                output.AppendLine("Uprawa: " + item.Crop + " | agrofag: " + item.Target);
+                output.AppendLine("Dawka: " + item.DoseText);
+                output.AppendLine("Termin: " + item.TimingText);
+                output.AppendLine("Ważność zezwolenia wg eksportu: " + (item.AuthorizationExpiry.HasValue ? item.AuthorizationExpiry.Value.ToString("yyyy-MM-dd") : "brak"));
+                output.AppendLine("Termin stosowania wg eksportu: " + (item.UseEndDate.HasValue ? item.UseEndDate.Value.ToString("yyyy-MM-dd") : "brak"));
+                output.AppendLine("Metoda: " + item.ApplicationMethod + " | użytkownik: " + item.UserType);
+                output.AppendLine("Łączne stosowanie: " + item.TankMixText);
+                output.AppendLine();
+            }
+            txtMrirwResults.Text = output.ToString();
+            lblVerification.Text = "WYSZUKIWARKA MRiRW: znaleziono " + matches.Count.ToString(CultureInfo.CurrentCulture) +
+                " pozycji. To dane referencyjne, nie pełna etykieta i nie potwierdzenie dopuszczenia zabiegu.";
+            lblVerification.ForeColor = System.Drawing.Color.DarkRed;
+        }
+
+        private static bool ContainsText(string source, string query)
+        {
+            return !string.IsNullOrEmpty(source) &&
+                source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private void RefreshCatalogStatus()
         {
             try
