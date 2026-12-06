@@ -317,6 +317,17 @@ namespace AgOpenGPS
             //winform initialization
             InitializeComponent();
 
+            // AgroChem is an optional field tool; it does not change steering,
+            // section control, or rate-controller outputs.
+            var agroChemMenuItem = new ToolStripMenuItem("AgroChem GPS");
+            agroChemMenuItem.Click += (sender, args) =>
+            {
+                using (var form = new AgroChemForm(this))
+                    form.ShowDialog(this);
+            };
+            toolStripBtnFieldTools.DropDownItems.Add(new ToolStripSeparator());
+            toolStripBtnFieldTools.DropDownItems.Add(agroChemMenuItem);
+
             InitializeLanguages();
 
             AppCore = new ApplicationCore(
