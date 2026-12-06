@@ -25,6 +25,7 @@ namespace AgOpenGPS
         private readonly Label lblPosition = new Label();
         private readonly Label lblResult = new Label();
         private readonly Label lblVerification = new Label();
+        private readonly Label lblCatalog = new Label();
 
         private const decimal BoomWidthMeters = 24m;
 
@@ -39,6 +40,7 @@ namespace AgOpenGPS
             Font = new System.Drawing.Font("Tahoma", 10F);
             BuildLayout();
             RefreshGpsContext();
+            RefreshCatalogStatus();
         }
 
         private void BuildLayout()
@@ -74,7 +76,7 @@ namespace AgOpenGPS
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 ColumnCount = 1,
-                RowCount = 2,
+                RowCount = 3,
                 BackColor = System.Drawing.Color.FromArgb(242, 247, 244),
                 Padding = new Padding(10),
                 Margin = new Padding(0, 0, 0, 12)
@@ -84,6 +86,8 @@ namespace AgOpenGPS
             lblPosition.AutoSize = true;
             context.Controls.Add(lblField, 0, 0);
             context.Controls.Add(lblPosition, 0, 1);
+            lblCatalog.AutoSize = true;
+            context.Controls.Add(lblCatalog, 0, 2);
             root.Controls.Add(context, 0, 1);
 
             lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Moduł nie ma jeszcze podłączonej aktualnej bazy zezwoleń i etykiet MRiRW. Nie traktuj tego ekranu jako zgody na wykonanie oprysku.";
@@ -133,12 +137,15 @@ namespace AgOpenGPS
             var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
+            var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
+            btnImport.Click += (s, e) => ImportCatalog();
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnSave);
             actions.Controls.Add(btnCalculate);
+            actions.Controls.Add(btnImport);
             root.Controls.Add(actions, 0, 5);
         }
 
@@ -173,6 +180,66 @@ namespace AgOpenGPS
                 "Pozycja GPS: {0:F6}, {1:F6}", position.Latitude, position.Longitude);
         }
 
+        private void RefreshCatalogStatus()
+        {
+            try
+            {
+                int count = AgroChemLabelCatalog.Load().Count;
+                lblCatalog.Text = "Lokalna baza etykiet: " + count.ToString(CultureInfo.CurrentCulture) + " rekordów zastosowań.";
+            }
+            catch (Exception ex)
+            {
+                lblCatalog.Text = "Nie można odczytać lokalnej bazy etykiet: " + ex.Message;
+            }
+        }
+
+        private void ImportCatalog()
+        {
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = "Wybierz przygotowany plik CSV z danymi etykiet";
+                dialog.Filter = "Pliki CSV (*.csv)|*.csv|Wszystkie pliki (*.*)|*.*";
+                dialog.CheckFileExists = true;
+                dialog.Multiselect = false;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                AgroChemCsvImportResult imported;
+                try
+                {
+                    using (var stream = new FileStream(dialog.FileName, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        imported = AgroChemCsvImporter.Import(stream);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się odczytać CSV: " + ex.Message, "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                if (imported.Records.Count == 0)
+                {
+                    MessageBox.Show(this, "Brak poprawnych rekordów. Błędy:\r\n" + string.Join("\r\n", imported.Errors), "Import bazy etykiet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                string summary = "Poprawne rekordy: " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\r\nOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\r\n\r\nImport zastąpi dotychczasową lokalną bazę etykiet.";
+                if (imported.Errors.Count > 0) summary += "\r\n\r\nBłędy:\r\n" + string.Join("\r\n", imported.Errors);
+                summary += "\r\n\r\nCzy zastąpić bazę poprawnymi rekordami?";
+                if (MessageBox.Show(this, summary, "Potwierdź import", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+
+                try
+                {
+                    AgroChemLabelCatalog.Replace(imported.Records);
+                    RefreshCatalogStatus();
+                    MessageBox.Show(this, "Zaimportowano " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) + " rekordów. Import nie oznacza automatycznej zgody na wykonanie zabiegu.", "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się zapisać bazy: " + ex.Message, "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
         private bool TryReadDecimal(TextBox box, string caption, out decimal value)
         {
             if (decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out value) ||
