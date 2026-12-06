@@ -271,7 +271,7 @@ namespace AgOpenGPS
                 lastTrackLatitude = resumePosition.Latitude;
                 lastTrackLongitude = resumePosition.Longitude;
                 lastTrackSample = DateTime.Now;
-                gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude });
+                gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude, StartsNewSegment = true });
                 gpsMeasurePaused = false;
                 gpsMeasureActive = true;
                 txtEffectiveWidth.Enabled = false;
@@ -299,7 +299,7 @@ namespace AgOpenGPS
             lastTrackSample = DateTime.Now;
             trackDistanceMetres = 0;
             gpsTrackPoints.Clear();
-            gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude });
+            gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = lastTrackSample, Latitude = lastTrackLatitude, Longitude = lastTrackLongitude, StartsNewSegment = true });
             gpsMeasureActive = true;
             gpsMeasurePaused = false;
             txtEffectiveWidth.Enabled = false;
@@ -316,12 +316,20 @@ namespace AgOpenGPS
             var position = gps.AppModel.CurrentLatLon;
             DateTime now = DateTime.Now;
             double elapsed = (now - lastTrackSample).TotalSeconds;
-            if (!IsValidGpsCoordinate(position.Latitude, position.Longitude) || elapsed <= 0 || elapsed > 10)
+            if (!IsValidGpsCoordinate(position.Latitude, position.Longitude))
+            {
+                lastTrackSample = now;
+                lblGpsMeasure.Text = "BRAK POPRAWNEGO GPS — dystans nie jest doliczany.";
+                return;
+            }
+
+            if (elapsed <= 0 || elapsed > 10)
             {
                 lastTrackLatitude = position.Latitude;
                 lastTrackLongitude = position.Longitude;
                 lastTrackSample = now;
-                lblGpsMeasure.Text = "POMIAR WSTRZYMANY: przerwa w próbkach GPS; dystans nie jest doliczany.";
+                gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = now, Latitude = position.Latitude, Longitude = position.Longitude, StartsNewSegment = true });
+                lblGpsMeasure.Text = "PRZERWA W PRÓBKACH GPS — dystans nie jest doliczany; ślad rozpoczyna nowy odcinek.";
                 return;
             }
 
@@ -330,7 +338,7 @@ namespace AgOpenGPS
             if (segment <= maxPlausible && segment >= 0.5)
             {
                 trackDistanceMetres += segment;
-                gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = now, Latitude = position.Latitude, Longitude = position.Longitude });
+                gpsTrackPoints.Add(new AgroChemGpsPoint { TimestampLocal = now, Latitude = position.Latitude, Longitude = position.Longitude, StartsNewSegment = false });
             }
 
             lastTrackLatitude = position.Latitude;
@@ -945,6 +953,7 @@ namespace AgOpenGPS
         public DateTime TimestampLocal { get; set; }
         public double Latitude { get; set; }
         public double Longitude { get; set; }
+        public bool StartsNewSegment { get; set; }
     }
 
     [Serializable]
