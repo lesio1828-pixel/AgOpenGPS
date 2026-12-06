@@ -321,9 +321,9 @@ namespace AgOpenGPS
             int count = record.GpsTrack == null ? 0 : record.GpsTrack.Count;
             int segments = record.GpsTrack == null ? 0 : record.GpsTrack.Count(p => p.StartsNewSegment);
             details.Text = string.Format(CultureInfo.CurrentCulture,
-                "{0:yyyy-MM-dd HH:mm} | Pole: {1} | Uprawa: {2} | Preparat: {3} | Cel: {4}\\r\\n" +
-                "BBCH: {5} | Dawka: {6:N3} {7} | Łącznie preparatu: {8:N3} {9} | Woda: {10:N0} l/ha ({11:N0} l łącznie)\\r\\n" +
-                "Powierzchnia: {12:N3} ha ({13}) | Punkty śladu: {14} | Odcinki: {15} | Dystans: {16:N0} m\\r\\n" +
+                "{0:yyyy-MM-dd HH:mm} | Pole: {1} | Uprawa: {2} | Preparat: {3} | Cel: {4}\r\n" +
+                "BBCH: {5} | Dawka: {6:N3} {7} | Łącznie preparatu: {8:N3} {9} | Woda: {10:N0} l/ha ({11:N0} l łącznie)\r\n" +
+                "Powierzchnia: {12:N3} ha ({13}) | Punkty śladu: {14} | Odcinki: {15} | Dystans: {16:N0} m\r\n" +
                 "Kontrola etykiety: {17} | Planowany zbiór: {18}",
                 record.DateLocal, record.FieldName, record.Crop, record.Product, record.Target,
                 record.Bbch.HasValue ? record.Bbch.Value.ToString(CultureInfo.InvariantCulture) : "nie podano",
