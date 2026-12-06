@@ -39,6 +39,13 @@ namespace AgOpenGPS
 
             string path = CatalogPath;
             string temporaryPath = path + ".tmp";
+            if (File.Exists(path))
+            {
+                string archiveFolder = Path.Combine(Path.GetDirectoryName(path), "archive");
+                Directory.CreateDirectory(archiveFolder);
+                string archiveName = "label-catalog-" + DateTime.Now.ToString("yyyyMMdd-HHmmssfff", System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+                File.Copy(path, Path.Combine(archiveFolder, archiveName), false);
+            }
             var copy = new List<AgroChemLabelUse>(records);
             var serializer = new XmlSerializer(typeof(List<AgroChemLabelUse>));
 
