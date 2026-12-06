@@ -113,7 +113,11 @@ namespace AgOpenGPS.Tests.AgroChem
                 double eastLength = (segment.EndLongitude - segment.StartLongitude) * longitudeScale;
                 double northLength = (segment.EndLatitude - segment.StartLatitude) * MetresPerDegreeLatitude;
                 double length = Math.Sqrt(eastLength * eastLength + northLength * northLength);
-                Assert.That(length, Is.EqualTo(50.0).Within(1.0));
+                Assert.That(length, Is.LessThanOrEqualTo(20.1));
+                double startEast = (segment.StartLongitude - 10.0) * longitudeScale;
+                double endEast = (segment.EndLongitude - 10.0) * longitudeScale;
+                Assert.That(startEast, Is.InRange(49.5, 100.5));
+                Assert.That(endEast, Is.InRange(49.5, 100.5));
             }
         }
 
