@@ -97,6 +97,40 @@ namespace AgOpenGPS.Tests.AgroChem
         }
 
         [Test]
+        public void ReturnsOnlyTheSharedLongitudinalPartOfOverlappingTracks()
+        {
+            var points = new List<AgroChemGpsPoint>();
+            AddStraightRun(points, 0, true);
+            for (int east = 50; east <= 150; east += 10)
+                points.Add(Point(east, 2, east == 50));
+
+            var result = AgroChemGpsOverlapAnalyzer.Analyze(points, 24.0);
+
+            Assert.That(result.PotentialSegments.Count, Is.GreaterThanOrEqualTo(2));
+            foreach (var segment in result.PotentialSegments)
+            {
+                double longitudeScale = MetresPerDegreeLatitude * Math.Cos(Latitude * Math.PI / 180.0);
+                double eastLength = (segment.EndLongitude - segment.StartLongitude) * longitudeScale;
+                double northLength = (segment.EndLatitude - segment.StartLatitude) * MetresPerDegreeLatitude;
+                double length = Math.Sqrt(eastLength * eastLength + northLength * northLength);
+                Assert.That(length, Is.EqualTo(50.0).Within(1.0));
+            }
+        }
+
+        [Test]
+        public void CountsGeometricCandidateComparisonsSeparatelyFromDetectedOverlaps()
+        {
+            var points = new List<AgroChemGpsPoint>();
+            AddStraightRun(points, 0, true);
+            for (int north = -50; north <= 50; north += 10)
+                points.Add(Point(50, north, north == -50));
+
+            var result = AgroChemGpsOverlapAnalyzer.Analyze(points, 24.0);
+
+            Assert.That(result.ComparedChunkPairs, Is.GreaterThan(result.PotentialOverlapPairs));
+        }
+
+        [Test]
         public void RejectsInvalidWorkingWidth()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
