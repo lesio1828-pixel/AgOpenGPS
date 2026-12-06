@@ -336,7 +336,7 @@ namespace AgOpenGPS
                 record.DosePerHa, record.DoseUnit, record.TotalProduct, record.DoseUnit == "l/ha" ? "l" :
                     (record.DoseUnit == "kg/ha" ? "kg" : (record.DoseUnit == "ml/ha" ? "ml" : "g")),
                 record.WaterPerHa, record.TotalWaterLitres, record.AreaHa,
-                record.AreaMeasurementMethod == "GPS_TRACK_ESTIMATE" ? "szacunek GPS" : "wpis ręczny",
+                record.AreaMeasurementMethod == "GPS_TRACK_ESTIMATE" ? "szacunek GPS — bez korekty nakładek" : "wpis ręczny",
                 count, segments, record.GpsTrackDistanceMetres,
                 string.IsNullOrWhiteSpace(record.LabelVerification) ? "NIEPOTWIERDZONA" : record.LabelVerification,
                 record.PlannedHarvestDate.HasValue ? record.PlannedHarvestDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "nie podano");
