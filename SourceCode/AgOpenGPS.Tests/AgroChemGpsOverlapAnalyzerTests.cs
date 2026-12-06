@@ -82,6 +82,20 @@ namespace AgOpenGPS.Tests.AgroChem
             Assert.That(result.HasPotentialOverlap, Is.False);
         }
 
+
+        [Test]
+        public void DetectsRepeatedPassInOppositeDirection()
+        {
+            var points = new List<AgroChemGpsPoint>();
+            AddStraightRun(points, 0, true);
+            for (int east = 100; east >= 0; east -= 10)
+                points.Add(Point(east, 2, east == 100));
+
+            var result = AgroChemGpsOverlapAnalyzer.Analyze(points, 24.0);
+
+            Assert.That(result.HasPotentialOverlap, Is.True);
+        }
+
         [Test]
         public void RejectsInvalidWorkingWidth()
         {
