@@ -61,8 +61,15 @@ namespace AgOpenGPS
             MinimumSize = new System.Drawing.Size(760, 580);
             Font = new System.Drawing.Font("Tahoma", 10F);
             BuildLayout();
+            gps.AutoSteerStateChanged += OnAutoSteerStateChanged;
+            FormClosed += (sender, args) =>
+            {
+                gps.AutoSteerStateChanged -= OnAutoSteerStateChanged;
+                gpsMeasureTimer.Stop();
+            };
             RefreshGpsContext();
             RefreshCatalogStatus();
+            if (gps.isBtnAutoSteerOn) OnAutoSteerStateChanged(true);
         }
 
         private void BuildLayout()
@@ -146,6 +153,11 @@ namespace AgOpenGPS
             AddField(fields, "Woda (l/ha)", txtWater, "ilość cieczy roboczej");
             AddField(fields, "Rzeczywista szerokość oprysku (m)", txtEffectiveWidth, "wpisz faktyczną szerokość opryskaną, nie zawsze 24 m");
             txtEffectiveWidth.Text = "";
+            txtEffectiveWidth.TextChanged += (sender, args) =>
+            {
+                if (gps.isBtnAutoSteerOn && !gpsMeasureActive && !gpsMeasurePaused)
+                    OnAutoSteerStateChanged(true);
+            };
             var gpsMeasurePanel = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.LeftToRight };
             btnGpsStart.Text = "Rozpocznij pomiar oprysku";
             btnGpsStart.Width = 220;
@@ -173,7 +185,6 @@ namespace AgOpenGPS
             fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             gpsMeasureTimer.Interval = 1000;
             gpsMeasureTimer.Tick += (sender, args) => SampleGpsSprayTrack();
-            FormClosed += (sender, args) => gpsMeasureTimer.Stop();
 
             var resultPanel = new TableLayoutPanel
             {
@@ -264,6 +275,42 @@ namespace AgOpenGPS
             }
             table.Controls.Add(label, 0, row);
             table.Controls.Add(input, 1, row);
+        }
+
+        private void OnAutoSteerStateChanged(bool enabled)
+        {
+            if (IsDisposed) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<bool>(OnAutoSteerStateChanged), enabled); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+
+            if (!enabled)
+            {
+                StopGpsSprayMeasure();
+                return;
+            }
+
+            if (gpsMeasureActive || gpsMeasurePaused) return;
+
+            double width;
+            if (!double.TryParse(txtEffectiveWidth.Text.Trim().Replace(',', '.'),
+                NumberStyles.Float, CultureInfo.InvariantCulture, out width) || width <= 0 || width > 24)
+            {
+                lblGpsMeasure.Text = "AUTOPROWADZENIE WŁĄCZONE — wpisz rzeczywistą szerokość oprysku (m), aby rozpocząć zapis śladu.";
+                return;
+            }
+
+            var position = gps.AppModel.CurrentLatLon;
+            if (!IsValidGpsCoordinate(position.Latitude, position.Longitude))
+            {
+                lblGpsMeasure.Text = "AUTOPROWADZENIE WŁĄCZONE — oczekiwanie na poprawną pozycję GPS; zapis jeszcze nie ruszył.";
+                return;
+            }
+
+            StartGpsSprayMeasure();
         }
 
         private void StartGpsSprayMeasure()
