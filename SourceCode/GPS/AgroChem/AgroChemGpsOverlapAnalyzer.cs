@@ -77,7 +77,7 @@ namespace AgOpenGPS
                     validCount++;
                 }
             }
-            if (validCount < 2) return new Result(0, 0, 0.0);
+            if (validCount < 2) return new Result(0, 0, 0.0, new List<PotentialOverlapSegment>());
             referenceLatitude /= validCount;
 
             double longitudeScale = EarthRadiusMetres * Math.Cos(referenceLatitude * Math.PI / 180.0) * Math.PI / 180.0;
