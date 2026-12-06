@@ -11,6 +11,12 @@ This module is the first in-application step toward a crop-protection workflow i
 - Saves records locally to `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\spray-records.xml`.
 - Stores the field name, timestamp, crop, product, entered area, dose, water rate, calculated quantities, boom width, and GPS position at the time of saving.
 
+## MRiRW use-search import
+
+The form can import the semicolon-delimited CSV export from the official MRiRW use-search page into `%LOCALAPPDATA%\\AgOpenGPS\\AgroChem\\mrirw-use-search.xml`. The previous local export is copied into the `archive` subfolder before replacement. Search is available by product, crop, and target. This dataset contains reference fields (including dose and timing text), but it does not contain every detailed label restriction in a normalized form. It must not be used by itself to approve a treatment. The XLSX source is not yet imported directly; export/download it as CSV first.
+
+Official source: https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin---zastosowanie (source update shown by MRiRW: 01.12.2026).
+
 ## Safety boundary
 
 The MVP does **not** contain the current Polish MRiRW register or approved product labels. Every saved entry is marked `NOT_VERIFIED`. The form explicitly warns that its arithmetic is not an approval to apply a pesticide. It does not recommend products, approve tank mixes, or command sprayer valves or rate controllers.
