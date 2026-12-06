@@ -48,12 +48,25 @@ namespace AgOpenGPS
                 return result;
             }
 
-            var headers = rows[0].Select((value, index) => new
+            var headerItems = rows[0].Select((value, index) => new
             {
                 Name = (value ?? string.Empty).Trim().TrimStart('\uFEFF'),
                 Index = index
-            }).ToDictionary(x => x.Name, x => x.Index, StringComparer.OrdinalIgnoreCase);
+            }).ToList();
 
+            var duplicateHeaders = headerItems
+                .Where(x => !string.IsNullOrWhiteSpace(x.Name))
+                .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+                .ToList();
+            if (duplicateHeaders.Count > 0)
+            {
+                result.Errors.Add("Powtórzone nagłówki CSV: " + string.Join(", ", duplicateHeaders));
+                return result;
+            }
+
+            var headers = headerItems.ToDictionary(x => x.Name, x => x.Index, StringComparer.OrdinalIgnoreCase);
             var missing = RequiredHeaders.Where(x => !headers.ContainsKey(x)).ToList();
             if (missing.Count > 0)
             {
