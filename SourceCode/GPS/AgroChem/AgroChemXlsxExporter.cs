@@ -82,7 +82,7 @@ namespace AgOpenGPS
         {
             var rows = new List<object[]>
             {
-                new object[] { "Data zabiegu", "Pole", "Preparat", "Dawka/ha", "Jednostka dawki", "Woda l/ha", "Łączna ilość preparatu", "Łączna ilość wody l", "Szerokość belki m", "Szerokość robocza m", "Dystans GPS m" }
+                new object[] { "Data zabiegu", "Pole", "Preparat", "Dawka/ha", "Jednostka dawki", "Woda l/ha", "Łączna ilość preparatu (w jednostce dawki)", "Łączna ilość wody l", "Szerokość belki m", "Szerokość robocza m", "Dystans GPS m" }
             };
             foreach (var r in records.OrderBy(x => x.DateLocal))
                 rows.Add(new object[] { r.DateLocal.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), r.FieldName, r.Product,
