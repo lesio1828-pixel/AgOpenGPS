@@ -55,6 +55,15 @@ namespace AgOpenGPS
 
         public override PureImage GetTileImage(GPoint pos, int zoom)
         {
+            // WMTS EPSG:3857 uses a 2^zoom square tile matrix. Reject invalid
+            // coordinates before constructing a request to the public service.
+            if (zoom < 0 || zoom > MaxZoom)
+                return null;
+
+            long tileCount = 1L << zoom;
+            if (pos.X < 0 || pos.Y < 0 || pos.X >= tileCount || pos.Y >= tileCount)
+                return null;
+
             string url = string.Format(CultureInfo.InvariantCulture,
                 Endpoint + "?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
                 "&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg" +
