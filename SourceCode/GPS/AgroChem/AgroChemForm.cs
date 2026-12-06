@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -258,6 +259,8 @@ namespace AgOpenGPS
                 Padding = new Padding(0, 12, 0, 0)
             };
             var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
+            var btnKeyboard = new Button { Text = "Klawiatura", Width = 130, Height = 42 };
+            btnKeyboard.Click += (sender, args) => ShowTouchKeyboard();
             var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
             btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
             var btnExportRecords = new Button { Text = "Eksport ewidencji CSV", Width = 190, Height = 42 };
@@ -283,6 +286,7 @@ namespace AgOpenGPS
             btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
             btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
+            actions.Controls.Add(btnKeyboard);
             actions.Controls.Add(btnClose);
             actions.Controls.Add(btnTracks);
             actions.Controls.Add(btnExportRecords);
@@ -316,9 +320,40 @@ namespace AgOpenGPS
             {
                 textBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 textBox.AccessibleDescription = placeholder ?? caption;
+                textBox.Enter += (sender, args) => ShowTouchKeyboard();
             }
             table.Controls.Add(label, 0, row);
             table.Controls.Add(input, 1, row);
+        }
+
+        private void ShowTouchKeyboard()
+        {
+            // Windows tablet touch keyboard. Keep the hardware-independent
+            // on-screen keyboard available even when Windows does not auto-show it.
+            try
+            {
+                if (Process.GetProcessesByName("TabTip").Length > 0) return;
+                string tabTip = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles),
+                    "Microsoft Shared", "Ink", "TabTip.exe");
+                if (File.Exists(tabTip))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = tabTip, UseShellExecute = true });
+                    return;
+                }
+            }
+            catch (Exception) { }
+
+            try
+            {
+                if (Process.GetProcessesByName("osk").Length == 0)
+                    Process.Start(new ProcessStartInfo { FileName = "osk.exe", UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można uruchomić klawiatury ekranowej Windows: " + ex.Message,
+                    "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void OnAutoSteerStateChanged(bool enabled)
