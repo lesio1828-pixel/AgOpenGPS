@@ -75,7 +75,8 @@ namespace AgOpenGPS
             var panel = new FlowLayoutPanel
             {
                 AutoSize = true,
-                WrapContents = false,
+                WrapContents = true,
+                MaximumSize = new Size(860, 0),
                 BackColor = Color.FromArgb(225, 248, 250, 249),
                 Padding = new Padding(7),
                 Margin = new Padding(8),
