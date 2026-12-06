@@ -173,6 +173,13 @@ namespace AgOpenGPS
             DateTime? to = dateToFilter.Checked ? dateToFilter.Value.Date : (DateTime?)null;
             if (from.HasValue && to.HasValue && from.Value > to.Value)
             {
+                recordsList.BeginUpdate();
+                recordsList.Items.Clear();
+                recordsList.EndUpdate();
+                resultCount.Text = "Wyniki: 0";
+                trackOverlay.Routes.Clear();
+                boundaryOverlay.Polygons.Clear();
+                mapControl.Refresh();
                 details.Text = "Nieprawidłowy zakres dat: data „Od” jest późniejsza niż data „Do”.";
                 return;
             }
