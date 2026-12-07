@@ -2696,7 +2696,7 @@ namespace AgOpenGPS
             this.panelControlBox.BackColor = System.Drawing.Color.Transparent;
             this.panelControlBox.Controls.Add(this.btnChargeStatus);
             this.panelControlBox.Controls.Add(this.btnGPSData);
-            this.panelControlBox.Controls.Add(this.lblSpeed);
+            this.lblSpeed.Visible = false;
             this.panelControlBox.Controls.Add(this.btnShutdown);
             this.panelControlBox.Controls.Add(this.btnMaximizeMainForm);
             this.panelControlBox.Controls.Add(this.btnMinimizeMainForm);
