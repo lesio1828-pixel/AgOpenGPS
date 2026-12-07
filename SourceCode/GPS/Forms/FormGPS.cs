@@ -104,6 +104,7 @@ namespace AgOpenGPS
 
         // Keep AgroChem available alongside the main guidance window.
         private AgroChemForm agroChemForm;
+        private FloatingSpeedometerForm floatingSpeedometerForm;
 
         //if we are saving a file
         public bool isSavingFile = false;
@@ -322,6 +323,10 @@ namespace AgOpenGPS
         {
             //winform initialization
             InitializeComponent();
+
+            // Keep the GPS speed visible in a separate movable window.
+            floatingSpeedometerForm = new FloatingSpeedometerForm(this);
+            floatingSpeedometerForm.Show(this);
 
             // AgroChem is an optional field tool; it does not change steering,
             // section control, or rate-controller outputs.
@@ -691,6 +696,50 @@ namespace AgOpenGPS
             agShareClient = new AgShareClient(Settings.Default.AgShareServer, Settings.Default.AgShareApiKey);
         }
 
+
+        // Independent, movable GPS speed readout for tablet operation.
+        private sealed class FloatingSpeedometerForm : Form
+        {
+            private readonly FormGPS owner;
+            private readonly Label speedLabel;
+            private readonly System.Windows.Forms.Timer refreshTimer;
+
+            public FloatingSpeedometerForm(FormGPS mainForm)
+            {
+                owner = mainForm;
+                Text = "GPS - prędkość";
+                FormBorderStyle = FormBorderStyle.SizableToolWindow;
+                StartPosition = FormStartPosition.Manual;
+                Location = new Point(180, 90);
+                Size = new Size(300, 112);
+                MinimumSize = new Size(220, 100);
+                TopMost = true;
+                ShowInTaskbar = false;
+                BackColor = Color.FromArgb(24, 30, 36);
+
+                speedLabel = new Label
+                {
+                    Dock = DockStyle.Fill,
+                    Text = "0.0 km/h",
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    ForeColor = Color.White,
+                    BackColor = Color.Transparent,
+                    Font = new Font("Arial", 32F, FontStyle.Bold, GraphicsUnit.Point),
+                    AutoSize = false
+                };
+                Controls.Add(speedLabel);
+
+                refreshTimer = new System.Windows.Forms.Timer { Interval = 200 };
+                refreshTimer.Tick += (sender, args) =>
+                {
+                    if (!owner.IsDisposed && owner.lblSpeed != null)
+                        speedLabel.Text = owner.lblSpeed.Text;
+                };
+                refreshTimer.Start();
+                FormClosed += (sender, args) => refreshTimer.Dispose();
+            }
+        }
+
         #region Shutdown Handling
 
         // Centralized shutdown coordinator
@@ -703,6 +752,10 @@ namespace AgOpenGPS
             // Set shutdown flag to prevent re-entrance
             isShuttingDown = true;
             e.Cancel = true; // Prevent immediate close
+
+            // Close the floating GPS speedometer before checking for remaining owned forms.
+            if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
+                floatingSpeedometerForm.Close();
 
             // Close subforms
             string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage" };
