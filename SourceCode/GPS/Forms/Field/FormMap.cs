@@ -415,15 +415,9 @@ namespace AgOpenGPS
 
         private void AcceptGeoportalBoundary()
         {
-            if (geoportalPreviewRings.Count == 0) return;
-
-            // Boundary index zero is the outer field boundary. Never append an imported parcel
-            // to an existing list, where AgOpenGPS would interpret it as an inner boundary.
-            if (mf.bnd.bndList.Count > 0)
+            if (geoportalPreviewRings.Count == 0)
             {
-                MessageBox.Show(this,
-                    "To pole ma już zdefiniowaną granicę. Import Geoportalu nie zmieni istniejących granic. " +
-                    "Otwórz nowe pole albo usuń obecną granicę przed importem.",
+                MessageBox.Show(this, "Najpierw pobierz i zaznacz działkę na mapie Geoportalu.",
                     "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -450,8 +444,21 @@ namespace AgOpenGPS
 
             boundary.CalculateFenceArea(0);
             boundary.FixFenceLine(0);
-            mf.bnd.bndList.Add(boundary);
 
+            // Import from Geoportal defines the outer boundary of the current field.
+            // Appending it would make AgOpenGPS treat it as an inner boundary.
+            if (mf.bnd.bndList.Count > 0)
+            {
+                DialogResult replace = MessageBox.Show(this,
+                    "To pole ma już granicę. Czy zastąpić ją granicą pobraną z Geoportalu? " +
+                    "Dotychczasowe granice wewnętrzne również zostaną usunięte.",
+                    "Geoportal", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (replace != DialogResult.Yes) return;
+
+                mf.bnd.bndList.Clear();
+            }
+
+            mf.bnd.bndList.Add(boundary);
             mf.fd.UpdateFieldBoundaryGUIAreas();
             mf.CalculateMinMax();
             mf.FileSaveBoundary();
