@@ -325,9 +325,57 @@ namespace AgOpenGPS
             //winform initialization
             InitializeComponent();
 
-            // Keep the GPS speed visible in a separate movable window.
+            // Switch GPS speed between the floating window and the original label.
+            var floatingSpeedometerMenuItem = new ToolStripMenuItem("Pływający prędkościomierz")
+            {
+                CheckOnClick = true,
+                Checked = true
+            };
+            floatingSpeedometerMenuItem.CheckedChanged += (sender, args) =>
+            {
+                if (floatingSpeedometerMenuItem.Checked)
+                {
+                    if (floatingSpeedometerForm == null || floatingSpeedometerForm.IsDisposed)
+                    {
+                        floatingSpeedometerForm = new FloatingSpeedometerForm(this);
+                        floatingSpeedometerForm.FormClosed += (formSender, formArgs) =>
+                        {
+                            floatingSpeedometerForm = null;
+                            if (!IsDisposed && !Disposing)
+                            {
+                                lblSpeed.Visible = true;
+                                floatingSpeedometerMenuItem.Checked = false;
+                            }
+                        };
+                    }
+
+                    lblSpeed.Visible = false;
+                    floatingSpeedometerForm.Show(this);
+                    floatingSpeedometerForm.BringToFront();
+                }
+                else
+                {
+                    if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
+                        floatingSpeedometerForm.Hide();
+
+                    lblSpeed.Visible = true;
+                }
+            };
+            toolStripConfig.DropDownItems.Add(new ToolStripSeparator());
+            toolStripConfig.DropDownItems.Add(floatingSpeedometerMenuItem);
+
             floatingSpeedometerForm = new FloatingSpeedometerForm(this);
+            floatingSpeedometerForm.FormClosed += (sender, args) =>
+            {
+                floatingSpeedometerForm = null;
+                if (!IsDisposed && !Disposing)
+                {
+                    lblSpeed.Visible = true;
+                    floatingSpeedometerMenuItem.Checked = false;
+                }
+            };
             floatingSpeedometerForm.Show(this);
+            lblSpeed.Visible = false;
 
             // AgroChem is an optional field tool; it does not change steering,
             // section control, or rate-controller outputs.
