@@ -91,8 +91,7 @@ namespace AgOpenGPS
             {
                 Width = 150,
                 Font = new Font("Tahoma", 9.5f),
-                AccessibleName = "Nazwa miejscowości",
-                PlaceholderText = "Wpisz miejscowość"
+                AccessibleName = "Nazwa miejscowości"
             };
             btnGeoportalSearch = new GeoportalButton { Text = "Szukaj miejscowości", Size = new Size(170, 36) };
             btnGeoportalGps = new GeoportalButton { Text = "Działka pod GPS", Size = new Size(145, 36) };
