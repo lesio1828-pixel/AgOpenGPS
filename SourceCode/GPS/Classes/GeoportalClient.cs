@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.IO;
@@ -50,7 +51,7 @@ namespace AgOpenGPS
                 Match latMatch = Regex.Match(json, "\\\"lat\\\"\\s*:\\s*\\\"(?<value>[-+0-9.eE]+)\\\"");
                 Match lonMatch = Regex.Match(json, "\\\"lon\\\"\\s*:\\s*\\\"(?<value>[-+0-9.eE]+)\\\"");
                 Match nameMatch = Regex.Match(json, "\\\"display_name\\\"\\s*:\\s*\\\"(?<value>[^\\\"]*)\\\"");
-                double latitude, longitude;
+                double latitude = 0, longitude = 0;
                 if (!latMatch.Success || !lonMatch.Success ||
                     !double.TryParse(latMatch.Groups["value"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out latitude) ||
                     !double.TryParse(lonMatch.Groups["value"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out longitude))
