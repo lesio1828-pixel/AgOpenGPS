@@ -91,9 +91,10 @@ namespace AgOpenGPS
             {
                 Width = 150,
                 Font = new Font("Tahoma", 9.5f),
-                AccessibleName = "Identyfikator działki"
+                AccessibleName = "Nazwa miejscowości",
+                PlaceholderText = "Wpisz miejscowość"
             };
-            btnGeoportalSearch = new GeoportalButton { Text = "Szukaj ID", Size = new Size(100, 36) };
+            btnGeoportalSearch = new GeoportalButton { Text = "Szukaj miejscowości", Size = new Size(170, 36) };
             btnGeoportalGps = new GeoportalButton { Text = "Działka pod GPS", Size = new Size(145, 36) };
             btnGeoportalAccept = new GeoportalButton { Text = "Zatwierdź granicę", Size = new Size(150, 36), Enabled = false };
             chkGeoportalOrtho = new GeoportalToggle { Text = "Ortofoto GUGiK", Size = new Size(132, 36) };
@@ -133,7 +134,7 @@ namespace AgOpenGPS
             };
 
             txtGeoportalParcel.Enter += (s, e) => ShowTouchKeyboard();
-            btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByIdAsync();
+            btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByLocalityAsync();
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
             btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
             chkGeoportalMapPick.CheckedChanged += (s, e) =>
@@ -367,17 +368,20 @@ namespace AgOpenGPS
             }
         }
 
-        private async Task SearchGeoportalByIdAsync()
+        private async Task SearchGeoportalByLocalityAsync()
         {
             try
             {
                 btnGeoportalSearch.Enabled = false;
-                var parcel = await GeoportalClient.FindParcelByIdAsync(txtGeoportalParcel.Text);
-                ShowGeoportalParcel(parcel);
+                var locality = await GeoportalClient.FindLocationByNameAsync(txtGeoportalParcel.Text);
+                ClearGeoportalPreview();
+                gMapControl.Position = new PointLatLng(locality.Latitude, locality.Longitude);
+                gMapControl.Zoom = locality.Zoom;
+                Text = "Geoportal: " + locality.DisplayName;
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Nie udało się pobrać działki. " + ex.Message,
+                MessageBox.Show(this, "Nie udało się znaleźć miejscowości. " + ex.Message,
                     "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
