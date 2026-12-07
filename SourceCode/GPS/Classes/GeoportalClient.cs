@@ -21,6 +21,54 @@ namespace AgOpenGPS
 
         private const string Endpoint = "https://uldk.gugik.gov.pl/";
 
+        public sealed class LocationResult
+        {
+            public double Latitude { get; set; }
+            public double Longitude { get; set; }
+            public int Zoom { get; set; }
+            public string DisplayName { get; set; }
+        }
+
+        /// <summary>Finds a Polish locality by name and returns its map center.</summary>
+        public static async Task<LocationResult> FindLocationByNameAsync(string locality)
+        {
+            if (string.IsNullOrWhiteSpace(locality))
+                throw new ArgumentException("Wpisz nazwę miejscowości.", nameof(locality));
+
+            if (Client.DefaultRequestHeaders.UserAgent.Count == 0)
+                Client.DefaultRequestHeaders.UserAgent.ParseAdd("AgOpenGPS/6.9 (Geoportal locality search)");
+
+            string url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&country=Poland&q=" +
+                         Uri.EscapeDataString(locality.Trim());
+            using (var response = await Client.GetAsync(url).ConfigureAwait(false))
+            {
+                response.EnsureSuccessStatusCode();
+                string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(json) || json.Trim() == "[]")
+                    throw new InvalidOperationException("Nie znaleziono miejscowości w Polsce. Sprawdź pisownię nazwy.");
+
+                Match latMatch = Regex.Match(json, "\\"lat\\"\\s*:\\s*\\"(?<value>[-+0-9.eE]+)\\"");
+                Match lonMatch = Regex.Match(json, "\\"lon\\"\\s*:\\s*\\"(?<value>[-+0-9.eE]+)\\"");
+                Match nameMatch = Regex.Match(json, "\\"display_name\\"\\s*:\\s*\\"(?<value>(?:\\\\.|[^\\"])*)\\"");
+                double latitude, longitude;
+                if (!latMatch.Success || !lonMatch.Success ||
+                    !double.TryParse(latMatch.Groups["value"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out latitude) ||
+                    !double.TryParse(lonMatch.Groups["value"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out longitude))
+                    throw new InvalidOperationException("Usługa wyszukiwania zwróciła nieprawidłowe współrzędne.");
+
+                string displayName = nameMatch.Success
+                    ? Regex.Unescape(nameMatch.Groups["value"].Value)
+                    : locality.Trim();
+                return new LocationResult
+                {
+                    Latitude = latitude,
+                    Longitude = longitude,
+                    Zoom = 13,
+                    DisplayName = displayName
+                };
+            }
+        }
+
         public sealed class ParcelResult
         {
             public string Wkt { get; set; }
