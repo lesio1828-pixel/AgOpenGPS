@@ -773,9 +773,12 @@ namespace AgOpenGPS
             isShuttingDown = true;
             e.Cancel = true; // Prevent immediate close
 
-            // Close the floating GPS speedometer before checking for remaining owned forms.
+            // Close auxiliary windows before checking for remaining owned forms.
             if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
                 floatingSpeedometerForm.Close();
+
+            if (geoportalMapForm != null && !geoportalMapForm.IsDisposed)
+                geoportalMapForm.Close();
 
             // Close subforms
             string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage" };
