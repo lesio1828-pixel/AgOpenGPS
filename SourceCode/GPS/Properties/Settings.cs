@@ -46,6 +46,7 @@ namespace AgOpenGPS.Properties
         public bool setMenu_isSpeedoOn = false;
         public bool setMenu_isLightbarNotSteerBar = false;
         public bool setDisplay_isDayMode = true;
+        public bool setDisplay_isFloatingSpeedometer = true;
         public bool setDisplay_isStartFullScreen = false;
         public bool setDisplay_isKeyboardOn = true;
         public bool setDisplay_isVehicleImage = true;
