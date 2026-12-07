@@ -522,10 +522,15 @@ namespace AgOpenGPS
             Properties.Settings.Default.Save();
         }
 
-        private void btnExit_Click(object sender, EventArgs e)
+        public void CloseFromOwner()
         {
             isClosing = true;
             Close();
+        }
+
+        private void btnExit_Click(object sender, EventArgs e)
+        {
+            CloseFromOwner();
         }
 
         private void UpdateWindowTitle()
