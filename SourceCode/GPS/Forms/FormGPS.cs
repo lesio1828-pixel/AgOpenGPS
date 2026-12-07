@@ -105,6 +105,7 @@ namespace AgOpenGPS
         // Keep AgroChem available alongside the main guidance window.
         private AgroChemForm agroChemForm;
         private FloatingSpeedometerForm floatingSpeedometerForm;
+        private FormMap geoportalMapForm;
 
         //if we are saving a file
         public bool isSavingFile = false;
@@ -347,8 +348,27 @@ namespace AgOpenGPS
                     agroChemForm.Activate();
                 }
             };
+            var geoportalMenuItem = new ToolStripMenuItem("Geoportal");
+            geoportalMenuItem.Click += (sender, args) =>
+            {
+                if (geoportalMapForm == null || geoportalMapForm.IsDisposed)
+                {
+                    geoportalMapForm = new FormMap(this);
+                    geoportalMapForm.FormClosed += (formSender, formArgs) => geoportalMapForm = null;
+                    geoportalMapForm.Show(this);
+                }
+                else
+                {
+                    if (geoportalMapForm.WindowState == FormWindowState.Minimized)
+                        geoportalMapForm.WindowState = FormWindowState.Normal;
+                    geoportalMapForm.BringToFront();
+                    geoportalMapForm.Activate();
+                }
+            };
+
             toolStripBtnFieldTools.DropDownItems.Add(new ToolStripSeparator());
             toolStripBtnFieldTools.DropDownItems.Add(agroChemMenuItem);
+            toolStripBtnFieldTools.DropDownItems.Add(geoportalMenuItem);
 
             InitializeLanguages();
 
