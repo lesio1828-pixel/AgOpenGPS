@@ -206,7 +206,7 @@ namespace AgOpenGPS
                 {
                     e.Graphics.FillPath(brush, path);
                     e.Graphics.DrawPath(border, path);
-               }
+                }
 
                 TextRenderer.DrawText(e.Graphics, Text, Font, bounds, foreground,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
