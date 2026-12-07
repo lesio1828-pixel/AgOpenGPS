@@ -1,5 +1,6 @@
 ﻿using AgLibrary.Logging;
 using AgOpenGPS.Core;
+using AgOpenGPS.Controls;
 using AgOpenGPS.Core.Models;
 using AgOpenGPS.Core.Streamers;
 using AgOpenGPS.Core.Translations;
@@ -132,7 +133,7 @@ namespace AgOpenGPS
                 }
             };
 
-            txtGeoportalParcel.Enter += (s, e) => ShowTouchKeyboard();
+            txtGeoportalParcel.Enter += (s, e) => txtGeoportalParcel.ShowKeyboard(this);
             btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByLocalityAsync();
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
             btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
@@ -163,34 +164,6 @@ namespace AgOpenGPS
             if (geoportalPanel == null || gMapControl == null) return;
             geoportalPanel.MaximumSize = new Size(Math.Max(240, gMapControl.ClientSize.Width - 16), 0);
             geoportalPanel.PerformLayout();
-        }
-
-        private void ShowTouchKeyboard()
-        {
-            try
-            {
-                if (Process.GetProcessesByName("TabTip").Length > 0) return;
-                string tabTip = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles),
-                    "Microsoft Shared", "Ink", "TabTip.exe");
-                if (File.Exists(tabTip))
-                {
-                    Process.Start(new ProcessStartInfo { FileName = tabTip, UseShellExecute = true });
-                    return;
-                }
-            }
-            catch (Exception) { }
-
-            try
-            {
-                if (Process.GetProcessesByName("osk").Length == 0)
-                    Process.Start(new ProcessStartInfo { FileName = "osk.exe", UseShellExecute = true });
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "Nie można uruchomić klawiatury ekranowej Windows: " + ex.Message,
-                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
         }
 
         private static void StyleGeoportalButton(Button button)
