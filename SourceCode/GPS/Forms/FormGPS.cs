@@ -349,11 +349,15 @@ namespace AgOpenGPS
             //winform initialization
             InitializeComponent();
 
+            // Always start with the original GPS speed label visible.
+            // The floating speedometer is enabled only when selected by the operator.
+            lblSpeed.Visible = true;
+
             // Switch GPS speed between the floating window and the original label.
             var floatingSpeedometerMenuItem = new ToolStripMenuItem("Pływający prędkościomierz")
             {
                 CheckOnClick = true,
-                Checked = Settings.Default.setDisplay_isFloatingSpeedometer
+                Checked = false
             };
             floatingSpeedometerMenuItem.CheckedChanged += (sender, args) =>
             {
@@ -372,9 +376,6 @@ namespace AgOpenGPS
                 }
             };
             toolStripBtnFieldTools.DropDownItems.Add(floatingSpeedometerMenuItem);
-
-            if (floatingSpeedometerMenuItem.Checked)
-                ShowFloatingSpeedometer(floatingSpeedometerMenuItem);
 
             // AgroChem is an optional field tool; it does not change steering,
             // section control, or rate-controller outputs.
