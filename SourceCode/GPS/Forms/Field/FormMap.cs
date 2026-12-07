@@ -36,11 +36,8 @@ namespace AgOpenGPS
         private readonly List<List<PointLatLng>> geoportalPreviewRings = new List<List<PointLatLng>>();
         private readonly List<GMapPolygon> geoportalPreviewPolygons = new List<GMapPolygon>();
         private readonly List<string> geoportalSelectedParcelWkts = new List<string>();
-        private TextBox txtGeoportalParcel;
         private Button btnGeoportalGps;
-        private Button btnGeoportalSearch;
         private Button btnGeoportalAccept;
-        private CheckBox chkGeoportalOrtho;
         private CheckBox chkGeoportalMapPick;
         private GeoportalControlPanel geoportalPanel;
 
@@ -88,16 +85,8 @@ namespace AgOpenGPS
                 Name = "geoportalPanel"
             };
 
-            txtGeoportalParcel = new TextBox
-            {
-                Width = 150,
-                Font = new Font("Tahoma", 9.5f),
-                AccessibleName = "Nazwa miejscowości"
-            };
-            btnGeoportalSearch = new GeoportalButton { Text = "Szukaj miejscowości", Size = new Size(170, 36) };
             btnGeoportalGps = new GeoportalButton { Text = "Działka pod GPS", Size = new Size(145, 36) };
             btnGeoportalAccept = new GeoportalButton { Text = "Zatwierdź granicę", Size = new Size(150, 36), Enabled = false };
-            chkGeoportalOrtho = new GeoportalToggle { Text = "Ortofoto GUGiK", Size = new Size(132, 36) };
             chkGeoportalMapPick = new GeoportalToggle
             {
                 Text = "Wybierz z mapy",
@@ -105,36 +94,11 @@ namespace AgOpenGPS
             };
 
             // Keep Geoportal controls visually consistent with AgOpenGPS' flat Tahoma controls.
-            StyleGeoportalTextBox(txtGeoportalParcel);
-            StyleGeoportalButton(btnGeoportalSearch);
             StyleGeoportalButton(btnGeoportalGps);
             StyleGeoportalButton(btnGeoportalAccept);
-            StyleGeoportalToggle(chkGeoportalOrtho);
             StyleGeoportalToggle(chkGeoportalMapPick);
 
-            chkGeoportalOrtho.CheckedChanged += (s, e) =>
-            {
-                if (!chkGeoportalOrtho.Checked)
-                {
-                    gMapControl.MapProvider = GMapProviders.BingHybridMap;
-                    return;
-                }
-
-                try
-                {
-                    GeoportalOrthoProvider.Register();
-                    gMapControl.MapProvider = GeoportalOrthoProvider.Instance;
-                }
-                catch (Exception ex)
-                {
-                    chkGeoportalOrtho.Checked = false;
-                    MessageBox.Show(this, "Nie udało się uruchomić ortofotomapy GUGiK. " + ex.Message,
-                        "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            };
-
-            txtGeoportalParcel.Enter += (s, e) => txtGeoportalParcel.ShowKeyboard(this);
-            btnGeoportalSearch.Click += async (s, e) => await SearchGeoportalByLocalityAsync();
+            gMapControl.MapProvider = GMapProviders.BingHybridMap;
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
             btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
             chkGeoportalMapPick.CheckedChanged += (s, e) =>
@@ -146,14 +110,10 @@ namespace AgOpenGPS
                     UpdateWindowTitle();
             };
 
-            geoportalPanel.Controls.Add(txtGeoportalParcel);
-            geoportalPanel.Controls.Add(btnGeoportalSearch);
             geoportalPanel.Controls.Add(btnGeoportalGps);
             geoportalPanel.Controls.Add(btnGeoportalAccept);
-            geoportalPanel.Controls.Add(chkGeoportalOrtho);
             geoportalPanel.Controls.Add(chkGeoportalMapPick);
-            // The orthophoto remains the full map background; Geoportal controls
-            // are layered directly over the map surface.
+            // Geoportal controls are layered directly over the standard map surface.
             gMapControl.Controls.Add(geoportalPanel);
             ResizeGeoportalPanel();
             geoportalPanel.BringToFront();
@@ -335,8 +295,7 @@ namespace AgOpenGPS
             try
             {
                 if (btnGeoportalGps != null) btnGeoportalGps.Enabled = false;
-                if (btnGeoportalSearch != null) btnGeoportalSearch.Enabled = false;
-                if (btnGeoportalAccept != null) btnGeoportalAccept.Enabled = false;
+                 if (btnGeoportalAccept != null) btnGeoportalAccept.Enabled = false;
 
                 var parcel = await GeoportalClient.FindParcelByPositionAsync(point.Lat, point.Lng);
                 ShowGeoportalParcel(parcel, true);
@@ -351,30 +310,7 @@ namespace AgOpenGPS
             finally
             {
                 if (btnGeoportalGps != null) btnGeoportalGps.Enabled = true;
-                if (btnGeoportalSearch != null) btnGeoportalSearch.Enabled = true;
-            }
-        }
-
-        private async Task SearchGeoportalByLocalityAsync()
-        {
-            try
-            {
-                btnGeoportalSearch.Enabled = false;
-                var locality = await GeoportalClient.FindLocationByNameAsync(txtGeoportalParcel.Text);
-                ClearGeoportalPreview();
-                gMapControl.Position = new PointLatLng(locality.Latitude, locality.Longitude);
-                gMapControl.Zoom = locality.Zoom;
-                Text = "Geoportal: " + locality.DisplayName;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "Nie udało się znaleźć miejscowości. " + ex.Message,
-                    "Geoportal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            finally
-            {
-                btnGeoportalSearch.Enabled = true;
-            }
+             }
         }
 
         private void ShowGeoportalParcel(GeoportalClient.ParcelResult parcel, bool append = false)
@@ -741,34 +677,9 @@ namespace AgOpenGPS
                     bitmap = glm.MakeGrayscale3(bitmap);
                 }
 
-                // Add the source credit after optional grayscale conversion so
-                // the attribution remains crisp and readable on the saved texture.
-                if (chkGeoportalOrtho != null && chkGeoportalOrtho.Checked)
-                    DrawGeoportalAttribution(bitmap);
-
-                bingMap = new BingMap(geoBoundingBox, bitmap);
+                 bingMap = new BingMap(geoBoundingBox, bitmap);
             }
             return bingMap;
-        }
-
-        private static void DrawGeoportalAttribution(Bitmap bitmap)
-        {
-            if (bitmap == null || bitmap.Width < 80 || bitmap.Height < 20) return;
-
-            const string attribution = "Źródło: GUGiK / geoportal.gov.pl";
-            using (Graphics graphics = Graphics.FromImage(bitmap))
-            using (Font font = new Font("Tahoma", 8f, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(245, 35, 45, 50)))
-            using (SolidBrush backgroundBrush = new SolidBrush(Color.FromArgb(205, 255, 255, 255)))
-            {
-                SizeF measured = graphics.MeasureString(attribution, font);
-                float x = Math.Max(2f, bitmap.Width - measured.Width - 12f);
-                float y = Math.Max(2f, bitmap.Height - measured.Height - 8f);
-                RectangleF background = new RectangleF(x - 4f, y - 2f,
-                    measured.Width + 8f, measured.Height + 4f);
-                graphics.FillRectangle(backgroundBrush, background);
-                graphics.DrawString(attribution, font, textBrush, x, y);
-            }
         }
 
         private void SetAndSaveBingMap(BingMap bingMap)
