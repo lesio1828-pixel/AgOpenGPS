@@ -42,7 +42,7 @@ namespace AgOpenGPS
         private Button btnGeoportalAccept;
         private CheckBox chkGeoportalOrtho;
         private CheckBox chkGeoportalMapPick;
-        private FlowLayoutPanel geoportalPanel;
+        private GeoportalControlPanel geoportalPanel;
 
         public FormMap(Form callingForm)
         {
@@ -75,12 +75,12 @@ namespace AgOpenGPS
 
         private void AddGeoportalControls()
         {
-            geoportalPanel = new FlowLayoutPanel
+            geoportalPanel = new GeoportalControlPanel
             {
                 AutoSize = true,
                 WrapContents = true,
                 MaximumSize = new Size(Math.Max(240, gMapControl.ClientSize.Width - 16), 0),
-                BackColor = Color.FromArgb(225, 248, 250, 249),
+                BackColor = Color.FromArgb(248, 250, 249),
                 Padding = new Padding(7),
                 Margin = new Padding(8),
                 Location = new Point(8, 8),
@@ -202,6 +202,21 @@ namespace AgOpenGPS
             textBox.Margin = new Padding(3);
             textBox.BorderStyle = BorderStyle.FixedSingle;
             textBox.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point);
+        }
+
+        // The map control continuously repaints its surface. Use an opaque,
+        // double-buffered child panel so its toolbar is not erased and redrawn
+        // visibly during map tile updates.
+        private sealed class GeoportalControlPanel : FlowLayoutPanel
+        {
+            public GeoportalControlPanel()
+            {
+                DoubleBuffered = true;
+                SetStyle(ControlStyles.AllPaintingInWmPaint |
+                    ControlStyles.OptimizedDoubleBuffer |
+                    ControlStyles.ResizeRedraw, true);
+                UpdateStyles();
+            }
         }
 
         private sealed class GeoportalButton : Button
