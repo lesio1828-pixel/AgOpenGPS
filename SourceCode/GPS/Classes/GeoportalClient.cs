@@ -47,9 +47,9 @@ namespace AgOpenGPS
                 if (string.IsNullOrWhiteSpace(json) || json.Trim() == "[]")
                     throw new InvalidOperationException("Nie znaleziono miejscowości w Polsce. Sprawdź pisownię nazwy.");
 
-                Match latMatch = Regex.Match(json, "\\"lat\\"\\s*:\\s*\\"(?<value>[-+0-9.eE]+)\\"");
-                Match lonMatch = Regex.Match(json, "\\"lon\\"\\s*:\\s*\\"(?<value>[-+0-9.eE]+)\\"");
-                Match nameMatch = Regex.Match(json, "\\"display_name\\"\\s*:\\s*\\"(?<value>(?:\\\\.|[^\\"])*)\\"");
+                Match latMatch = Regex.Match(json, "\\\"lat\\\"\\s*:\\s*\\\"(?<value>[-+0-9.eE]+)\\\"");
+                Match lonMatch = Regex.Match(json, "\\\"lon\\\"\\s*:\\s*\\\"(?<value>[-+0-9.eE]+)\\\"");
+                Match nameMatch = Regex.Match(json, "\\\"display_name\\\"\\s*:\\s*\\\"(?<value>[^\\\"]*)\\\"");
                 double latitude, longitude;
                 if (!latMatch.Success || !lonMatch.Success ||
                     !double.TryParse(latMatch.Groups["value"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out latitude) ||
