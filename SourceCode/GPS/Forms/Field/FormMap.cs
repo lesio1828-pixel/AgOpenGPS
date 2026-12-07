@@ -310,7 +310,7 @@ namespace AgOpenGPS
             finally
             {
                 if (btnGeoportalGps != null) btnGeoportalGps.Enabled = true;
-             }
+            }
         }
 
         private void ShowGeoportalParcel(GeoportalClient.ParcelResult parcel, bool append = false)
