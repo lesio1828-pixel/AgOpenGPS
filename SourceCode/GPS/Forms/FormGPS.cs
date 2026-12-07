@@ -349,9 +349,18 @@ namespace AgOpenGPS
             //winform initialization
             InitializeComponent();
 
-            // Always start with the original GPS speed label visible.
-            // The floating speedometer is enabled only when selected by the operator.
-            lblSpeed.Visible = true;
+            // The designer hides this label while initializing the control bar.
+            // Re-apply visibility after the main form is actually displayed.
+            this.Shown += (sender, args) =>
+            {
+                if (floatingSpeedometerForm == null || floatingSpeedometerForm.IsDisposed)
+                {
+                    panelControlBox.Visible = true;
+                    panelControlBox.BringToFront();
+                    lblSpeed.Visible = true;
+                    lblSpeed.BringToFront();
+                }
+            };
 
             // Switch GPS speed between the floating window and the original label.
             var floatingSpeedometerMenuItem = new ToolStripMenuItem("Pływający prędkościomierz")
