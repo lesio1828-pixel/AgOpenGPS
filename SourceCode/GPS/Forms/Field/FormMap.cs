@@ -206,7 +206,7 @@ namespace AgOpenGPS
                 {
                     e.Graphics.FillPath(brush, path);
                     e.Graphics.DrawPath(border, path);
-                }
+               }
 
                 TextRenderer.DrawText(e.Graphics, Text, Font, bounds, foreground,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
@@ -295,7 +295,7 @@ namespace AgOpenGPS
             try
             {
                 if (btnGeoportalGps != null) btnGeoportalGps.Enabled = false;
-                 if (btnGeoportalAccept != null) btnGeoportalAccept.Enabled = false;
+                if (btnGeoportalAccept != null) btnGeoportalAccept.Enabled = false;
 
                 var parcel = await GeoportalClient.FindParcelByPositionAsync(point.Lat, point.Lng);
                 ShowGeoportalParcel(parcel, true);
@@ -677,7 +677,7 @@ namespace AgOpenGPS
                     bitmap = glm.MakeGrayscale3(bitmap);
                 }
 
-                 bingMap = new BingMap(geoBoundingBox, bitmap);
+                bingMap = new BingMap(geoBoundingBox, bitmap);
             }
             return bingMap;
         }
