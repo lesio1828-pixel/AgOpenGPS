@@ -248,7 +248,7 @@ namespace AgOpenGPS
             this.menuStrip1.Location = new System.Drawing.Point(20, 3);
             this.menuStrip1.Name = "menuStrip1";
             this.menuStrip1.Padding = new System.Windows.Forms.Padding(0);
-            this.menuStrip1.Size = new System.Drawing.Size(56, 44);
+            this.menuStrip1.Size = new System.Drawing.Size(56, 54);
             this.menuStrip1.TabIndex = 49;
             this.menuStrip1.Text = "menuStrip1";
             // 
