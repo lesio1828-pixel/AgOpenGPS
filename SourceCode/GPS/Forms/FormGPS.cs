@@ -320,6 +320,30 @@ namespace AgOpenGPS
             }
         }
 
+        private void ShowFloatingSpeedometer(ToolStripMenuItem menuItem)
+        {
+            if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
+            {
+                floatingSpeedometerForm.BringToFront();
+                return;
+            }
+
+            floatingSpeedometerForm = new FloatingSpeedometerForm(this);
+            floatingSpeedometerForm.FormClosed += (sender, args) =>
+            {
+                floatingSpeedometerForm = null;
+                if (!IsDisposed && !Disposing && !isShuttingDown)
+                {
+                    lblSpeed.Visible = true;
+                    Settings.Default.setDisplay_isFloatingSpeedometer = false;
+                    Settings.Default.Save();
+                    menuItem.Checked = false;
+                }
+            };
+            floatingSpeedometerForm.Show(this);
+            lblSpeed.Visible = false;
+        }
+
         public FormGPS()
         {
             //winform initialization
@@ -335,31 +359,22 @@ namespace AgOpenGPS
             {
                 Settings.Default.setDisplay_isFloatingSpeedometer = floatingSpeedometerMenuItem.Checked;
                 Settings.Default.Save();
+
                 if (floatingSpeedometerMenuItem.Checked)
                 {
-                    if (floatingSpeedometerForm == null || floatingSpeedometerForm.IsDisposed)
-                    {
-                        if (floatingSpeedometerMenuItem.Checked)
-            {
-                floatingSpeedometerForm = new FloatingSpeedometerForm(this);
-                floatingSpeedometerForm.FormClosed += (sender, args) =>
+                    ShowFloatingSpeedometer(floatingSpeedometerMenuItem);
+                }
+                else
                 {
-                    floatingSpeedometerForm = null;
-                    if (!IsDisposed && !Disposing && !isShuttingDown)
-                    {
-                        lblSpeed.Visible = true;
-                        Settings.Default.setDisplay_isFloatingSpeedometer = false;
-                        Settings.Default.Save();
-                        floatingSpeedometerMenuItem.Checked = false;
-                    }
-                };
-                floatingSpeedometerForm.Show(this);
-                lblSpeed.Visible = false;
-            }
-            else
-            {
-                lblSpeed.Visible = true;
-            }
+                    if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
+                        floatingSpeedometerForm.Close();
+                    lblSpeed.Visible = true;
+                }
+            };
+            toolStripBtnFieldTools.DropDownItems.Add(floatingSpeedometerMenuItem);
+
+            if (floatingSpeedometerMenuItem.Checked)
+                ShowFloatingSpeedometer(floatingSpeedometerMenuItem);
 
             // AgroChem is an optional field tool; it does not change steering,
             // section control, or rate-controller outputs.
