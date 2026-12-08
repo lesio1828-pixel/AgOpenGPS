@@ -14,7 +14,7 @@ namespace AgOpenGPS
     /// </summary>
     internal static class AgroChemMrirwAutoSync
     {
-        private const string SourcePage = "https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin";
+        private const string SourcePage = "https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin---zastosowanie";
         private static readonly HttpClient Client = CreateClient();
 
         private static HttpClient CreateClient()
