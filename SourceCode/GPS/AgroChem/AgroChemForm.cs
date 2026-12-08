@@ -255,32 +255,35 @@ namespace AgOpenGPS
             resultPanel.Controls.Add(txtMrirwResults, 0, 2);
             root.Controls.Add(resultPanel, 0, 4);
 
-            var actions = new FlowLayoutPanel
+            var actions = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill,
+                Dock = DockStyle.Top,
                 AutoSize = true,
-                FlowDirection = FlowDirection.RightToLeft,
-                Padding = new Padding(0, 12, 0, 0)
+                ColumnCount = 1,
+                RowCount = 5,
+                Padding = new Padding(0, 8, 0, 0)
             };
+
             var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
             var btnKeyboard = new Button { Text = "Klawiatura", Width = 130, Height = 42 };
             btnKeyboard.Click += (sender, args) => ShowTouchKeyboard();
             var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
             btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
-            var btnExportRecords = new Button { Text = "Eksport ewidencji CSV", Width = 190, Height = 42 };
+            var btnExportRecords = new Button { Text = "EKSPORT CSV – zapisz ewidencję", Width = 245, Height = 46 };
             btnExportRecords.Click += (sender, args) => ExportRecordsToCsv();
-            var btnExportXlsx = new Button { Text = "Eksport ewidencji XLSX", Width = 205, Height = 42 };
+            var btnExportXlsx = new Button { Text = "EKSPORT XLSX – zapisz ewidencję", Width = 255, Height = 46 };
             btnExportXlsx.Click += (sender, args) => ExportRecordsToXlsx();
             var btnReuseLast = new Button { Text = "Wczytaj ostatni zabieg", Width = 195, Height = 42 };
             btnReuseLast.Click += (sender, args) => LoadLastRecordForReuse();
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
-            var btnImport = new Button { Text = "Importuj bazę CSV", Width = 180, Height = 42 };
+            var btnImport = new Button { Text = "Importuj bazę etykiet CSV", Width = 220, Height = 46 };
             var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
-            var btnImportMrirw = new Button { Text = "Import CSV MRiRW", Width = 165, Height = 42 };
-            var btnSearchMrirw = new Button { Text = "Szukaj MRiRW", Width = 135, Height = 42 };
-            var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX", Width = 145, Height = 42 };
-            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 175, Height = 42 };
+            var btnImportMrirw = new Button { Text = "IMPORT CSV MRiRW – WCZYTAJ PLIK", Width = 290, Height = 50 };
+            var btnSearchMrirw = new Button { Text = "Szukaj w bazie MRiRW", Width = 185, Height = 42 };
+            var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 185, Height = 42 };
+            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };
+
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
@@ -290,20 +293,59 @@ namespace AgOpenGPS
             btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
             btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
-            actions.Controls.Add(btnKeyboard);
-            actions.Controls.Add(btnClose);
-            actions.Controls.Add(btnTracks);
-            actions.Controls.Add(btnExportRecords);
-            actions.Controls.Add(btnExportXlsx);
-            actions.Controls.Add(btnReuseLast);
-            actions.Controls.Add(btnSave);
-            actions.Controls.Add(btnCalculate);
-            actions.Controls.Add(btnImport);
-            actions.Controls.Add(btnValidate);
-            actions.Controls.Add(btnImportMrirw);
-            actions.Controls.Add(btnSearchMrirw);
-            actions.Controls.Add(btnInspectXlsx);
-            actions.Controls.Add(btnImportXlsx);
+
+            var importTitle = new Label
+            {
+                Text = "IMPORT DANYCH – WCZYTUJE PLIK Z DYSKU",
+                AutoSize = true,
+                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
+                ForeColor = System.Drawing.Color.DarkGreen,
+                Margin = new Padding(3, 8, 3, 3)
+            };
+            actions.Controls.Add(importTitle, 0, 0);
+            var importPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top, AutoSize = true, WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8)
+            };
+            importPanel.Controls.Add(btnImportMrirw);
+            importPanel.Controls.Add(btnImportXlsx);
+            importPanel.Controls.Add(btnImport);
+            importPanel.Controls.Add(btnInspectXlsx);
+            importPanel.Controls.Add(btnSearchMrirw);
+            importPanel.Controls.Add(btnValidate);
+            actions.Controls.Add(importPanel, 0, 1);
+
+            var exportTitle = new Label
+            {
+                Text = "EKSPORT EWIDENCJI – ZAPISUJE DANE DO NOWEGO PLIKU",
+                AutoSize = true,
+                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
+                ForeColor = System.Drawing.Color.DarkBlue,
+                Margin = new Padding(3, 8, 3, 3)
+            };
+            actions.Controls.Add(exportTitle, 0, 2);
+            var exportPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top, AutoSize = true, WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8)
+            };
+            exportPanel.Controls.Add(btnExportRecords);
+            exportPanel.Controls.Add(btnExportXlsx);
+            actions.Controls.Add(exportPanel, 0, 3);
+
+            var otherPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top, AutoSize = true, WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight
+            };
+            otherPanel.Controls.Add(btnKeyboard);
+            otherPanel.Controls.Add(btnClose);
+            otherPanel.Controls.Add(btnTracks);
+            otherPanel.Controls.Add(btnReuseLast);
+            otherPanel.Controls.Add(btnSave);
+            otherPanel.Controls.Add(btnCalculate);
+            actions.Controls.Add(otherPanel, 0, 4);
             root.Controls.Add(actions, 0, 5);
         }
 
