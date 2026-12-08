@@ -87,6 +87,24 @@ namespace AgOpenGPS
     /// </summary>
     public static class AgroChemLabelValidator
     {
+        public static IList<DateTime> FindPreviousApplications(
+            IEnumerable<AgroChemRecord> records,
+            string fieldName,
+            string crop,
+            string productName,
+            DateTime applicationDate)
+        {
+            return (records ?? Enumerable.Empty<AgroChemRecord>())
+                .Where(record => record != null &&
+                    record.DateLocal.Date <= applicationDate.Date &&
+                    string.Equals(record.FieldName ?? "", fieldName ?? "", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(record.Crop ?? "", crop ?? "", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(record.Product ?? "", productName ?? "", StringComparison.OrdinalIgnoreCase))
+                .Select(record => record.DateLocal.Date)
+                .OrderBy(date => date)
+                .ToList();
+        }
+
         public static AgroChemValidationResult Validate(
             AgroChemValidationRequest request,
             AgroChemLabelUse use)
