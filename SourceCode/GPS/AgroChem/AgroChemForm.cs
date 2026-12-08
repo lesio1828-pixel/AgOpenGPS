@@ -282,7 +282,7 @@ namespace AgOpenGPS
             var btnImportMrirw = new Button { Text = "IMPORT CSV MRiRW – WCZYTAJ PLIK", Width = 290, Height = 50 };
             var btnSearchMrirw = new Button { Text = "Szukaj w bazie MRiRW", Width = 185, Height = 42 };
             var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 185, Height = 42 };
-            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };
+            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };\n            var btnFullMrirwUpdate = new Button { Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW", Width = 330, Height = 50 };
 
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
@@ -292,7 +292,7 @@ namespace AgOpenGPS
             btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
             btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
-            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
+            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();\n            btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
 
             var importTitle = new Label
             {
@@ -309,7 +309,7 @@ namespace AgOpenGPS
                 FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8)
             };
             importPanel.Controls.Add(btnImportMrirw);
-            importPanel.Controls.Add(btnImportXlsx);
+            importPanel.Controls.Add(btnFullMrirwUpdate);\n            importPanel.Controls.Add(btnImportXlsx);
             importPanel.Controls.Add(btnImport);
             importPanel.Controls.Add(btnInspectXlsx);
             importPanel.Controls.Add(btnSearchMrirw);
@@ -744,6 +744,46 @@ namespace AgOpenGPS
             lblVerification.Text = "WYNIK: " + result.Status + "\r\n" + string.Join("\r\n", lines);
             lblVerification.ForeColor = result.Status == "RULES_MATCH_LABEL_DATA" ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
         }
+
+        private async System.Threading.Tasks.Task DownloadFullMrirwDatabaseAsync()
+        {
+            btnFullMrirwUpdate.Enabled = false;
+            btnFullMrirwUpdate.Text = "POBIERANIE BAZY MRiRW…";
+            lblCatalog.Text = "MRiRW: pobieranie zastosowań, rejestru oraz archiwum etykiet i decyzji…";
+            try
+            {
+                var bundle = await AgroChemMrirwAutoSync.DownloadFullBundleAsync();
+                AgroChemMrirwCatalog.Replace(bundle.UseRecords);
+                RefreshCatalogStatus();
+                txtMrirwResults.Text =
+                    "AKTUALIZACJA MRiRW ZAKOŃCZONA\\r\\n" +
+                    "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\\r\\n" +
+                    "Plik zastosowań XLSX: " + (bundle.UseWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\\n" +
+                    "Rejestr środków XLSX: " + (bundle.RegisterWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\\n" +
+                    "Archiwum etykiet/zezwoleń/decyzji ZIP: " + (bundle.LabelsArchiveBytes / 1024 / 1024).ToString("N1", CultureInfo.CurrentCulture) + " MB\\r\\n" +
+                    "Pliki źródłowe zapisano w: " + bundle.Folder + "\\r\\n\\r\\n" +
+                    "Uwaga: rejestr i archiwum etykiet są zachowane jako oryginalne pliki MRiRW. Ich treść nie jest jeszcze automatycznie przekształcana w reguły kontroli etykiet.";
+                MessageBox.Show(this,
+                    "Pobrano trzy oficjalne zestawy MRiRW. Zaimportowano " +
+                    bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) +
+                    " rekordów zastosowań. Oryginalny rejestr i archiwum etykiet zapisano lokalnie.",
+                    "Aktualizacja MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                RefreshCatalogStatus();
+                lblCatalog.Text += " | Aktualizacja pełnej bazy nieudana: " + ex.Message;
+                MessageBox.Show(this, "Nie udało się pobrać pełnej bazy MRiRW.\\r\\n" + ex.Message +
+                    "\\r\\nPoprzednia lokalna baza zastosowań pozostaje bez zmian.",
+                    "Aktualizacja MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnFullMrirwUpdate.Enabled = true;
+                btnFullMrirwUpdate.Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW";
+            }
+        }
+
         private void ImportMrirwXlsx()
         {
             using (var dialog = new OpenFileDialog())
