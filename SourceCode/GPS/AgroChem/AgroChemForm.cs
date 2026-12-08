@@ -91,6 +91,7 @@ namespace AgOpenGPS
             };
             RefreshGpsContext();
             RefreshCatalogStatus();
+            Shown += async (sender, args) => await RefreshMrirwDataAsync();
             if (gps.isBtnAutoSteerOn) OnAutoSteerStateChanged(true);
         }
 
@@ -937,12 +938,66 @@ namespace AgOpenGPS
                 int count = AgroChemLabelCatalog.Load().Count;
                 int searchCount = AgroChemMrirwCatalog.Load().Count;
                 lblCatalog.Text = "Baza etykiet zweryfikowanych: " + count.ToString(CultureInfo.CurrentCulture) +
-                    " | Baza wyszukiwarki MRiRW: " + searchCount.ToString(CultureInfo.CurrentCulture) +
+                    " | Baza MRiRW: " + searchCount.ToString(CultureInfo.CurrentCulture) +
                     " (dane referencyjne, nie etykieta).";
+                RefreshMrirwAutoComplete();
             }
             catch (Exception ex)
             {
                 lblCatalog.Text = "Nie można odczytać lokalnych baz AgroChem: " + ex.Message;
+            }
+        }
+
+        private void RefreshMrirwAutoComplete()
+        {
+            try
+            {
+                var records = AgroChemMrirwCatalog.Load();
+                SetAutoComplete(txtProduct, records.Select(x => x.ProductName));
+                SetAutoComplete(txtCrop, records.Select(x => x.Crop));
+                SetAutoComplete(txtTarget, records.Select(x => x.Target));
+            }
+            catch (Exception ex)
+            {
+                lblCatalog.Text += " | Podpowiedzi niedostępne: " + ex.Message;
+            }
+        }
+
+        private static void SetAutoComplete(TextBox box, IEnumerable<string> values)
+        {
+            var names = values.Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(20000).ToArray();
+            var source = new AutoCompleteStringCollection();
+            source.AddRange(names);
+            box.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            box.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            box.AutoCompleteCustomSource = source;
+        }
+
+        private async System.Threading.Tasks.Task RefreshMrirwDataAsync()
+        {
+            try
+            {
+                var cached = AgroChemMrirwCatalog.Load();
+                DateTime? lastSync = cached.Count == 0 ? (DateTime?)null : cached.Max(x => x.SourceRetrievedOn);
+                if (lastSync.HasValue && lastSync.Value.Date >= DateTime.Today)
+                    return;
+
+                lblCatalog.Text = "MRiRW: sprawdzanie aktualizacji oficjalnej bazy zastosowań…";
+                var records = await AgroChemMrirwAutoSync.DownloadAndImportAsync();
+                AgroChemMrirwCatalog.Replace(records);
+                RefreshCatalogStatus();
+                txtMrirwResults.Text = "Automatycznie pobrano aktualne dane wyszukiwarki zastosowań MRiRW: " +
+                    records.Count.ToString(CultureInfo.CurrentCulture) +
+                    " rekordów. Dane są referencyjne; warunki zabiegu należy potwierdzić w aktualnej etykiecie.";
+            }
+            catch (Exception ex)
+            {
+                RefreshCatalogStatus();
+                lblCatalog.Text += " | Automatyczna aktualizacja MRiRW nieudana: " + ex.Message +
+                    ". Zachowano ostatnią lokalną bazę.";
             }
         }
 
