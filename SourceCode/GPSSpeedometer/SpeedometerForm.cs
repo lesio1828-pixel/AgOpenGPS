@@ -36,7 +36,7 @@ namespace GPSSpeedometer
                 Dock = DockStyle.Fill,
                 Text = "--.-",
                 TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI",  Fifty( Fifty(52)), FontStyle.Bold),
+                Font = new Font("Segoe UI", 52, FontStyle.Bold),
                 ForeColor = Color.White
             };
             statusLabel = new Label
@@ -82,7 +82,6 @@ namespace GPSSpeedometer
             };
         }
 
-        private static float Fifty(float value) { return value; }
 
         private void RefreshDisplay(object sender, EventArgs e)
         {
