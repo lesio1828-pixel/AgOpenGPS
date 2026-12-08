@@ -320,6 +320,36 @@ namespace AgOpenGPS
             }
         }
 
+        private void RestoreOriginalSpeedometer()
+        {
+            if (IsDisposed || Disposing || isShuttingDown || lblSpeed == null)
+                return;
+
+            // Restore after the floating form has completed its close/owner
+            // activation cycle so the original label is not left hidden.
+            Action restore = () =>
+            {
+                if (IsDisposed || Disposing || isShuttingDown || lblSpeed == null)
+                    return;
+
+                if (panelControlBox != null)
+                    panelControlBox.Visible = true;
+
+                lblSpeed.Visible = true;
+                lblSpeed.BringToFront();
+                panelControlBox?.BringToFront();
+                lblSpeed.BringToFront();
+                lblSpeed.Refresh();
+            };
+
+            if (IsHandleCreated && InvokeRequired)
+                BeginInvoke(restore);
+            else if (IsHandleCreated)
+                BeginInvoke(restore);
+            else
+                restore();
+        }
+
         private void ShowFloatingSpeedometer(ToolStripMenuItem menuItem)
         {
             if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
@@ -334,10 +364,10 @@ namespace AgOpenGPS
                 floatingSpeedometerForm = null;
                 if (!IsDisposed && !Disposing && !isShuttingDown)
                 {
-                    lblSpeed.Visible = true;
                     Settings.Default.setDisplay_isFloatingSpeedometer = false;
                     Settings.Default.Save();
                     menuItem.Checked = false;
+                    RestoreOriginalSpeedometer();
                 }
             };
             floatingSpeedometerForm.Show(this);
@@ -381,7 +411,7 @@ namespace AgOpenGPS
                 {
                     if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
                         floatingSpeedometerForm.Close();
-                    lblSpeed.Visible = true;
+                    RestoreOriginalSpeedometer();
                 }
             };
             toolStripBtnFieldTools.DropDownItems.Add(floatingSpeedometerMenuItem);
