@@ -288,7 +288,7 @@ namespace AgOpenGPS
             var btnImportMrirw = new Button { Text = "IMPORT CSV MRiRW – WCZYTAJ PLIK", Width = 290, Height = 50 };
             var btnSearchMrirw = new Button { Text = "Szukaj w bazie MRiRW", Width = 185, Height = 42 };
             var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 185, Height = 42 };
-            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };\n
+            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
@@ -297,7 +297,7 @@ namespace AgOpenGPS
             btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
             btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
-            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();\n            btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
+            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();            btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
 
             var importTitle = new Label
             {
@@ -314,7 +314,7 @@ namespace AgOpenGPS
                 FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8)
             };
             importPanel.Controls.Add(btnImportMrirw);
-            importPanel.Controls.Add(btnFullMrirwUpdate);\n            importPanel.Controls.Add(btnImportXlsx);
+            importPanel.Controls.Add(btnFullMrirwUpdate);            importPanel.Controls.Add(btnImportXlsx);
             importPanel.Controls.Add(btnImport);
             importPanel.Controls.Add(btnInspectXlsx);
             importPanel.Controls.Add(btnSearchMrirw);
@@ -752,7 +752,7 @@ namespace AgOpenGPS
             lines.Add("Źródło: " + result.SourceTitle);
             lines.Add("Wersja etykiety: " + result.LabelVersion);
             lines.Add("Data pobrania źródła: " + (result.SourceRetrievedOn.HasValue ? result.SourceRetrievedOn.Value.ToString("yyyy-MM-dd") : "brak"));
-            lblVerification.Text = "WYNIK: " + result.Status + "\r\n" + string.Join("\r\n", lines);
+            lblVerification.Text = "WYNIK: " + result.Status + "\r" + string.Join("\r", lines);
             lblVerification.ForeColor = result.Status == "RULES_MATCH_LABEL_DATA" ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
         }
 
@@ -767,12 +767,12 @@ namespace AgOpenGPS
                 AgroChemMrirwCatalog.Replace(bundle.UseRecords);
                 RefreshCatalogStatus();
                 txtMrirwResults.Text =
-                    "AKTUALIZACJA MRiRW ZAKOŃCZONA\\r\\n" +
-                    "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\\r\\n" +
-                    "Plik zastosowań XLSX: " + (bundle.UseWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\\n" +
-                    "Rejestr środków XLSX: " + (bundle.RegisterWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\\n" +
-                    "Archiwum etykiet/zezwoleń/decyzji ZIP: " + (bundle.LabelsArchiveBytes / 1024 / 1024).ToString("N1", CultureInfo.CurrentCulture) + " MB\\r\\n" +
-                    "Pliki źródłowe zapisano w: " + bundle.Folder + "\\r\\n\\r\\n" +
+                    "AKTUALIZACJA MRiRW ZAKOŃCZONA\\r\" +
+                    "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\\r\" +
+                    "Plik zastosowań XLSX: " + (bundle.UseWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\" +
+                    "Rejestr środków XLSX: " + (bundle.RegisterWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\" +
+                    "Archiwum etykiet/zezwoleń/decyzji ZIP: " + (bundle.LabelsArchiveBytes / 1024 / 1024).ToString("N1", CultureInfo.CurrentCulture) + " MB\\r\" +
+                    "Pliki źródłowe zapisano w: " + bundle.Folder + "\\r\\\r\" +
                     "Uwaga: rejestr i archiwum etykiet są zachowane jako oryginalne pliki MRiRW. Ich treść nie jest jeszcze automatycznie przekształcana w reguły kontroli etykiet.";
                 MessageBox.Show(this,
                     "Pobrano trzy oficjalne zestawy MRiRW. Zaimportowano " +
@@ -784,8 +784,8 @@ namespace AgOpenGPS
             {
                 RefreshCatalogStatus();
                 lblCatalog.Text += " | Aktualizacja pełnej bazy nieudana: " + ex.Message;
-                MessageBox.Show(this, "Nie udało się pobrać pełnej bazy MRiRW.\\r\\n" + ex.Message +
-                    "\\r\\nPoprzednia lokalna baza zastosowań pozostaje bez zmian.",
+                MessageBox.Show(this, "Nie udało się pobrać pełnej bazy MRiRW.\\r\" + ex.Message +
+                    "\\r\Poprzednia lokalna baza zastosowań pozostaje bez zmian.",
                     "Aktualizacja MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -820,16 +820,16 @@ namespace AgOpenGPS
 
                 if (imported.Records.Count == 0)
                 {
-                    MessageBox.Show(this, "Nie znaleziono poprawnych rekordów.\r\n" + string.Join("\r\n", imported.Errors),
+                    MessageBox.Show(this, "Nie znaleziono poprawnych rekordów.\r" + string.Join("\r", imported.Errors),
                         "Import XLSX MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
                 string summary = "Zaimportowane rekordy zastosowań: " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
-                    "\r\nOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
-                    "\r\nData importu: " + DateTime.Today.ToString("yyyy-MM-dd") +
-                    "\r\n\r\nDane pochodzą z wyszukiwarki MRiRW i nie zastępują pełnej etykiety. Poprzednia baza zostanie zarchiwizowana.\r\n\r\nKontynuować?";
-                if (imported.Errors.Count > 0) summary += "\r\n\r\nBłędy:\r\n" + string.Join("\r\n", imported.Errors);
+                    "\rOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\rData importu: " + DateTime.Today.ToString("yyyy-MM-dd") +
+                    "\r\rDane pochodzą z wyszukiwarki MRiRW i nie zastępują pełnej etykiety. Poprzednia baza zostanie zarchiwizowana.\r\rKontynuować?";
+                if (imported.Errors.Count > 0) summary += "\r\rBłędy:\r" + string.Join("\r", imported.Errors);
                 if (MessageBox.Show(this, summary, "Potwierdź import XLSX", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
                 try
@@ -879,11 +879,11 @@ namespace AgOpenGPS
                 {
                     output.AppendLine("=== ARKUSZ: " + sheet.Name + " ===");
                     foreach (var row in sheet.Rows)
-                        output.AppendLine(string.Join(" | ", row.Select(x => (x ?? "").Replace("\r", " ").Replace("\n", " "))));
+                        output.AppendLine(string.Join(" | ", row.Select(x => (x ?? "").Replace("\r", " ").Replace("", " "))));
                     output.AppendLine();
                 }
                 if (inspection.Errors.Count > 0)
-                    output.AppendLine("BŁĘDY:\r\n" + string.Join("\r\n", inspection.Errors));
+                    output.AppendLine("BŁĘDY:\r" + string.Join("\r", inspection.Errors));
                 txtMrirwResults.Text = output.ToString();
             }
         }
@@ -913,17 +913,17 @@ namespace AgOpenGPS
 
                 if (imported.Records.Count == 0)
                 {
-                    MessageBox.Show(this, "Nie znaleziono poprawnych rekordów.\r\n" + string.Join("\r\n", imported.Errors),
+                    MessageBox.Show(this, "Nie znaleziono poprawnych rekordów.\r" + string.Join("\r", imported.Errors),
                         "Import MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
                 string summary = "Rekordy zastosowań: " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
-                    "\r\nOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
-                    "\r\nData pobrania/importu: " + DateTime.Today.ToString("yyyy-MM-dd") +
-                    "\r\n\r\nImport zastąpi poprzedni lokalny zestaw danych wyszukiwarki. Poprzednia wersja zostanie zarchiwizowana.";
-                if (imported.Errors.Count > 0) summary += "\r\n\r\nBłędy:\r\n" + string.Join("\r\n", imported.Errors);
-                summary += "\r\n\r\nKontynuować?";
+                    "\rOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\rData pobrania/importu: " + DateTime.Today.ToString("yyyy-MM-dd") +
+                    "\r\rImport zastąpi poprzedni lokalny zestaw danych wyszukiwarki. Poprzednia wersja zostanie zarchiwizowana.";
+                if (imported.Errors.Count > 0) summary += "\r\rBłędy:\r" + string.Join("\r", imported.Errors);
+                summary += "\r\rKontynuować?";
                 if (MessageBox.Show(this, summary, "Potwierdź import MRiRW", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
                 try
@@ -1124,15 +1124,15 @@ namespace AgOpenGPS
 
                 if (imported.Records.Count == 0)
                 {
-                    MessageBox.Show(this, "Brak poprawnych rekordów. Błędy:\r\n" + string.Join("\r\n", imported.Errors), "Import bazy etykiet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Brak poprawnych rekordów. Błędy:\r" + string.Join("\r", imported.Errors), "Import bazy etykiet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
                 string summary = "Poprawne rekordy: " + imported.Records.Count.ToString(CultureInfo.CurrentCulture) +
-                    "\r\nOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
-                    "\r\n\r\nImport zastąpi dotychczasową lokalną bazę etykiet.";
-                if (imported.Errors.Count > 0) summary += "\r\n\r\nBłędy:\r\n" + string.Join("\r\n", imported.Errors);
-                summary += "\r\n\r\nCzy zastąpić bazę poprawnymi rekordami?";
+                    "\rOdrzucone wiersze: " + imported.Errors.Count.ToString(CultureInfo.CurrentCulture) +
+                    "\r\rImport zastąpi dotychczasową lokalną bazę etykiet.";
+                if (imported.Errors.Count > 0) summary += "\r\rBłędy:\r" + string.Join("\r", imported.Errors);
+                summary += "\r\rCzy zastąpić bazę poprawnymi rekordami?";
                 if (MessageBox.Show(this, summary, "Potwierdź import", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
                 try
@@ -1196,10 +1196,10 @@ namespace AgOpenGPS
             decimal totalProduct = area * dose;
             decimal totalWater = area * water;
             lblResult.Text = string.Format(CultureInfo.CurrentCulture,
-                "OBLICZENIA (nie są kontrolą etykiety)\r\n" +
-                "Powierzchnia: {0:N2} ha\r\n" +
-                "Preparat: {1:N3} {2}\r\n" +
-                "Woda: {3:N0} l\r\n" +
+                "OBLICZENIA (nie są kontrolą etykiety)\r" +
+                "Powierzchnia: {0:N2} ha\r" +
+                "Preparat: {1:N3} {2}\r" +
+                "Woda: {3:N0} l\r" +
                 "Belka: {4:N0} m. Dawka cieczy: {5:N0} l/ha.",
                 area, totalProduct, cmbDoseUnit.SelectedItem, totalWater, BoomWidthMeters, water);
         }
