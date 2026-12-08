@@ -340,7 +340,8 @@ namespace AgOpenGPS
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 WrapContents = true,
-                FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8)
+                FlowDirection = FlowDirection.LeftToRight,
+                Margin = new Padding(0, 0, 0, 8)
             };
             exportPanel.Controls.Add(btnExportRecords);
             exportPanel.Controls.Add(btnExportXlsx);
@@ -348,7 +349,9 @@ namespace AgOpenGPS
 
             var otherPanel = new FlowLayoutPanel
             {
-                Dock = DockStyle.Top, AutoSize = true, WrapContents = true,
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                WrapContents = true,
                 FlowDirection = FlowDirection.LeftToRight
             };
             otherPanel.Controls.Add(btnKeyboard);
