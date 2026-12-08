@@ -126,7 +126,7 @@ namespace GPSSpeedometer
                 return false;
 
             int checksum = 0;
-            for (int i = 2; i < 57; i++) checksum += packet[i];
+            for (int i = 2; i < 56; i++) checksum += packet[i];
             if ((byte)checksum != packet[56]) return false;
 
             value = BitConverter.ToSingle(packet, 29);
