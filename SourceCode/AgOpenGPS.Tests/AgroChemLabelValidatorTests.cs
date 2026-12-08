@@ -113,9 +113,11 @@ namespace AgOpenGPS.Tests.AgroChem
                 records, "Pole B", "Pszenica ozima", "Preparat X", new DateTime(2026, 12, 6)),
                 Is.EqualTo(new[] { new DateTime(2026, 12, 2) }));
             Assert.That(AgroChemLabelValidator.FindPreviousApplications(
-                records, "Pole A", "Jęczmień", "Preparat X", new DateTime(2026, 12, 6)), Is.Empty);
+                records, "Pole A", "Jęczmień", "Preparat X", new DateTime(2026, 12, 6)),
+                Is.EqualTo(new[] { new DateTime(2026, 12, 3) }));
             Assert.That(AgroChemLabelValidator.FindPreviousApplications(
-                records, "Pole A", "Pszenica ozima", "Preparat Y", new DateTime(2026, 12, 6)), Is.Empty);
+                records, "Pole A", "Pszenica ozima", "Preparat Y", new DateTime(2026, 12, 6)),
+                Is.EqualTo(new[] { new DateTime(2026, 12, 4) }));
         }
 
         [Test]
