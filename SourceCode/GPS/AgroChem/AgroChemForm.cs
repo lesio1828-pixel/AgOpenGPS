@@ -297,7 +297,8 @@ namespace AgOpenGPS
             btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
             btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
-            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();            btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
+            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
+            btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
 
             var importTitle = new Label
             {
@@ -310,11 +311,15 @@ namespace AgOpenGPS
             actions.Controls.Add(importTitle, 0, 0);
             var importPanel = new FlowLayoutPanel
             {
-                Dock = DockStyle.Top, AutoSize = true, WrapContents = true,
-                FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8)
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                Margin = new Padding(0, 0, 0, 8)
             };
             importPanel.Controls.Add(btnImportMrirw);
-            importPanel.Controls.Add(btnFullMrirwUpdate);            importPanel.Controls.Add(btnImportXlsx);
+            importPanel.Controls.Add(btnFullMrirwUpdate);
+            importPanel.Controls.Add(btnImportXlsx);
             importPanel.Controls.Add(btnImport);
             importPanel.Controls.Add(btnInspectXlsx);
             importPanel.Controls.Add(btnSearchMrirw);
@@ -332,7 +337,9 @@ namespace AgOpenGPS
             actions.Controls.Add(exportTitle, 0, 2);
             var exportPanel = new FlowLayoutPanel
             {
-                Dock = DockStyle.Top, AutoSize = true, WrapContents = true,
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                WrapContents = true,
                 FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8)
             };
             exportPanel.Controls.Add(btnExportRecords);
