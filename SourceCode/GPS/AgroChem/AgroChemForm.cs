@@ -777,12 +777,12 @@ namespace AgOpenGPS
                 AgroChemMrirwCatalog.Replace(bundle.UseRecords);
                 RefreshCatalogStatus();
                 txtMrirwResults.Text =
-                    "AKTUALIZACJA MRiRW ZAKOŃCZONA\\r\\n" +
-                    "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\\r\\n" +
-                    "Plik zastosowań XLSX: " + (bundle.UseWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\\n" +
-                    "Rejestr środków XLSX: " + (bundle.RegisterWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\\r\\n" +
-                    "Archiwum etykiet/zezwoleń/decyzji ZIP: " + (bundle.LabelsArchiveBytes / 1024 / 1024).ToString("N1", CultureInfo.CurrentCulture) + " MB\\r\\n" +
-                    "Pliki źródłowe zapisano w: " + bundle.Folder + "\\r\\n\\r\\n" +
+                    "AKTUALIZACJA MRiRW ZAKOŃCZONA\r\n" +
+                    "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                    "Plik zastosowań XLSX: " + (bundle.UseWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\r\n" +
+                    "Rejestr środków XLSX: " + (bundle.RegisterWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\r\n" +
+                    "Archiwum etykiet/zezwoleń/decyzji ZIP: " + (bundle.LabelsArchiveBytes / 1024 / 1024).ToString("N1", CultureInfo.CurrentCulture) + " MB\r\n" +
+                    "Pliki źródłowe zapisano w: " + bundle.Folder + "\r\n\r\n" +
                     "Uwaga: rejestr i archiwum etykiet są zachowane jako oryginalne pliki MRiRW. Ich treść nie jest jeszcze automatycznie przekształcana w reguły kontroli etykiet.";
                 MessageBox.Show(this,
                     "Pobrano trzy oficjalne zestawy MRiRW. Zaimportowano " +
@@ -794,8 +794,8 @@ namespace AgOpenGPS
             {
                 RefreshCatalogStatus();
                 lblCatalog.Text += " | Aktualizacja pełnej bazy nieudana: " + ex.Message;
-                MessageBox.Show(this, "Nie udało się pobrać pełnej bazy MRiRW.\\r\\n" + ex.Message +
-                    "\\r\\nPoprzednia lokalna baza zastosowań pozostaje bez zmian.",
+                MessageBox.Show(this, "Nie udało się pobrać pełnej bazy MRiRW.\r\n" + ex.Message +
+                    "\r\nPoprzednia lokalna baza zastosowań pozostaje bez zmian.",
                     "Aktualizacja MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
