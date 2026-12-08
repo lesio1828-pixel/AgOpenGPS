@@ -33,6 +33,7 @@ namespace AgOpenGPS
         private readonly Label lblVerification = new Label();
         private readonly Label lblCatalog = new Label();
         private readonly TextBox txtMrirwResults = new TextBox();
+        private readonly Button btnFullMrirwUpdate = new Button { Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW", Width = 330, Height = 50 };
         private readonly ListBox lstMrirwMatches = new ListBox();
         private IList<AgroChemMrirwUseRecord> currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
         private readonly TextBox txtEffectiveWidth = new TextBox();
@@ -282,8 +283,7 @@ namespace AgOpenGPS
             var btnImportMrirw = new Button { Text = "IMPORT CSV MRiRW – WCZYTAJ PLIK", Width = 290, Height = 50 };
             var btnSearchMrirw = new Button { Text = "Szukaj w bazie MRiRW", Width = 185, Height = 42 };
             var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 185, Height = 42 };
-            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };\n            var btnFullMrirwUpdate = new Button { Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW", Width = 330, Height = 50 };
-
+            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };\n
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
