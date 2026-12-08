@@ -26,6 +26,7 @@ namespace AgOpenGPS
         private readonly TextBox txtTarget = new TextBox();
         private readonly TextBox txtBbch = new TextBox();
         private readonly TextBox txtHarvestDate = new TextBox();
+        private readonly TextBox txtApplicationDate = new TextBox();
         private readonly ComboBox cmbDoseUnit = new ComboBox();
         private readonly Label lblField = new Label();
         private readonly Label lblPosition = new Label();
@@ -175,6 +176,8 @@ namespace AgOpenGPS
             AddField(fields, "Preparat", txtProduct, "wpisz pierwszą literę — wybierz podpowiedź");
             AddField(fields, "Agrofag / cel zabiegu", txtTarget, "dokładna nazwa z etykiety");
             AddField(fields, "Faza BBCH", txtBbch, "np. 31");
+            txtApplicationDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            AddField(fields, "Data planowanego zabiegu", txtApplicationDate, "RRRR-MM-DD; domyślnie dzisiaj");
             AddField(fields, "Planowany zbiór", txtHarvestDate, "opcjonalnie: RRRR-MM-DD");
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
             txtArea.TextChanged += (sender, args) =>
@@ -711,6 +714,15 @@ namespace AgOpenGPS
                 return;
             }
 
+            DateTime applicationDate;
+            if (!DateTime.TryParseExact(txtApplicationDate.Text.Trim(), "yyyy-MM-dd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out applicationDate))
+            {
+                MessageBox.Show(this, "Datę zabiegu wpisz w formacie RRRR-MM-DD.", "Kontrola etykiety", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtApplicationDate.Focus();
+                return;
+            }
+
             DateTime? harvestDate = null;
             if (!string.IsNullOrWhiteSpace(txtHarvestDate.Text))
             {
@@ -736,7 +748,7 @@ namespace AgOpenGPS
             var previousApplications = new List<DateTime>();
             foreach (var record in history)
             {
-                if (record.DateLocal < DateTime.Now &&
+                if (record.DateLocal.Date < applicationDate.Date &&
                     string.Equals(record.FieldName ?? "", gps.displayFieldName ?? "", StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(record.Crop ?? "", txtCrop.Text.Trim(), StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(record.Product ?? "", txtProduct.Text.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -750,7 +762,7 @@ namespace AgOpenGPS
                 Target = txtTarget.Text.Trim(),
                 DoseUnit = Convert.ToString(cmbDoseUnit.SelectedItem, CultureInfo.InvariantCulture),
                 DosePerHa = dose,
-                ApplicationDate = DateTime.Today,
+                ApplicationDate = applicationDate.Date,
                 Bbch = bbchValue,
                 PlannedHarvestDate = harvestDate,
                 PreviousApplications = previousApplications
@@ -1421,6 +1433,7 @@ namespace AgOpenGPS
             // Do not carry over the previous harvest date, GPS track, area,
             // date of treatment, or label-verification result.
             txtHarvestDate.Clear();
+            txtApplicationDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             txtEffectiveWidth.Clear();
             trackDistanceMetres = 0;
             gpsTrackPoints.Clear();
