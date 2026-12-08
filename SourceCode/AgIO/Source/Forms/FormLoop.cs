@@ -331,11 +331,18 @@ namespace AgIO
 
             isobusForm.StopAogTaskControllerProcess();
 
+            // UDP sockets are not necessarily connected; Shutdown on an
+            // unconnected socket throws "The socket is not connected".
             if (loopBackSocket != null)
             {
                 try
                 {
-                    loopBackSocket.Shutdown(SocketShutdown.Both);
+                    if (loopBackSocket.Connected)
+                        loopBackSocket.Shutdown(SocketShutdown.Both);
+                }
+                catch (SocketException ex)
+                {
+                    Log.EventWriter("Loopback socket shutdown: " + ex.Message);
                 }
                 finally { loopBackSocket.Close(); }
             }
@@ -344,7 +351,12 @@ namespace AgIO
             {
                 try
                 {
-                    UDPSocket.Shutdown(SocketShutdown.Both);
+                    if (UDPSocket.Connected)
+                        UDPSocket.Shutdown(SocketShutdown.Both);
+                }
+                catch (SocketException ex)
+                {
+                    Log.EventWriter("UDP socket shutdown: " + ex.Message);
                 }
                 finally { UDPSocket.Close(); }
             }
