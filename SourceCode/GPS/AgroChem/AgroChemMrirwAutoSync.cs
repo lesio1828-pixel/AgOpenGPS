@@ -32,7 +32,7 @@ namespace AgOpenGPS
             // The official MRiRW page embeds the current source CSV in its
             // page data object. Prefer this live payload over a guessed XLSX URL.
             Match dataMatch = Regex.Match(html,
-                "\\"data\\"\\s*:\\s*\\"(?<data>(?:\\\\.|[^\\\"\\\\])*)\\"",
+                "\"data\"\\s*:\\s*\"(?<data>(?:\\\\.|[^\"\\\\])*)\"",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline);
             if (!dataMatch.Success)
                 throw new InvalidOperationException("Na stronie MRiRW nie znaleziono osadzonego pliku źródłowego CSV.");
