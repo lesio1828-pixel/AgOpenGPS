@@ -48,6 +48,33 @@ namespace AgOpenGPS.Tests.AgroChem
         }
 
         [Test]
+        public void UsesSelectedFutureApplicationDateForAuthorizationValidity()
+        {
+            var request = ValidRequest();
+            request.ApplicationDate = new DateTime(2028, 1, 1);
+            request.PlannedHarvestDate = new DateTime(2028, 3, 1);
+
+            var result = AgroChemLabelValidator.Validate(request, CompleteUse());
+
+            Assert.That(result.Status, Is.EqualTo("NOT_VERIFIED"));
+            Assert.That(result.Issues, Has.Some.Matches<AgroChemValidationIssue>(
+                x => x.Code == "AUTHORIZATION_OUT_OF_DATE"));
+        }
+
+        [Test]
+        public void AcceptsSelectedApplicationDateWithinAuthorizationPeriod()
+        {
+            var request = ValidRequest();
+            request.ApplicationDate = new DateTime(2027, 6, 1);
+            request.PlannedHarvestDate = new DateTime(2027, 8, 1);
+
+            var result = AgroChemLabelValidator.Validate(request, CompleteUse());
+
+            Assert.That(result.Issues, Has.None.Matches<AgroChemValidationIssue>(
+                x => x.Code == "AUTHORIZATION_OUT_OF_DATE"));
+        }
+
+        [Test]
         public void BlocksWhenMinimumIntervalHasNotElapsed()
         {
             var request = ValidRequest();
