@@ -60,10 +60,13 @@ namespace AgOpenGPS
             gps = owner ?? throw new ArgumentNullException(nameof(owner));
             Text = "AgroChem GPS – ewidencja zabiegów";
             StartPosition = FormStartPosition.CenterParent;
-            Width = 900;
-            Height = 680;
-            MinimumSize = new System.Drawing.Size(760, 580);
-            Font = new System.Drawing.Font("Tahoma", 10F);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimumSize = new System.Drawing.Size(600, 420);
+            var workArea = Screen.FromControl(owner).WorkingArea;
+            Width = Math.Min(900, Math.Max(600, workArea.Width - 24));
+            Height = Math.Min(680, Math.Max(420, workArea.Height - 48));
+            Font = new System.Drawing.Font("Tahoma", workArea.Width < 1200 ? 8.5F : 9.5F);
             BuildLayout();
             gps.AutoSteerStateChanged += OnAutoSteerStateChanged;
             FormClosing += (sender, args) =>
@@ -100,7 +103,7 @@ namespace AgOpenGPS
             var root = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(18),
+                Padding = new Padding(8),
                 ColumnCount = 1,
                 RowCount = 6,
                 AutoScroll = true
@@ -117,7 +120,7 @@ namespace AgOpenGPS
             {
                 Text = "AGROCHEM GPS",
                 AutoSize = true,
-                Font = new System.Drawing.Font("Tahoma", 19F, System.Drawing.FontStyle.Bold),
+                Font = new System.Drawing.Font("Tahoma", 15F, System.Drawing.FontStyle.Bold),
                 ForeColor = System.Drawing.Color.FromArgb(42, 90, 68),
                 Margin = new Padding(3, 0, 3, 12)
             };
@@ -144,7 +147,7 @@ namespace AgOpenGPS
 
             lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Wczytaj zweryfikowane dane MRiRW, wpisz dokładną uprawę, preparat, agrofag i BBCH, a następnie uruchom kontrolę. Wynik programu nie zastępuje etykiety.";
             lblVerification.AutoSize = true;
-            lblVerification.MaximumSize = new System.Drawing.Size(820, 0);
+            lblVerification.MaximumSize = new System.Drawing.Size(Math.Max(400, ClientSize.Width - 48), 0);
             lblVerification.ForeColor = System.Drawing.Color.DarkRed;
             lblVerification.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
             lblVerification.Padding = new Padding(9);
@@ -158,8 +161,8 @@ namespace AgOpenGPS
                 ColumnCount = 2,
                 Padding = new Padding(0, 12, 0, 8)
             };
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38));
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
             root.Controls.Add(fields, 0, 3);
 
             AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
