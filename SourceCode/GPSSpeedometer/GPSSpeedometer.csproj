@@ -4,6 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>GPSSpeedometer</RootNamespace>
+    <PublishDir>..\\..\\AgOpenGPS\\</PublishDir>
     <AssemblyName>GPS Speedometer</AssemblyName>
     <ApplicationIcon></ApplicationIcon>
   </PropertyGroup>
