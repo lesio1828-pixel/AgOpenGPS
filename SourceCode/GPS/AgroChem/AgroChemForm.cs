@@ -745,15 +745,8 @@ namespace AgOpenGPS
                 return;
             }
 
-            var previousApplications = new List<DateTime>();
-            foreach (var record in history)
-            {
-                if (record.DateLocal.Date < applicationDate.Date &&
-                    string.Equals(record.FieldName ?? "", gps.displayFieldName ?? "", StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(record.Crop ?? "", txtCrop.Text.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(record.Product ?? "", txtProduct.Text.Trim(), StringComparison.OrdinalIgnoreCase))
-                    previousApplications.Add(record.DateLocal.Date);
-            }
+            var previousApplications = AgroChemLabelValidator.FindPreviousApplications(
+                history, gps.displayFieldName, txtCrop.Text.Trim(), txtProduct.Text.Trim(), applicationDate);
 
             var request = new AgroChemValidationRequest
             {
