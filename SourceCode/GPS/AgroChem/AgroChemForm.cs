@@ -19,7 +19,7 @@ namespace AgOpenGPS
     {
         private readonly FormGPS gps;
         private readonly TextBox txtCrop = new TextBox();
-        private readonly TextBox txtProduct = new TextBox();
+        private readonly ComboBox txtProduct = new ComboBox();
         private readonly TextBox txtArea = new TextBox();
         private readonly TextBox txtDose = new TextBox();
         private readonly TextBox txtWater = new TextBox();
@@ -167,7 +167,12 @@ namespace AgOpenGPS
             root.Controls.Add(fields, 0, 3);
 
             AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
-            AddField(fields, "Preparat", txtProduct, "nazwa środka z etykiety");
+            txtProduct.DropDownStyle = ComboBoxStyle.DropDown;
+            txtProduct.MaxDropDownItems = 12;
+            txtProduct.IntegralHeight = true;
+            txtProduct.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            txtProduct.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            AddField(fields, "Preparat", txtProduct, "wpisz pierwszą literę — wybierz podpowiedź");
             AddField(fields, "Agrofag / cel zabiegu", txtTarget, "dokładna nazwa z etykiety");
             AddField(fields, "Faza BBCH", txtBbch, "np. 31");
             AddField(fields, "Planowany zbiór", txtHarvestDate, "opcjonalnie: RRRR-MM-DD");
@@ -367,6 +372,12 @@ namespace AgOpenGPS
                 textBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 textBox.AccessibleDescription = placeholder ?? caption;
                 textBox.Enter += (sender, args) => ShowTouchKeyboard();
+            }
+            else if (input is ComboBox comboBox)
+            {
+                comboBox.Font = new System.Drawing.Font("Tahoma", 11F);
+                comboBox.AccessibleDescription = placeholder ?? caption;
+                comboBox.Enter += (sender, args) => ShowTouchKeyboard();
             }
             table.Controls.Add(label, 0, row);
             table.Controls.Add(input, 1, row);
@@ -1048,11 +1059,14 @@ namespace AgOpenGPS
             }
         }
 
-        private static void SetAutoComplete(TextBox box, IEnumerable<string> values)
+        private static void SetAutoComplete(ComboBox box, IEnumerable<string> values)
         {
+            // WinForms ComboBox opens its native suggestion list from the first
+            // typed character; keep the list sorted and deduplicated for touch use.
             var names = values.Where(x => !string.IsNullOrWhiteSpace(x))
                 .Select(x => x.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)
                 .Take(20000).ToArray();
             var source = new AutoCompleteStringCollection();
             source.AddRange(names);
