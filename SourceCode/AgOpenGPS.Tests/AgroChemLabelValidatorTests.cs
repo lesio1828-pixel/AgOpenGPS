@@ -105,10 +105,16 @@ namespace AgOpenGPS.Tests.AgroChem
                 new AgroChemRecord { DateLocal = new DateTime(2026, 12, 4), FieldName = "Pole A", Crop = "Pszenica ozima", Product = "Preparat Y" }
             };
 
-            var previous = AgroChemLabelValidator.FindPreviousApplications(
+            var matching = AgroChemLabelValidator.FindPreviousApplications(
                 records, "Pole A", "Pszenica ozima", "Preparat X", new DateTime(2026, 12, 6));
 
-            Assert.That(previous, Is.Empty);
+            Assert.That(matching, Is.EqualTo(new[] { new DateTime(2026, 12, 1) }));
+            Assert.That(AgroChemLabelValidator.FindPreviousApplications(
+                records, "Pole B", "Pszenica ozima", "Preparat X", new DateTime(2026, 12, 6)), Is.Empty);
+            Assert.That(AgroChemLabelValidator.FindPreviousApplications(
+                records, "Pole A", "Jęczmień", "Preparat X", new DateTime(2026, 12, 6)), Is.Empty);
+            Assert.That(AgroChemLabelValidator.FindPreviousApplications(
+                records, "Pole A", "Pszenica ozima", "Preparat Y", new DateTime(2026, 12, 6)), Is.Empty);
         }
 
         [Test]
