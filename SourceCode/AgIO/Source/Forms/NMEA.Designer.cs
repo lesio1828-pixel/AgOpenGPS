@@ -1,11 +1,15 @@
 ﻿using System;
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using AgLibrary.Logging;
 
 namespace AgIO
 {
     public partial class FormLoop
     {
+        // Duplicate the validated GPS PGN for the independent desktop speedometer.
+        private static readonly UdpClient speedometerForwarder = new UdpClient();
         private string rawBuffer = "";
         private string[] words;
         private string nextNMEASentence = "";
@@ -306,6 +310,17 @@ namespace AgIO
 
                 //Send nmea to AgOpenGPS
                 SendToLoopBackMessageAOG(nmeaPGN);
+
+                // Dedicated loopback port; does not interfere with AgOpenGPS port 15555.
+                try
+                {
+                    speedometerForwarder.Send(nmeaPGN, nmeaPGN.Length,
+                        new IPEndPoint(IPAddress.Loopback, 15556));
+                }
+                catch (SocketException ex)
+                {
+                    Log.EventWriter("GPS Speedometer UDP forwarding failed: " + ex.Message);
+                }
 
                 //Send nmea to autosteer module 8888
                 if (isSendNMEAToUDP) SendUDPMessage(nmeaPGN, epModule);
