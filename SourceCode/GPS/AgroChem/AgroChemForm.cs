@@ -1059,6 +1059,19 @@ namespace AgOpenGPS
             }
         }
 
+        private static void SetAutoComplete(TextBox box, IEnumerable<string> values)
+        {
+            var names = values.Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(20000).ToArray();
+            var source = new AutoCompleteStringCollection();
+            source.AddRange(names);
+            box.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            box.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            box.AutoCompleteCustomSource = source;
+        }
+
         private static void SetAutoComplete(ComboBox box, IEnumerable<string> values)
         {
             // WinForms ComboBox opens its native suggestion list from the first
