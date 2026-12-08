@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
+using System.Net;\nusing System.Text;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -29,13 +29,27 @@ namespace AgOpenGPS
         public static async Task<IList<AgroChemMrirwUseRecord>> DownloadAndImportAsync()
         {
             string html = await Client.GetStringAsync(SourcePage).ConfigureAwait(false);
-            string workbookUrl = FindWorkbookUrl(html) ?? FallbackWorkbook;
-            byte[] workbook = await Client.GetByteArrayAsync(workbookUrl).ConfigureAwait(false);
-            using (var stream = new System.IO.MemoryStream(workbook))
+
+            // The official MRiRW page embeds the current source CSV in its
+            // page data object. Prefer this live payload over a guessed XLSX URL.
+            Match dataMatch = Regex.Match(html,
+                "\\"data\\"\\s*:\\s*\\"(?<data>(?:\\\\.|[^\\\"\\\\])*)\\"",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            if (!dataMatch.Success)
+                throw new InvalidOperationException("Na stronie MRiRW nie znaleziono osadzonego pliku źródłowego CSV.");
+
+            string csv;
+            try { csv = Regex.Unescape(dataMatch.Groups["data"].Value); }
+            catch (ArgumentException ex)
             {
-                var imported = AgroChemMrirwUseImporter.ImportXlsx(stream, DateTime.Today);
+                throw new InvalidOperationException("Nie można odkodować danych źródłowych MRiRW.", ex);
+            }
+
+            using (var stream = new System.IO.MemoryStream(Encoding.UTF8.GetBytes(csv)))
+            {
+                var imported = AgroChemMrirwUseImporter.Import(stream, DateTime.Today);
                 if (imported.Records.Count == 0)
-                    throw new InvalidOperationException("MRiRW nie zwróciło rozpoznawalnego arkusza zastosowań. " +
+                    throw new InvalidOperationException("MRiRW zwróciło dane w nieobsługiwanym formacie. " +
                         string.Join(" | ", imported.Errors.Take(5)));
                 return imported.Records;
             }
