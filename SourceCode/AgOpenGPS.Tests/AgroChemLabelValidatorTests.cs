@@ -75,6 +75,43 @@ namespace AgOpenGPS.Tests.AgroChem
         }
 
         [Test]
+        public void IncludesEarlierAndSameDayRecordsButExcludesFutureRecords()
+        {
+            var records = new List<AgroChemRecord>
+            {
+                new AgroChemRecord { DateLocal = new DateTime(2026, 12, 1, 8, 0, 0), FieldName = "Pole A", Crop = "Pszenica ozima", Product = "Preparat X" },
+                new AgroChemRecord { DateLocal = new DateTime(2026, 12, 6, 7, 0, 0), FieldName = "Pole A", Crop = "Pszenica ozima", Product = "Preparat X" },
+                new AgroChemRecord { DateLocal = new DateTime(2026, 12, 7, 7, 0, 0), FieldName = "Pole A", Crop = "Pszenica ozima", Product = "Preparat X" }
+            };
+
+            var previous = AgroChemLabelValidator.FindPreviousApplications(
+                records, "Pole A", "Pszenica ozima", "Preparat X", new DateTime(2026, 12, 6));
+
+            Assert.That(previous, Is.EqualTo(new[]
+            {
+                new DateTime(2026, 12, 1),
+                new DateTime(2026, 12, 6)
+            }));
+        }
+
+        [Test]
+        public void SprayHistoryIsSeparatedByFieldCropAndProduct()
+        {
+            var records = new List<AgroChemRecord>
+            {
+                new AgroChemRecord { DateLocal = new DateTime(2026, 12, 1), FieldName = "Pole A", Crop = "Pszenica ozima", Product = "Preparat X" },
+                new AgroChemRecord { DateLocal = new DateTime(2026, 12, 2), FieldName = "Pole B", Crop = "Pszenica ozima", Product = "Preparat X" },
+                new AgroChemRecord { DateLocal = new DateTime(2026, 12, 3), FieldName = "Pole A", Crop = "Jęczmień", Product = "Preparat X" },
+                new AgroChemRecord { DateLocal = new DateTime(2026, 12, 4), FieldName = "Pole A", Crop = "Pszenica ozima", Product = "Preparat Y" }
+            };
+
+            var previous = AgroChemLabelValidator.FindPreviousApplications(
+                records, "Pole A", "Pszenica ozima", "Preparat X", new DateTime(2026, 12, 6));
+
+            Assert.That(previous, Is.Empty);
+        }
+
+        [Test]
         public void BlocksWhenMinimumIntervalHasNotElapsed()
         {
             var request = ValidRequest();
