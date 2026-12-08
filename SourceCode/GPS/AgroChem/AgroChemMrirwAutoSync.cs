@@ -1,59 +1,158 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
-using System.Text;
+using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace AgOpenGPS
 {
+    internal sealed class AgroChemMrirwBundleResult
+    {
+        public IList<AgroChemMrirwUseRecord> UseRecords { get; set; }
+        public string Folder { get; set; }
+        public long UseWorkbookBytes { get; set; }
+        public long RegisterWorkbookBytes { get; set; }
+        public long LabelsArchiveBytes { get; set; }
+    }
+
     /// <summary>
-    /// Downloads the current official MRiRW use-search workbook and imports it
-    /// into the local reference cache. These records are not full product labels.
+    /// Downloads the three official MRiRW source packages. Only the use-search
+    /// workbook is converted into searchable records; the register workbook
+    /// and official label/decision archive are retained intact as source files.
     /// </summary>
     internal static class AgroChemMrirwAutoSync
     {
-        private const string SourcePage = "https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin---zastosowanie";
+        private const string UsePage = "https://www.gov.pl/web/rolnictwo/wyszukiwarka-srodkow-ochrony-roslin.";
+        private const string RegisterPage = "https://www.gov.pl/web/rolnictwo/rejestr-rodkow-ochrony-roslin";
+        private const string LabelsPage = "https://www.gov.pl/web/rolnictwo/rejestr-rodkow-ochrony-roslin";
         private static readonly HttpClient Client = CreateClient();
 
         private static HttpClient CreateClient()
         {
             var client = new HttpClient();
-            client.Timeout = TimeSpan.FromSeconds(60);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("AgOpenGPS-AgroChem/1.0");
+            client.Timeout = TimeSpan.FromMinutes(4);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("AgOpenGPS-AgroChem/1.1");
             return client;
         }
 
         public static async Task<IList<AgroChemMrirwUseRecord>> DownloadAndImportAsync()
         {
-            string html = await Client.GetStringAsync(SourcePage).ConfigureAwait(false);
-
-            // The official MRiRW page embeds the current source CSV in its
-            // page data object. Prefer this live payload over a guessed XLSX URL.
-            Match dataMatch = Regex.Match(html,
-                "\"data\"\\s*:\\s*\"(?<data>(?:\\\\.|[^\"\\\\])*)\"",
-                RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            if (!dataMatch.Success)
-                throw new InvalidOperationException("Na stronie MRiRW nie znaleziono osadzonego pliku źródłowego CSV.");
-
-            string csv;
-            try { csv = Regex.Unescape(dataMatch.Groups["data"].Value); }
-            catch (ArgumentException ex)
-            {
-                throw new InvalidOperationException("Nie można odkodować danych źródłowych MRiRW.", ex);
-            }
-
-            using (var stream = new System.IO.MemoryStream(Encoding.UTF8.GetBytes(csv)))
-            {
-                var imported = AgroChemMrirwUseImporter.Import(stream, DateTime.Today);
-                if (imported.Records.Count == 0)
-                    throw new InvalidOperationException("MRiRW zwróciło dane w nieobsługiwanym formacie. " +
-                        string.Join(" | ", imported.Errors.Take(5)));
-                return imported.Records;
-            }
+            var result = await DownloadFullBundleAsync().ConfigureAwait(false);
+            return result.UseRecords;
         }
 
+        public static async Task<AgroChemMrirwBundleResult> DownloadFullBundleAsync()
+        {
+            string useHtml = await Client.GetStringAsync(UsePage).ConfigureAwait(false);
+            string registerHtml = await Client.GetStringAsync(RegisterPage).ConfigureAwait(false);
 
+            Uri useUri = FindAttachment(useHtml, UsePage, ".xlsx", "Rejestr_zastosowanie");
+            Uri registerUri = FindAttachment(registerHtml, RegisterPage, ".xlsx", "rejestr_sor");
+            Uri labelsUri = FindAttachment(registerHtml, LabelsPage, ".zip", "etykiety");
+
+            byte[] useBytes = await DownloadCheckedAsync(useUri, ".xlsx").ConfigureAwait(false);
+            byte[] registerBytes = await DownloadCheckedAsync(registerUri, ".xlsx").ConfigureAwait(false);
+            byte[] labelsBytes = await DownloadCheckedAsync(labelsUri, ".zip").ConfigureAwait(false);
+
+            AgroChemMrirwImportResult imported;
+            using (var stream = new MemoryStream(useBytes, false))
+                imported = AgroChemMrirwUseImporter.ImportXlsx(stream, DateTime.Today);
+            if (imported.Records.Count == 0)
+                throw new InvalidOperationException("Pobrano plik zastosowań MRiRW, ale nie udało się odczytać rekordów. " +
+                    string.Join(" | ", imported.Errors.Take(8)));
+
+            string folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AgOpenGPS", "AgroChem", "MRiRW");
+            Directory.CreateDirectory(folder);
+            SaveSourceFile(folder, "Rejestr_zastosowanie.xlsx", useBytes);
+            SaveSourceFile(folder, "Rejestr_srodkow.xlsx", registerBytes);
+            SaveSourceFile(folder, "Etykiety_zezwolenia_decyzje.zip", labelsBytes);
+
+            string metadata = "Pobrano: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+                Environment.NewLine + "Źródło zastosowań: " + useUri.AbsoluteUri +
+                Environment.NewLine + "Źródło rejestru: " + registerUri.AbsoluteUri +
+                Environment.NewLine + "Źródło etykiet i decyzji: " + labelsUri.AbsoluteUri +
+                Environment.NewLine + "Rekordy zastosowań odczytane: " + imported.Records.Count.ToString(CultureInfo.InvariantCulture) +
+                Environment.NewLine + "Rejestr i archiwum etykiet zachowano w oryginalnej postaci." +
+                Environment.NewLine;
+            File.WriteAllText(Path.Combine(folder, "aktualizacja.txt"), metadata, new UTF8Encoding(true));
+
+            return new AgroChemMrirwBundleResult
+            {
+                UseRecords = imported.Records,
+                Folder = folder,
+                UseWorkbookBytes = useBytes.LongLength,
+                RegisterWorkbookBytes = registerBytes.LongLength,
+                LabelsArchiveBytes = labelsBytes.LongLength
+            };
+        }
+
+        private static Uri FindAttachment(string html, string pageUrl, string extension, string nameHint)
+        {
+            var anchors = Regex.Matches(html, "<a\\b(?<attrs>[^>]*)>(?<body>.*?)</a>",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            foreach (Match anchor in anchors)
+            {
+                string body = Regex.Replace(anchor.Groups["body"].Value, "<.*?>", " ");
+                body = WebUtility.HtmlDecode(body).Replace('\u00a0', ' ').Trim();
+                string attrs = anchor.Groups["attrs"].Value;
+                Match href = Regex.Match(attrs, "\\bhref\\s*=\\s*[\"'](?<url>[^\"']+)[\"']",
+                    RegexOptions.IgnoreCase);
+                if (!href.Success || body.IndexOf(nameHint, StringComparison.OrdinalIgnoreCase) < 0 ||
+                    body.IndexOf(extension, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                string decoded = WebUtility.HtmlDecode(href.Groups["url"].Value);
+                Uri resolved;
+                if (Uri.TryCreate(new Uri(pageUrl), decoded, out resolved) &&
+                    (resolved.Host.Equals("www.gov.pl", StringComparison.OrdinalIgnoreCase) ||
+                     resolved.Host.Equals("gov.pl", StringComparison.OrdinalIgnoreCase)))
+                    return resolved;
+            }
+            throw new InvalidOperationException("Na oficjalnej stronie MRiRW nie znaleziono załącznika " +
+                nameHint + " (" + extension + "). Strona mogła zmienić układ lub nazwę pliku.");
+        }
+
+        private static async Task<byte[]> DownloadCheckedAsync(Uri uri, string extension)
+        {
+            byte[] bytes = await Client.GetByteArrayAsync(uri).ConfigureAwait(false);
+            if (bytes == null || bytes.Length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4b)
+                throw new InvalidDataException("Pobrany załącznik nie jest poprawnym plikiem XLSX/ZIP: " + uri.AbsoluteUri);
+            if (bytes.Length > 150 * 1024 * 1024)
+                throw new InvalidDataException("Plik MRiRW przekracza limit bezpieczeństwa 150 MB.");
+            return bytes;
+        }
+
+        private static void SaveSourceFile(string folder, string fileName, byte[] bytes)
+        {
+            string path = Path.Combine(folder, fileName);
+            string temporary = path + ".tmp";
+            string archiveFolder = Path.Combine(folder, "archive");
+            Directory.CreateDirectory(archiveFolder);
+            if (File.Exists(path))
+            {
+                string archived = Path.Combine(archiveFolder,
+                    Path.GetFileNameWithoutExtension(fileName) + "-" +
+                    DateTime.Now.ToString("yyyyMMdd-HHmmssfff", CultureInfo.InvariantCulture) +
+                    Path.GetExtension(fileName));
+                File.Copy(path, archived, false);
+            }
+            try
+            {
+                File.WriteAllBytes(temporary, bytes);
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
+            }
+            finally
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
+        }
     }
 }
