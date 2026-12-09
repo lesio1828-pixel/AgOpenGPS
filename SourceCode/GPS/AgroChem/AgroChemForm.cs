@@ -356,14 +356,25 @@ namespace AgOpenGPS
                 Margin = new Padding(3, 8, 3, 3)
             };
             actions.Controls.Add(exportTitle, 0, 2);
+            // Keep export actions in a vertical stack: on narrow tablet layouts
+            // a horizontal FlowLayoutPanel can calculate a preferred width larger
+            // than the visible client area and clip the remaining buttons.
             var exportPanel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
                 AutoSize = true,
-                WrapContents = true,
-                FlowDirection = FlowDirection.LeftToRight,
-                Margin = new Padding(0, 0, 0, 8)
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = false,
+                FlowDirection = FlowDirection.TopDown,
+                Margin = new Padding(0, 0, 0, 8),
+                Padding = new Padding(0, 2, 0, 2)
             };
+            btnExportRecords.Width = 300;
+            btnExportRecords.Height = 48;
+            btnExportRecords.Margin = new Padding(3, 3, 3, 6);
+            btnExportXlsx.Width = 300;
+            btnExportXlsx.Height = 48;
+            btnExportXlsx.Margin = new Padding(3);
             exportPanel.Controls.Add(btnExportRecords);
             exportPanel.Controls.Add(btnExportXlsx);
             actions.Controls.Add(exportPanel, 0, 3);
