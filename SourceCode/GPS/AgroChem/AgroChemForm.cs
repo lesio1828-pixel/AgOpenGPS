@@ -197,16 +197,28 @@ namespace AgOpenGPS
                 if (gps.isBtnAutoSteerOn && !gpsMeasureActive && !gpsMeasurePaused)
                     OnAutoSteerStateChanged(true);
             };
-            var gpsMeasurePanel = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.LeftToRight };
+            var gpsMeasurePanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                Margin = new Padding(0, 8, 0, 4),
+                Padding = new Padding(0, 2, 0, 2)
+            };
             btnGpsStart.Text = "Rozpocznij pomiar oprysku";
             btnGpsStart.Width = 220;
-            btnGpsStart.Height = 38;
+            btnGpsStart.Height = 42;
+            btnGpsStart.Margin = new Padding(3, 3, 8, 3);
             btnGpsStop.Text = "Zakończ pomiar";
             btnGpsStop.Width = 160;
-            btnGpsStop.Height = 38;
+            btnGpsStop.Height = 42;
+            btnGpsStop.Margin = new Padding(3);
             btnGpsPause.Text = "Wstrzymaj";
             btnGpsPause.Width = 130;
-            btnGpsPause.Height = 38;
+            btnGpsPause.Height = 42;
+            btnGpsPause.Margin = new Padding(3);
             btnGpsStart.Click += (sender, args) => StartGpsSprayMeasure();
             btnGpsStop.Click += (sender, args) => StopGpsSprayMeasure();
             btnGpsPause.Click += (sender, args) => PauseGpsSprayMeasure();
@@ -215,11 +227,17 @@ namespace AgOpenGPS
             gpsMeasurePanel.Controls.Add(btnGpsStart);
             gpsMeasurePanel.Controls.Add(btnGpsPause);
             gpsMeasurePanel.Controls.Add(btnGpsStop);
-            lblGpsMeasure.AutoSize = true;
-            lblGpsMeasure.Text = "Pomiar GPS nieaktywny. Wpisz rzeczywistą szerokość oprysku.";
-            gpsMeasurePanel.Controls.Add(lblGpsMeasure);
             fields.Controls.Add(gpsMeasurePanel, 0, fields.RowCount);
             fields.SetColumnSpan(gpsMeasurePanel, 2);
+            fields.RowCount++;
+            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            lblGpsMeasure.AutoSize = true;
+            lblGpsMeasure.MaximumSize = new System.Drawing.Size(Math.Max(320, ClientSize.Width - 48), 0);
+            lblGpsMeasure.Text = "Pomiar GPS nieaktywny. Wpisz rzeczywistą szerokość oprysku.";
+            lblGpsMeasure.Margin = new Padding(3, 2, 3, 8);
+            fields.Controls.Add(lblGpsMeasure, 0, fields.RowCount);
+            fields.SetColumnSpan(lblGpsMeasure, 2);
             fields.RowCount++;
             fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             gpsMeasureTimer.Interval = 1000;
