@@ -825,6 +825,7 @@ namespace AgOpenGPS
                     "PDF w archiwum: " + bundle.LabelPdfCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
                     "PDF z tekstem w indeksie: " + bundle.LabelTextCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
                     "Puste/nieczytelne PDF: " + bundle.LabelEmptyCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                    "Błędy odczytu PDF: " + bundle.LabelErrorCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
                     "Znaki tekstu: " + bundle.LabelTextCharacters.ToString("N0", CultureInfo.CurrentCulture) + "\r\n" +
                     (string.IsNullOrWhiteSpace(bundle.LabelIndexError) ? "Indeks etykiet zaktualizowano automatycznie.\r\n" : "Błąd indeksowania PDF: " + bundle.LabelIndexError + "\r\n") +
                     "Pliki źródłowe zapisano w: " + bundle.Folder + "\r\n\r\n" +
