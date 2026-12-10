@@ -1496,8 +1496,9 @@ namespace AgOpenGPS
             try
             {
                 var cached = AgroChemMrirwCatalog.Load();
+                var cachedProducts = AgroChemMrirwCatalog.LoadProducts();
                 DateTime? lastSync = cached.Count == 0 ? (DateTime?)null : cached.Max(x => x.SourceRetrievedOn);
-                if (lastSync.HasValue && lastSync.Value.Date >= DateTime.Today)
+                if (lastSync.HasValue && lastSync.Value.Date >= DateTime.Today && cachedProducts.Count > 0)
                     return;
 
                 lblCatalog.Text = "MRiRW: sprawdzanie aktualizacji oficjalnej bazy zastosowań…";
