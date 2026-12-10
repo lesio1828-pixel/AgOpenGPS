@@ -89,6 +89,7 @@ namespace AgOpenGPS
         private Task agShareUploadTask = null;
 
 
+
         #region // Class Props and instances
 
         //maximum sections available
@@ -668,6 +669,23 @@ namespace AgOpenGPS
         // Centralized shutdown coordinator
         private bool isShuttingDown = false;
 
+        private void magnumMonitorToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            Form existing = Application.OpenForms["FormMagnumMonitor"];
+            if (existing != null && !existing.IsDisposed)
+            {
+                if (existing.WindowState == FormWindowState.Minimized)
+                    existing.WindowState = FormWindowState.Normal;
+                existing.Show();
+                existing.BringToFront();
+                existing.Activate();
+                return;
+            }
+
+            var monitor = new Forms.FormMagnumMonitor();
+            monitor.Show(this);
+        }
+
         private async void FormGPS_FormClosing(object sender, FormClosingEventArgs e)
         {
             if (isShuttingDown) return;
@@ -677,7 +695,7 @@ namespace AgOpenGPS
             e.Cancel = true; // Prevent immediate close
 
             // Close subforms
-            string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage" };
+            string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage", "FormMagnumMonitor" };
             foreach (string name in formNames)
             {
                 Form f = Application.OpenForms[name];
