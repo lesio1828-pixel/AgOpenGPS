@@ -981,9 +981,13 @@ namespace AgOpenGPS
                         "INDEKS ETYKIET MRiRW UTWORZONY\r\n" +
                         "Pliki PDF w archiwum: " + imported.PdfCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
                         "Pliki z wyodrębnionym tekstem: " + imported.TextCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
-                        "Puste/nieczytelne: " + imported.EmptyCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                        "Puste/bez tekstu: " + imported.EmptyCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                        "Błędy odczytu lub zapisu PDF: " + imported.ErrorCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
                         "Wyodrębnione znaki: " + imported.TextCharacters.ToString("N0", CultureInfo.CurrentCulture) + "\r\n" +
                         "Lokalizacja: " + imported.Folder + "\r\n\r\n" +
+                        (imported.Errors != null && imported.Errors.Count > 0
+                            ? "Przykładowe błędy:\r\n" + string.Join("\r\n", imported.Errors.Take(8)) + "\r\n\r\n"
+                            : "") +
                         "To indeks tekstowy dokumentów. Reguły dawek, BBCH, liczby zabiegów, odstępów i karencji wymagają osobnej weryfikacji; sam import nie zatwierdza zabiegu.";
                     lblCatalog.Text = "Etykiety MRiRW: zaimportowano tekst " +
                         imported.TextCount.ToString(CultureInfo.CurrentCulture) + " dokumentów PDF.";
