@@ -204,14 +204,6 @@ namespace AgOpenGPS.Forms
             finally
             {
                 reconnectInProgress = false;
-                if (!IsDisposed && !serialClient.IsConnected)
-                {
-                    connectButton.Enabled = true;
-                    if (!reconnectTimer.Enabled && reconnectEnabled)
-                        connectButton.Text = "Ponów za 5 s";
-                    else
-                        connectButton.Text = "Połącz";
-                }
             }
         }
 
