@@ -403,6 +403,14 @@ namespace AgOpenGPS
                 return ((AgroChemMrirwCatalogData)serializer.Deserialize(stream)).Records;
         }
 
+        public static IList<string> LoadRegisterProducts()
+        {
+            return LoadData().ProductNames
+                .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
         public static IList<string> LoadProducts()
         {
             var data = LoadData();
