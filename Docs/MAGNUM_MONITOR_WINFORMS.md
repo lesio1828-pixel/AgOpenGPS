@@ -7,7 +7,7 @@ The first UI component is an isolated Windows Forms window:
 - Source: `SourceCode/GPS/Forms/FormMagnumMonitor.cs`
 - Type: `AgOpenGPS.Forms.FormMagnumMonitor`
 - It is created programmatically and does not modify the main form designer.
-- The window receives values through `UpdateTelemetry(...)`; it does not open a COM port or communicate with tractor electronics.
+- The window receives validated telemetry through the serial client and displays it through `UpdateTelemetry(...)`.
 - Missing measurements are represented as em dashes, not zero.
 - Oil pressure is shown as a switch state only. It is not a pressure measurement in bar.
 - Hydraulic-oil temperature is intentionally not included: the Case IH Magnum 7230 (1994) discussed for this project has no confirmed factory hydraulic temperature sensor.
@@ -20,14 +20,11 @@ The form is now available from the existing File menu as **Magnum Monitor**. Thi
 - The monitor is owned by `FormGPS` and is explicitly closed during the main application's shutdown sequence.
 - The form remains a standalone window and still has no telemetry source or serial-port access.
 
-## Not connected yet
+## Remaining work
 
-The following work remains:
-
-1. Implement a transport client and lifecycle management without blocking the UI thread.
-2. Connect validated telemetry to `UpdateTelemetry`.
-3. Add explicit stale-data handling, configurable alarm thresholds and alarm acknowledgement.
-4. Build and test on the user's exact AgOpenGPS 6.9.0 clean source tree before deployment.
+1. Implement reconnect policy after USB adapter loss.
+2. Add configurable alarm thresholds and alarm acknowledgement.
+3. Build and test on the user's exact AgOpenGPS 6.9.0 clean source tree before deployment.
 
 ## Base branch
 
@@ -40,7 +37,9 @@ The first transport layer is now present under `SourceCode/GPS/MagnumMonitor/`:
 
 - `MagnumSerialClient.cs` opens a selected COM port at 115200 baud, 8-N-1.
 - `MagnumTelemetryProtocol.cs` decodes newline-delimited JSON and validates measurement ranges.
-- The serial client sends a protocol-1 hello request and does not forward telemetry until a matching protocol-1 hello response is received.
+- The serial client sends a protocol-1 hello request and does not forward telemetry until a protocol-1 hello response is received.
+- The WinForms window provides COM-port selection and connects the serial client to the display.
+- A one-second UI watchdog marks telemetry stale after 3 seconds without a valid frame, clears the displayed measurements, and distinguishes a live serial connection from fresh sensor data.
 - Port reading runs on a worker task; the WinForms thread is not used for blocking serial reads.
 - DTR and RTS are disabled to avoid intentionally toggling common USB adapter reset lines.
 
@@ -76,8 +75,8 @@ Missing or null measurements remain unavailable; they are not converted to zero.
 
 ### WinForms connection controls
 
-The monitor window now lists available COM ports, refreshes the list, and opens the selected port at 115200 baud. The connect control remains pending until protocol-1 handshake succeeds. If the device does not answer within 8 seconds, the reader reports a diagnostic and closes the connection.
+The monitor window lists available COM ports, refreshes the list, and opens the selected port at 115200 baud. The connect control remains pending until protocol-1 handshake succeeds. If the device does not answer within 8 seconds, the reader reports a diagnostic and closes the connection.
 
-Telemetry is forwarded to the existing monitor labels. Closing the monitor closes the serial connection. The oil-pressure input is deliberately shown as **active/inactive contact state**; its electrical polarity has not been measured, so the UI does not infer that an active contact means safe oil pressure.
+Telemetry is forwarded to the monitor labels. A one-second watchdog marks data stale after 3 seconds without a valid telemetry frame; it clears numeric values rather than leaving old values displayed as current. This also detects the case where the serial handshake succeeds but the adapter never sends its first telemetry frame. Closing the monitor closes the serial connection. The oil-pressure input is deliberately shown as **active/inactive contact state**; its electrical polarity has not been measured, so the UI does not infer that an active contact means safe oil pressure.
 
-No automatic reconnect is implemented yet. A device/firmware emulator or physical adapter is required to validate the handshake and live readings.
+Automatic reconnect is not implemented. A device/firmware emulator or physical adapter is required to validate the handshake, watchdog, and live readings.
