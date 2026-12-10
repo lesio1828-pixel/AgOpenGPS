@@ -247,11 +247,7 @@ namespace AgOpenGPS
             gpsMeasurePanel.Controls.Add(btnGpsStart);
             gpsMeasurePanel.Controls.Add(btnGpsPause);
             gpsMeasurePanel.Controls.Add(btnGpsStop);
-            fields.Controls.Add(gpsMeasurePanel, 0, fields.RowCount);
-            fields.SetColumnSpan(gpsMeasurePanel, 2);
-            fields.RowCount++;
-            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
+            // The GPS measurement controls are placed in the fixed bottom dock below.
             lblGpsMeasure.AutoSize = true;
             lblGpsMeasure.MaximumSize = new System.Drawing.Size(Math.Max(320, ClientSize.Width - 48), 0);
             lblGpsMeasure.Text = "Pomiar GPS nieaktywny. Wpisz rzeczywistą szerokość oprysku.";
@@ -357,11 +353,22 @@ namespace AgOpenGPS
             {
                 Dock = DockStyle.Top,
                 AutoSize = true,
-                WrapContents = true,
-                FlowDirection = FlowDirection.LeftToRight,
-                Margin = new Padding(0, 0, 0, 8)
+                WrapContents = false,
+                FlowDirection = FlowDirection.TopDown,
+                Margin = new Padding(0, 0, 0, 8),
+                Padding = new Padding(0, 2, 0, 2)
             };
-            importPanel.Controls.Add(btnImportMrirw);
+            foreach (Button button in new[] { btnImportMrirw, btnFullMrirwUpdate, btnImportLabelZip,
+                btnSearchLabelPdf, btnOpenLabelPdf, btnImportXlsx, btnImport, btnInspectXlsx,
+                btnSearchMrirw, btnValidate })
+            {
+                button.Width = 320;
+                button.Height = Math.Max(button.Height, 46);
+                button.Margin = new Padding(3, 3, 3, 5);
+                importPanel.Controls.Add(button);
+            }
+            /* import buttons are deliberately stacked vertically for the tablet. */
+            /*
             importPanel.Controls.Add(btnFullMrirwUpdate);
             importPanel.Controls.Add(btnImportLabelZip);
             importPanel.Controls.Add(btnSearchLabelPdf);
@@ -407,25 +414,38 @@ namespace AgOpenGPS
 
             var otherPanel = new FlowLayoutPanel
             {
-                Dock = DockStyle.Bottom,
+                Dock = DockStyle.Top,
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = true,
-                FlowDirection = FlowDirection.LeftToRight,
-                Padding = new Padding(6, 4, 6, 4),
-                BackColor = System.Drawing.SystemColors.Control
+                WrapContents = false,
+                FlowDirection = FlowDirection.TopDown,
+                Padding = new Padding(0, 2, 0, 2),
+                Margin = new Padding(0, 0, 0, 8)
             };
-            otherPanel.Controls.Add(btnKeyboard);
-            otherPanel.Controls.Add(btnClose);
-            otherPanel.Controls.Add(btnTracks);
-            otherPanel.Controls.Add(btnReuseLast);
-            otherPanel.Controls.Add(btnSave);
-            otherPanel.Controls.Add(btnCalculate);
-            // Keep the primary actions visible at the bottom of the window.
-            // Long MRiRW/import/export content remains in the scrollable area above.
-            Controls.Add(otherPanel);
-            otherPanel.BringToFront();
+            foreach (Button button in new[] { btnKeyboard, btnClose, btnTracks, btnReuseLast, btnSave, btnCalculate })
+            {
+                button.Width = 320;
+                button.Margin = new Padding(3, 3, 3, 5);
+                otherPanel.Controls.Add(button);
+            }
+            actions.Controls.Add(otherPanel, 0, 4);
+            actions.RowCount = 5;
+            actions.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.Controls.Add(actions, 0, 5);
+
+            // Only the three spray-measurement controls remain fixed at the bottom.
+            gpsMeasurePanel.Dock = DockStyle.Bottom;
+            gpsMeasurePanel.WrapContents = false;
+            gpsMeasurePanel.FlowDirection = FlowDirection.LeftToRight;
+            gpsMeasurePanel.AutoSize = false;
+            gpsMeasurePanel.Height = 62;
+            gpsMeasurePanel.Padding = new Padding(4, 5, 4, 5);
+            gpsMeasurePanel.BackColor = System.Drawing.SystemColors.Control;
+            btnGpsStart.Width = 230;
+            btnGpsPause.Width = 135;
+            btnGpsStop.Width = 160;
+            Controls.Add(gpsMeasurePanel);
+            gpsMeasurePanel.BringToFront();
         }
 
         private void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
