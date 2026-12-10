@@ -32,3 +32,43 @@ The following work remains:
 ## Base branch
 
 This feature branch was created from `geoportal-6.8.6-clean` because the user's exact local 6.9.0 clean source tree is not currently present in the repository branches. It is a provisional development base, not a claim that it matches the user's installed version.
+
+
+## USB serial transport and protocol decoder
+
+The first transport layer is now present under `SourceCode/GPS/MagnumMonitor/`:
+
+- `MagnumSerialClient.cs` opens a selected COM port at 115200 baud, 8-N-1.
+- `MagnumTelemetryProtocol.cs` decodes newline-delimited JSON and validates measurement ranges.
+- The serial client sends a protocol-1 hello request and does not forward telemetry until a matching protocol-1 hello response is received.
+- Port reading runs on a worker task; the WinForms thread is not used for blocking serial reads.
+- DTR and RTS are disabled to avoid intentionally toggling common USB adapter reset lines.
+
+### Protocol 1 message contract
+
+Device hello response:
+
+```json
+{"type":"hello","device":"magnum-monitor","protocol":1}
+```
+
+Telemetry line:
+
+```json
+{"type":"telemetry","rpm":1850,"engine_temp_c":88.5,"battery_v":14.1,"fuel_pct":62,"oil_switch":true,"transmission_temp_c":null}
+```
+
+Each JSON object must occupy one line terminated by LF. Decimal values use a dot. The accepted measurement keys are:
+
+| Key | Meaning | Accepted range |
+|---|---|---:|
+| `rpm` | Engine speed | 0–4000 rpm |
+| `engine_temp_c` | Engine coolant temperature | -40–200 °C |
+| `battery_v` | Electrical system voltage | 0–40 V |
+| `fuel_pct` | Fuel level | 0–100% |
+| `oil_switch` | Oil pressure switch state | true / false |
+| `transmission_temp_c` | Transmission temperature, only if a real sensor is installed | -40–200 °C |
+
+Missing or null measurements remain unavailable; they are not converted to zero. Hydraulic-oil temperature is not part of this protocol because no factory sensor has been confirmed on this tractor.
+
+**Important:** this is the software-side protocol contract, not verified firmware. No ESP32 has been connected and no physical sensor signal has been tested. The transport is not yet wired to the monitor window's COM-port controls; that UI integration and hardware validation remain outstanding.
