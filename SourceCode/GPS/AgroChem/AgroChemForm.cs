@@ -195,8 +195,8 @@ namespace AgOpenGPS
             AddField(fields, "Jednostka dawki", cmbDoseUnit, null);
             txtWater.Text = "300"; // Default planned spray volume; user may edit per label/conditions.
             AddField(fields, "Woda (l/ha)", txtWater, "domyślnie 300 l/ha; zmień, jeśli etykieta wymaga inaczej");
-            AddField(fields, "Rzeczywista szerokość oprysku (m)", txtEffectiveWidth, "wpisz faktyczną szerokość opryskaną, nie zawsze 24 m");
-            txtEffectiveWidth.Text = "";
+            AddField(fields, "Rzeczywista szerokość oprysku (m)", txtEffectiveWidth, "domyślnie 24 m; zmień, jeśli faktyczna szerokość jest inna");
+            txtEffectiveWidth.Text = "24";
             txtEffectiveWidth.Leave += (sender, args) =>
             {
                 if (gps.isBtnAutoSteerOn && !gpsMeasureActive && !gpsMeasurePaused)
@@ -1662,7 +1662,7 @@ namespace AgOpenGPS
             // date of treatment, or label-verification result.
             txtHarvestDate.Clear();
             txtApplicationDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            txtEffectiveWidth.Clear();
+            txtEffectiveWidth.Text = "24";
             trackDistanceMetres = 0;
             gpsTrackPoints.Clear();
             gpsTrackNeedsNewSegment = false;
