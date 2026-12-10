@@ -1506,8 +1506,8 @@ namespace AgOpenGPS
                 RefreshCatalogStatus();
                 txtMrirwResults.Text = "Automatycznie pobrano dane MRiRW: " +
                     bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + " rekordów zastosowań i " +
-                    bundle.RegisterProductCount.ToString(CultureInfo.CurrentCulture) + " nazw preparatów z pełnego rejestru." +
-                    " rekordów. Dane są referencyjne; warunki zabiegu należy potwierdzić w aktualnej etykiecie.";
+                    bundle.RegisterProductCount.ToString(CultureInfo.CurrentCulture) + " nazw preparatów z pełnego rejestru. " +
+                    "Dane są referencyjne; warunki zabiegu należy potwierdzić w aktualnej etykiecie.";
             }
             catch (Exception ex)
             {
