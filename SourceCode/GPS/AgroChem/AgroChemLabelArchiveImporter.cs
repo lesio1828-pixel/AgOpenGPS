@@ -92,7 +92,23 @@ namespace AgOpenGPS
                         index++;
                         string baseName = Path.GetFileNameWithoutExtension(entry.Name);
                         string safeName = MakeSafeName(baseName);
-                        string outputName = index.ToString("D4", CultureInfo.InvariantCulture) + "_" + safeName + ".txt";
+                        string outputStem = index.ToString("D4", CultureInfo.InvariantCulture) + "_" + safeName;
+                        string outputName = outputStem + ".txt";
+                        string originalPdfFolder = Path.Combine(staging, "OriginalPdf");
+                        Directory.CreateDirectory(originalPdfFolder);
+                        try
+                        {
+                            using (var source = entry.Open())
+                            using (var destination = new FileStream(Path.Combine(originalPdfFolder, outputStem + ".pdf"), FileMode.Create, FileAccess.Write, FileShare.None))
+                                source.CopyTo(destination);
+                        }
+                        catch (Exception ex)
+                        {
+                            result.ErrorCount++;
+                            if (result.Errors.Count < 20)
+                                result.Errors.Add(entry.Name + " (zapis oryginału): " + ex.Message);
+                            continue;
+                        }
                         File.WriteAllText(Path.Combine(staging, outputName), text, new UTF8Encoding(true));
                         result.TextCount++;
                         result.TextCharacters += text.Length;
