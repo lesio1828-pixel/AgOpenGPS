@@ -16,6 +16,7 @@ namespace AgOpenGPS.MagnumMonitor
         private SerialPort serialPort;
         private CancellationTokenSource cancellation;
         private bool handshakeComplete;
+        private DateTime handshakeStartedUtc;
         private bool disposed;
 
         public event Action<bool, string> ConnectionChanged;
@@ -65,6 +66,7 @@ namespace AgOpenGPS.MagnumMonitor
                 serialPort = port;
                 cancellation = tokenSource;
                 handshakeComplete = false;
+                handshakeStartedUtc = DateTime.UtcNow;
             }
 
             try
@@ -134,6 +136,18 @@ namespace AgOpenGPS.MagnumMonitor
                     }
                     catch (TimeoutException)
                     {
+                        bool waitingForHandshake;
+                        DateTime started;
+                        lock (sync)
+                        {
+                            waitingForHandshake = !handshakeComplete;
+                            started = handshakeStartedUtc;
+                        }
+                        if (waitingForHandshake && DateTime.UtcNow - started > TimeSpan.FromSeconds(8))
+                        {
+                            RaiseDiagnostic("Brak odpowiedzi handshake przez 8 sekund.");
+                            break;
+                        }
                         continue;
                     }
 
