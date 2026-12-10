@@ -27,6 +27,7 @@ namespace AgOpenGPS.Forms
         private readonly System.Windows.Forms.Timer freshnessTimer;
         private DateTime? lastTelemetryReceivedUtc;
         private bool staleDataDisplayed;
+        private bool hasReceivedTelemetry;
 
         public FormMagnumMonitor()
         {
@@ -182,13 +183,15 @@ namespace AgOpenGPS.Forms
 
             if (connected)
             {
-                lastTelemetryReceivedUtc = null;
+                lastTelemetryReceivedUtc = DateTime.UtcNow;
                 staleDataDisplayed = false;
+                hasReceivedTelemetry = false;
             }
             else
             {
                 lastTelemetryReceivedUtc = null;
                 staleDataDisplayed = false;
+                hasReceivedTelemetry = false;
             }
             connectionValue.Text = connected ? "POŁĄCZONO - OCZEKIWANIE NA DANE" : message.ToUpperInvariant();
             connectionValue.ForeColor = connected ? Color.LightGreen : Color.OrangeRed;
@@ -212,6 +215,7 @@ namespace AgOpenGPS.Forms
 
             lastTelemetryReceivedUtc = telemetry.ReceivedAtUtc;
             staleDataDisplayed = false;
+            hasReceivedTelemetry = true;
             UpdateTelemetry(true, telemetry.EngineRpm, telemetry.EngineTemperatureC,
                 telemetry.BatteryVoltage, telemetry.FuelLevelPercent,
                 telemetry.OilPressureSwitchOn, telemetry.TransmissionTemperatureC,
@@ -248,7 +252,9 @@ namespace AgOpenGPS.Forms
                 oilPressureValue.Text = "BRAK ŚWIEŻEGO ODCZYTU";
                 oilPressureValue.ForeColor = Color.Orange;
                 transmissionTempValue.Text = "— °C";
-                lastUpdateValue.Text = lastTelemetryReceivedUtc.Value.ToLocalTime().ToString("HH:mm:ss") + " (STARE)";
+                lastUpdateValue.Text = hasReceivedTelemetry
+                    ? lastTelemetryReceivedUtc.Value.ToLocalTime().ToString("HH:mm:ss") + " (STARE)"
+                    : "BRAK PIERWSZEGO ODCZYTU";
             }
         }
 
