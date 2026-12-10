@@ -37,6 +37,8 @@ namespace AgOpenGPS
         private readonly Button btnFullMrirwUpdate = new Button { Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW", Width = 330, Height = 50 };
         private readonly Button btnImportLabelZip = new Button { Text = "IMPORTUJ ETYKIETY MRiRW ZIP", Width = 285, Height = 50 };
         private readonly Button btnSearchLabelPdf = new Button { Text = "SZUKAJ W TREŚCI ETYKIET PDF", Width = 285, Height = 50 };
+        private readonly Button btnOpenLabelPdf = new Button { Text = "OTWÓRZ NAJLEPSZĄ ETYKIETĘ PDF", Width = 300, Height = 50, Enabled = false };
+        private string bestLabelPdfPath;
         private readonly ListBox lstMrirwMatches = new ListBox();
         private IList<AgroChemMrirwUseRecord> currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
         private readonly TextBox txtEffectiveWidth = new TextBox();
@@ -324,6 +326,7 @@ namespace AgOpenGPS
             btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
             btnImportLabelZip.Click += (s, e) => ImportMrirwLabelZip();
             btnSearchLabelPdf.Click += (s, e) => SearchImportedLabelPdfs();
+            btnOpenLabelPdf.Click += (s, e) => OpenBestLabelPdf();
 
             var importTitle = new Label
             {
@@ -346,6 +349,7 @@ namespace AgOpenGPS
             importPanel.Controls.Add(btnFullMrirwUpdate);
             importPanel.Controls.Add(btnImportLabelZip);
             importPanel.Controls.Add(btnSearchLabelPdf);
+            importPanel.Controls.Add(btnOpenLabelPdf);
             importPanel.Controls.Add(btnImportXlsx);
             importPanel.Controls.Add(btnImport);
             importPanel.Controls.Add(btnInspectXlsx);
@@ -874,6 +878,8 @@ namespace AgOpenGPS
                 return;
             }
 
+            btnOpenLabelPdf.Enabled = false;
+            bestLabelPdfPath = null;
             var matches = new List<Tuple<int, string, string>>();
             foreach (string file in Directory.GetFiles(folder, "*.txt"))
             {
@@ -912,6 +918,48 @@ namespace AgOpenGPS
                 lines.Add("Nie znaleziono nazwy preparatu w zaimportowanych dokumentach.");
             lines.Add("Wyniki są wyszukiwaniem pełnotekstowym. Przed zabiegiem trzeba otworzyć oryginalną etykietę i zweryfikować pełne warunki stosowania.");
             txtMrirwResults.Text = string.Join("\r\n", lines);
+
+            if (ordered.Count > 0)
+            {
+                string textName = Path.GetFileNameWithoutExtension(ordered[0].Item2);
+                string pdfPath = Path.Combine(folder, "OriginalPdf", textName + ".pdf");
+                if (File.Exists(pdfPath))
+                {
+                    bestLabelPdfPath = pdfPath;
+                    btnOpenLabelPdf.Enabled = true;
+                }
+                else
+                {
+                    lines.Add("");
+                    lines.Add("Brak zachowanego oryginału PDF. Zaimportuj ponownie archiwum MRiRW w tej wersji programu.");
+                    txtMrirwResults.Text = string.Join("\r\n", lines);
+                }
+            }
+        }
+
+        private void OpenBestLabelPdf()
+        {
+            if (string.IsNullOrWhiteSpace(bestLabelPdfPath) || !File.Exists(bestLabelPdfPath))
+            {
+                btnOpenLabelPdf.Enabled = false;
+                MessageBox.Show(this, "Nie znaleziono oryginalnego pliku PDF. Zaimportuj ponownie archiwum etykiet MRiRW.",
+                    "Otwieranie etykiety", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = bestLabelPdfPath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie udało się otworzyć etykiety PDF: " + ex.Message,
+                    "Otwieranie etykiety", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void ImportMrirwLabelZip()
