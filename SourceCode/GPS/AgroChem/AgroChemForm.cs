@@ -35,6 +35,7 @@ namespace AgOpenGPS
         private readonly Label lblCatalog = new Label();
         private readonly TextBox txtMrirwResults = new TextBox();
         private readonly Button btnFullMrirwUpdate = new Button { Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW", Width = 330, Height = 50 };
+        private readonly Button btnImportLabelZip = new Button { Text = "IMPORTUJ ETYKIETY MRiRW ZIP", Width = 285, Height = 50 };
         private readonly ListBox lstMrirwMatches = new ListBox();
         private IList<AgroChemMrirwUseRecord> currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
         private readonly TextBox txtEffectiveWidth = new TextBox();
@@ -320,6 +321,7 @@ namespace AgOpenGPS
             btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
             btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
             btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
+            btnImportLabelZip.Click += (s, e) => ImportMrirwLabelZip();
 
             var importTitle = new Label
             {
@@ -340,6 +342,7 @@ namespace AgOpenGPS
             };
             importPanel.Controls.Add(btnImportMrirw);
             importPanel.Controls.Add(btnFullMrirwUpdate);
+            importPanel.Controls.Add(btnImportLabelZip);
             importPanel.Controls.Add(btnImportXlsx);
             importPanel.Controls.Add(btnImport);
             importPanel.Controls.Add(btnInspectXlsx);
@@ -836,6 +839,49 @@ namespace AgOpenGPS
             {
                 btnFullMrirwUpdate.Enabled = true;
                 btnFullMrirwUpdate.Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW";
+            }
+        }
+
+        private void ImportMrirwLabelZip()
+        {
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = "Wybierz archiwum etykiet MRiRW ZIP";
+                dialog.Filter = "Archiwum ZIP (*.zip)|*.zip";
+                dialog.CheckFileExists = true;
+                dialog.Multiselect = false;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                btnImportLabelZip.Enabled = false;
+                btnImportLabelZip.Text = "ODCZYT ETYKIET PDF…";
+                try
+                {
+                    var imported = AgroChemLabelArchiveImporter.Import(dialog.FileName);
+                    txtMrirwResults.Text =
+                        "INDEKS ETYKIET MRiRW UTWORZONY\r\n" +
+                        "Pliki PDF w archiwum: " + imported.PdfCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                        "Pliki z wyodrębnionym tekstem: " + imported.TextCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                        "Puste/nieczytelne: " + imported.EmptyCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                        "Wyodrębnione znaki: " + imported.TextCharacters.ToString("N0", CultureInfo.CurrentCulture) + "\r\n" +
+                        "Lokalizacja: " + imported.Folder + "\r\n\r\n" +
+                        "To indeks tekstowy dokumentów. Reguły dawek, BBCH, liczby zabiegów, odstępów i karencji wymagają osobnej weryfikacji; sam import nie zatwierdza zabiegu.";
+                    lblCatalog.Text = "Etykiety MRiRW: zaimportowano tekst " +
+                        imported.TextCount.ToString(CultureInfo.CurrentCulture) + " dokumentów PDF.";
+                    MessageBox.Show(this,
+                        "Odczytano tekst z " + imported.TextCount.ToString(CultureInfo.CurrentCulture) +
+                        " dokumentów PDF. Indeks jest zapisany lokalnie.",
+                        "Import etykiet MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nie udało się zaimportować etykiet MRiRW ZIP.\r\n" + ex.Message,
+                        "Import etykiet MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    btnImportLabelZip.Enabled = true;
+                    btnImportLabelZip.Text = "IMPORTUJ ETYKIETY MRiRW ZIP";
+                }
             }
         }
 
