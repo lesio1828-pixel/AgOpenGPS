@@ -822,12 +822,18 @@ namespace AgOpenGPS
                     "Plik zastosowań XLSX: " + (bundle.UseWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\r\n" +
                     "Rejestr środków XLSX: " + (bundle.RegisterWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\r\n" +
                     "Archiwum etykiet/zezwoleń/decyzji ZIP: " + (bundle.LabelsArchiveBytes / 1024 / 1024).ToString("N1", CultureInfo.CurrentCulture) + " MB\r\n" +
+                    "PDF w archiwum: " + bundle.LabelPdfCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                    "PDF z tekstem w indeksie: " + bundle.LabelTextCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                    "Puste/nieczytelne PDF: " + bundle.LabelEmptyCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                    "Znaki tekstu: " + bundle.LabelTextCharacters.ToString("N0", CultureInfo.CurrentCulture) + "\r\n" +
+                    (string.IsNullOrWhiteSpace(bundle.LabelIndexError) ? "Indeks etykiet zaktualizowano automatycznie.\r\n" : "Błąd indeksowania PDF: " + bundle.LabelIndexError + "\r\n") +
                     "Pliki źródłowe zapisano w: " + bundle.Folder + "\r\n\r\n" +
-                    "Uwaga: rejestr i archiwum etykiet są zachowane jako oryginalne pliki MRiRW. Ich treść nie jest jeszcze automatycznie przekształcana w reguły kontroli etykiet.";
+                    "Uwaga: indeks PDF służy do wyszukiwania treści. Nie jest automatycznie zweryfikowaną bazą dawek, BBCH, liczby zabiegów, odstępów ani karencji.";
                 MessageBox.Show(this,
                     "Pobrano trzy oficjalne zestawy MRiRW. Zaimportowano " +
                     bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) +
-                    " rekordów zastosowań. Oryginalny rejestr i archiwum etykiet zapisano lokalnie.",
+                    " rekordów zastosowań. Indeks etykiet PDF: " +
+                    bundle.LabelTextCount.ToString(CultureInfo.CurrentCulture) + " dokumentów z tekstem.",
                     "Aktualizacja MRiRW", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
