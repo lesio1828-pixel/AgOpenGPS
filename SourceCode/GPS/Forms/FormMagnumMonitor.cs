@@ -1,6 +1,8 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using System.IO.Ports;
+using AgOpenGPS.MagnumMonitor;
 
 namespace AgOpenGPS.Forms
 {
@@ -19,6 +21,9 @@ namespace AgOpenGPS.Forms
         private readonly Label oilPressureValue;
         private readonly Label transmissionTempValue;
         private readonly Label lastUpdateValue;
+        private readonly ComboBox portSelector;
+        private readonly Button connectButton;
+        private readonly MagnumSerialClient serialClient;
 
         public FormMagnumMonitor()
         {
@@ -33,29 +38,56 @@ namespace AgOpenGPS.Forms
             ForeColor = Color.White;
             Font = new Font("Segoe UI", 10F, FontStyle.Regular);
 
+            serialClient = new MagnumSerialClient();
+            serialClient.ConnectionChanged += SerialClient_ConnectionChanged;
+            serialClient.TelemetryReceived += SerialClient_TelemetryReceived;
+            serialClient.DiagnosticReceived += SerialClient_DiagnosticReceived;
+            FormClosed += FormMagnumMonitor_FormClosed;
+
             var root = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
-                RowCount = 8,
+                RowCount = 9,
                 Padding = new Padding(14),
                 BackColor = BackColor
             };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52F));
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48F));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
             for (int i = 0; i < 8; i++)
                 root.RowStyles.Add(new RowStyle(SizeType.Percent, 12.5F));
 
             Controls.Add(root);
 
-            connectionValue = AddRow(root, 0, "POŁĄCZENIE", "Brak danych", true);
-            rpmValue = AddRow(root, 1, "OBROTY SILNIKA", "— rpm", true);
-            engineTempValue = AddRow(root, 2, "TEMPERATURA SILNIKA", "— °C", true);
-            batteryValue = AddRow(root, 3, "NAPIĘCIE INSTALACJI", "— V", false);
-            fuelValue = AddRow(root, 4, "POZIOM PALIWA", "— %", false);
-            oilPressureValue = AddRow(root, 5, "CIŚNIENIE OLEJU", "Nieznane", false);
-            transmissionTempValue = AddRow(root, 6, "TEMPERATURA SKRZYNI", "— °C", false);
-            lastUpdateValue = AddRow(root, 7, "OSTATNI ODCZYT", "—", false);
+            var connectionPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Padding = new Padding(0, 5, 0, 2),
+                BackColor = BackColor
+            };
+            portSelector = new ComboBox { Width = 105, DropDownStyle = ComboBoxStyle.DropDownList };
+            connectButton = new Button { Text = "Połącz", Width = 90, Height = 30 };
+            connectButton.Click += ConnectButton_Click;
+            var refreshButton = new Button { Text = "Odśwież COM", Width = 105, Height = 30 };
+            refreshButton.Click += (sender, args) => RefreshPorts();
+            connectionPanel.Controls.Add(portSelector);
+            connectionPanel.Controls.Add(connectButton);
+            connectionPanel.Controls.Add(refreshButton);
+            root.Controls.Add(connectionPanel, 0, 0);
+            root.SetColumnSpan(connectionPanel, 2);
+
+            connectionValue = AddRow(root, 1, "POŁĄCZENIE", "Brak danych", true);
+            rpmValue = AddRow(root, 2, "OBROTY SILNIKA", "— rpm", true);
+            engineTempValue = AddRow(root, 3, "TEMPERATURA SILNIKA", "— °C", true);
+            batteryValue = AddRow(root, 4, "NAPIĘCIE INSTALACJI", "— V", false);
+            fuelValue = AddRow(root, 5, "POZIOM PALIWA", "— %", false);
+            oilPressureValue = AddRow(root, 6, "CIŚNIENIE OLEJU", "Nieznane", false);
+            transmissionTempValue = AddRow(root, 7, "TEMPERATURA SKRZYNI", "— °C", false);
+            lastUpdateValue = AddRow(root, 8, "OSTATNI ODCZYT", "—", false);
+            RefreshPorts();
         }
 
         private static Label AddRow(TableLayoutPanel panel, int row, string caption, string initialValue, bool prominent)
@@ -83,6 +115,104 @@ namespace AgOpenGPS.Forms
             panel.Controls.Add(name, 0, row);
             panel.Controls.Add(value, 1, row);
             return value;
+        }
+
+
+        private void RefreshPorts()
+        {
+            string selected = portSelector.SelectedItem as string;
+            portSelector.Items.Clear();
+            string[] ports = SerialPort.GetPortNames();
+            Array.Sort(ports, StringComparer.OrdinalIgnoreCase);
+            portSelector.Items.AddRange(ports);
+            if (!string.IsNullOrEmpty(selected) && portSelector.Items.Contains(selected))
+                portSelector.SelectedItem = selected;
+            else if (portSelector.Items.Count > 0)
+                portSelector.SelectedIndex = 0;
+        }
+
+        private async void ConnectButton_Click(object sender, EventArgs e)
+        {
+            if (serialClient.IsConnected)
+            {
+                serialClient.Disconnect();
+                connectButton.Text = "Połącz";
+                UpdateTelemetry(false, null, null, null, null, null, null, null);
+                return;
+            }
+
+            string portName = portSelector.SelectedItem as string;
+            if (string.IsNullOrEmpty(portName))
+            {
+                MessageBox.Show(this, "Nie wykryto portu COM. Podłącz adapter USB i odśwież listę.",
+                    "Magnum Monitor", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            connectButton.Enabled = false;
+            try
+            {
+                await serialClient.ConnectAsync(portName);
+                connectButton.Text = "Rozłącz";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nie można otworzyć " + portName + ": " + ex.Message,
+                    "Magnum Monitor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                connectButton.Text = "Połącz";
+            }
+            finally
+            {
+                if (!IsDisposed)
+                    connectButton.Enabled = true;
+            }
+        }
+
+        private void SerialClient_ConnectionChanged(bool connected, string message)
+        {
+            if (IsDisposed)
+                return;
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<bool, string>(SerialClient_ConnectionChanged), connected, message);
+                return;
+            }
+
+            connectionValue.Text = connected ? "POŁĄCZONO" : message.ToUpperInvariant();
+            connectionValue.ForeColor = connected ? Color.LightGreen : Color.OrangeRed;
+            connectButton.Text = connected ? "Rozłącz" : "Połącz";
+            connectButton.Enabled = true;
+            if (!connected)
+                UpdateTelemetry(false, null, null, null, null, null, null, null);
+        }
+
+        private void SerialClient_TelemetryReceived(MagnumTelemetry telemetry)
+        {
+            if (telemetry == null || IsDisposed)
+                return;
+
+            UpdateTelemetry(true, telemetry.EngineRpm, telemetry.EngineTemperatureC,
+                telemetry.BatteryVoltage, telemetry.FuelLevelPercent,
+                telemetry.OilPressureSwitchOn, telemetry.TransmissionTemperatureC,
+                telemetry.ReceivedAtUtc);
+        }
+
+        private void SerialClient_DiagnosticReceived(string message)
+        {
+            if (IsDisposed)
+                return;
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<string>(SerialClient_DiagnosticReceived), message);
+                return;
+            }
+            connectionValue.Text = "BŁĄD DANYCH: " + message;
+            connectionValue.ForeColor = Color.Orange;
+        }
+
+        private void FormMagnumMonitor_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            serialClient.Dispose();
         }
 
         /// <summary>
