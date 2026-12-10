@@ -41,7 +41,8 @@ namespace AgOpenGPS
         private static HttpClient CreateClient()
         {
             var client = new HttpClient();
-            client.Timeout = TimeSpan.FromMinutes(4);
+            // MRiRW label archives can be large and gov.pl may respond slowly on mobile connections.
+            client.Timeout = TimeSpan.FromMinutes(15);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("AgOpenGPS-AgroChem/1.1");
             return client;
         }
@@ -54,8 +55,10 @@ namespace AgOpenGPS
 
         public static async Task<AgroChemMrirwBundleResult> DownloadFullBundleAsync()
         {
-            string useHtml = await Client.GetStringAsync(UsePage).ConfigureAwait(false);
-            string registerHtml = await Client.GetStringAsync(RegisterPage).ConfigureAwait(false);
+            string useHtml = await DownloadWithRetryAsync(
+                () => Client.GetStringAsync(UsePage), "strony wyszukiwarki MRiRW").ConfigureAwait(false);
+            string registerHtml = await DownloadWithRetryAsync(
+                () => Client.GetStringAsync(RegisterPage), "strony rejestru MRiRW").ConfigureAwait(false);
 
             Uri useUri = FindAttachment(useHtml, UsePage, ".xlsx", "Rejestr_zastosowanie");
             Uri registerUri = FindAttachment(registerHtml, RegisterPage, ".xlsx", "rejestr_sor");
@@ -171,9 +174,41 @@ namespace AgOpenGPS
             return builder.ToString().Normalize(NormalizationForm.FormC);
         }
 
+
+        private static async Task<T> DownloadWithRetryAsync<T>(Func<Task<T>> operation, string description)
+        {
+            const int maximumAttempts = 3;
+            Exception lastError = null;
+            for (int attempt = 1; attempt <= maximumAttempts; attempt++)
+            {
+                try
+                {
+                    return await operation().ConfigureAwait(false);
+                }
+                catch (TaskCanceledException ex)
+                {
+                    lastError = ex;
+                }
+                catch (HttpRequestException ex)
+                {
+                    lastError = ex;
+                }
+
+                if (attempt < maximumAttempts)
+                    await Task.Delay(TimeSpan.FromSeconds(attempt * 3)).ConfigureAwait(false);
+            }
+
+            throw new TimeoutException(
+                "Pobieranie " + description + " zostało przerwane mimo " +
+                maximumAttempts.ToString(CultureInfo.InvariantCulture) +
+                " prób. Sprawdź połączenie internetowe i ponów aktualizację. Szczegóły: " +
+                (lastError == null ? "brak" : lastError.Message), lastError);
+        }
+
         private static async Task<byte[]> DownloadCheckedAsync(Uri uri, string extension)
         {
-            byte[] bytes = await Client.GetByteArrayAsync(uri).ConfigureAwait(false);
+            byte[] bytes = await DownloadWithRetryAsync(
+                () => Client.GetByteArrayAsync(uri), "pliku " + extension + " z MRiRW").ConfigureAwait(false);
             if (bytes == null || bytes.Length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4b)
                 throw new InvalidDataException("Pobrany załącznik nie jest poprawnym plikiem XLSX/ZIP: " + uri.AbsoluteUri);
             if (bytes.Length > 150 * 1024 * 1024)
