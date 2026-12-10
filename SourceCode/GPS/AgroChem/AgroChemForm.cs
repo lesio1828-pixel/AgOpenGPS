@@ -367,17 +367,6 @@ namespace AgOpenGPS
                 button.Margin = new Padding(3, 3, 3, 5);
                 importPanel.Controls.Add(button);
             }
-            /* import buttons are deliberately stacked vertically for the tablet. */
-            /*
-            importPanel.Controls.Add(btnFullMrirwUpdate);
-            importPanel.Controls.Add(btnImportLabelZip);
-            importPanel.Controls.Add(btnSearchLabelPdf);
-            importPanel.Controls.Add(btnOpenLabelPdf);
-            importPanel.Controls.Add(btnImportXlsx);
-            importPanel.Controls.Add(btnImport);
-            importPanel.Controls.Add(btnInspectXlsx);
-            importPanel.Controls.Add(btnSearchMrirw);
-            importPanel.Controls.Add(btnValidate);
             actions.Controls.Add(importPanel, 0, 1);
 
             var exportTitle = new Label
