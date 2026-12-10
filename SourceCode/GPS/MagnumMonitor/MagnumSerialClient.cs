@@ -15,7 +15,6 @@ namespace AgOpenGPS.MagnumMonitor
         private readonly object sync = new object();
         private SerialPort serialPort;
         private CancellationTokenSource cancellation;
-        private Task readerTask;
         private bool handshakeComplete;
         private bool disposed;
 
@@ -72,7 +71,7 @@ namespace AgOpenGPS.MagnumMonitor
             {
                 port.Open();
                 port.WriteLine("{\"type\":\"hello\",\"device\":\"agopengps\",\"protocol\":1}");
-                readerTask = Task.Run(() => ReadLoop(port, tokenSource.Token));
+                Task.Run(() => ReadLoop(port, tokenSource.Token));
                 RaiseConnectionChanged(false, "Oczekiwanie na handshake urządzenia.");
             }
             catch
