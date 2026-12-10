@@ -36,6 +36,7 @@ namespace AgOpenGPS
         private readonly TextBox txtMrirwResults = new TextBox();
         private readonly Button btnFullMrirwUpdate = new Button { Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW", Width = 330, Height = 50 };
         private readonly Button btnImportLabelZip = new Button { Text = "IMPORTUJ ETYKIETY MRiRW ZIP", Width = 285, Height = 50 };
+        private readonly Button btnSearchLabelPdf = new Button { Text = "SZUKAJ W TREŚCI ETYKIET PDF", Width = 285, Height = 50 };
         private readonly ListBox lstMrirwMatches = new ListBox();
         private IList<AgroChemMrirwUseRecord> currentMrirwMatches = new List<AgroChemMrirwUseRecord>();
         private readonly TextBox txtEffectiveWidth = new TextBox();
@@ -322,6 +323,7 @@ namespace AgOpenGPS
             btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
             btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
             btnImportLabelZip.Click += (s, e) => ImportMrirwLabelZip();
+            btnSearchLabelPdf.Click += (s, e) => SearchImportedLabelPdfs();
 
             var importTitle = new Label
             {
@@ -343,6 +345,7 @@ namespace AgOpenGPS
             importPanel.Controls.Add(btnImportMrirw);
             importPanel.Controls.Add(btnFullMrirwUpdate);
             importPanel.Controls.Add(btnImportLabelZip);
+            importPanel.Controls.Add(btnSearchLabelPdf);
             importPanel.Controls.Add(btnImportXlsx);
             importPanel.Controls.Add(btnImport);
             importPanel.Controls.Add(btnInspectXlsx);
@@ -840,6 +843,68 @@ namespace AgOpenGPS
                 btnFullMrirwUpdate.Enabled = true;
                 btnFullMrirwUpdate.Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW";
             }
+        }
+
+        private void SearchImportedLabelPdfs()
+        {
+            string folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AgOpenGPS", "AgroChem", "MRiRW", "LabelsText");
+            if (!Directory.Exists(folder))
+            {
+                MessageBox.Show(this, "Najpierw zaimportuj archiwum etykiet MRiRW ZIP.",
+                    "Wyszukiwanie etykiet", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string product = (txtProduct.Text ?? "").Trim();
+            string crop = (txtCrop.Text ?? "").Trim();
+            string target = (txtTarget.Text ?? "").Trim();
+            if (product.Length < 2)
+            {
+                MessageBox.Show(this, "Wpisz nazwę preparatu (co najmniej 2 znaki).",
+                    "Wyszukiwanie etykiet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var matches = new List<Tuple<int, string, string>>();
+            foreach (string file in Directory.GetFiles(folder, "*.txt"))
+            {
+                string content;
+                try { content = File.ReadAllText(file); }
+                catch { continue; }
+                int productAt = content.IndexOf(product, StringComparison.OrdinalIgnoreCase);
+                if (productAt < 0) continue;
+
+                int score = 1;
+                if (crop.Length > 0 && content.IndexOf(crop, StringComparison.OrdinalIgnoreCase) >= 0) score++;
+                if (target.Length > 0 && content.IndexOf(target, StringComparison.OrdinalIgnoreCase) >= 0) score++;
+                int start = Math.Max(0, productAt - 180);
+                int length = Math.Min(content.Length - start, 520);
+                string snippet = content.Substring(start, length).Replace("\r", " ").Replace("\n", " ");
+                matches.Add(Tuple.Create(score, Path.GetFileName(file), snippet));
+            }
+
+            var ordered = matches.OrderByDescending(x => x.Item1).ThenBy(x => x.Item2).Take(8).ToList();
+            var lines = new List<string>
+            {
+                "WYNIKI WYSZUKIWANIA W TEKSTACH ETYKIET MRiRW",
+                "Preparat: " + product,
+                "Uprawa: " + (crop.Length == 0 ? "(nie podano)" : crop),
+                "Agrofag/cel: " + (target.Length == 0 ? "(nie podano)" : target),
+                "Znalezione dokumenty: " + matches.Count.ToString(CultureInfo.CurrentCulture),
+                ""
+            };
+            foreach (var item in ordered)
+            {
+                lines.Add("[" + item.Item1.ToString(CultureInfo.CurrentCulture) + "/3] " + item.Item2);
+                lines.Add(item.Item3);
+                lines.Add("");
+            }
+            if (matches.Count == 0)
+                lines.Add("Nie znaleziono nazwy preparatu w zaimportowanych dokumentach.");
+            lines.Add("Wyniki są wyszukiwaniem pełnotekstowym. Przed zabiegiem trzeba otworzyć oryginalną etykietę i zweryfikować pełne warunki stosowania.");
+            txtMrirwResults.Text = string.Join("\r\n", lines);
         }
 
         private void ImportMrirwLabelZip()
