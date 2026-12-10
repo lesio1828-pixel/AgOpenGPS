@@ -21,6 +21,9 @@ namespace AgOpenGPS
     internal sealed class AgroChemMrirwBundleResult
     {
         public IList<AgroChemMrirwUseRecord> UseRecords { get; set; }
+        public IList<string> ProductNames { get; set; }
+        public int RegisterProductCount { get; set; }
+        public string RegisterImportError { get; set; }
         public string Folder { get; set; }
         public long UseWorkbookBytes { get; set; }
         public long RegisterWorkbookBytes { get; set; }
@@ -82,6 +85,9 @@ namespace AgOpenGPS
             AgroChemMrirwImportResult imported;
             using (var stream = new MemoryStream(useBytes, false))
                 imported = AgroChemMrirwUseImporter.ImportXlsx(stream, DateTime.Today);
+            IList<string> registerProducts;
+            using (var stream = new MemoryStream(registerBytes, false))
+                registerProducts = AgroChemMrirwRegisterImporter.ImportXlsx(stream);
             if (imported.Records.Count == 0)
                 throw new InvalidOperationException("Pobrano plik zastosowań MRiRW, ale nie udało się odczytać rekordów. " +
                     string.Join(" | ", imported.Errors.Take(8)));
@@ -114,6 +120,7 @@ namespace AgOpenGPS
                 Environment.NewLine + "Źródło rejestru: " + registerUri.AbsoluteUri +
                 Environment.NewLine + "Źródło etykiet i decyzji: " + labelsUri.AbsoluteUri +
                 Environment.NewLine + "Rekordy zastosowań odczytane: " + imported.Records.Count.ToString(CultureInfo.InvariantCulture) +
+                Environment.NewLine + "Nazwy środków z pełnego rejestru: " + registerProducts.Count.ToString(CultureInfo.InvariantCulture) +
                 Environment.NewLine + "Rejestr i archiwum etykiet zachowano w oryginalnej postaci." +
                 Environment.NewLine;
             File.WriteAllText(Path.Combine(folder, "aktualizacja.txt"), metadata, new UTF8Encoding(true));
@@ -122,6 +129,8 @@ namespace AgOpenGPS
             return new AgroChemMrirwBundleResult
             {
                 UseRecords = imported.Records,
+                ProductNames = registerProducts,
+                RegisterProductCount = registerProducts.Count,
                 Folder = folder,
                 UseWorkbookBytes = useBytes.LongLength,
                 RegisterWorkbookBytes = registerBytes.LongLength,
