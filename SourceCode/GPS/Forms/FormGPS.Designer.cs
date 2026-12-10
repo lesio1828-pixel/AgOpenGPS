@@ -35,6 +35,7 @@ namespace AgOpenGPS
             this.googleEarthOpenGLContextMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
             this.fileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.magnumMonitorToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.loadVehicleToolToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.menustripLanguage = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripSeparator11 = new System.Windows.Forms.ToolStripSeparator();
@@ -257,6 +258,7 @@ namespace AgOpenGPS
             this.fileToolStripMenuItem.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
             this.fileToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.loadVehicleToolToolStripMenuItem,
+            this.magnumMonitorToolStripMenuItem,
             this.menustripLanguage,
             this.toolStripSeparator11,
             this.simulatorOnToolStripMenuItem,
@@ -282,6 +284,13 @@ namespace AgOpenGPS
             this.loadVehicleToolToolStripMenuItem.Size = new System.Drawing.Size(397, 50);
             this.loadVehicleToolToolStripMenuItem.Text = "Vehicle / Tool...";
             this.loadVehicleToolToolStripMenuItem.Click += new System.EventHandler(this.loadVehicleToolToolStripMenuItem_Click);
+            // 
+            // magnumMonitorToolStripMenuItem
+            // 
+            this.magnumMonitorToolStripMenuItem.Name = "magnumMonitorToolStripMenuItem";
+            this.magnumMonitorToolStripMenuItem.Size = new System.Drawing.Size(397, 50);
+            this.magnumMonitorToolStripMenuItem.Text = "Magnum Monitor";
+            this.magnumMonitorToolStripMenuItem.Click += new System.EventHandler(this.magnumMonitorToolStripMenuItem_Click);
             // 
             // menustripLanguage
             // 
@@ -2954,6 +2963,7 @@ namespace AgOpenGPS
 
         #endregion
         private System.Windows.Forms.ToolStripMenuItem fileToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem magnumMonitorToolStripMenuItem;
         private System.Windows.Forms.MenuStrip menuStrip1;
         private System.Windows.Forms.Timer tmrWatchdog;
         private System.Windows.Forms.Button btnSection1Man;
