@@ -101,15 +101,16 @@ namespace AgOpenGPS
                             using (var source = entry.Open())
                             using (var destination = new FileStream(Path.Combine(originalPdfFolder, outputStem + ".pdf"), FileMode.Create, FileAccess.Write, FileShare.None))
                                 source.CopyTo(destination);
+
+                            File.WriteAllText(Path.Combine(staging, outputName), text, new UTF8Encoding(true));
                         }
                         catch (Exception ex)
                         {
                             result.ErrorCount++;
                             if (result.Errors.Count < 20)
-                                result.Errors.Add(entry.Name + " (zapis oryginału): " + ex.Message);
+                                result.Errors.Add(entry.Name + " (zapis PDF/indeksu): " + ex.Message);
                             continue;
                         }
-                        File.WriteAllText(Path.Combine(staging, outputName), text, new UTF8Encoding(true));
                         result.TextCount++;
                         result.TextCharacters += text.Length;
                     }
