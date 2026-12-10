@@ -196,6 +196,7 @@ namespace AgOpenGPS
             txtProduct.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtTarget.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtApplicationDate.TextChanged += (sender, args) => RefreshBbchLabelHint();
+            txtBbch.TextChanged += (sender, args) => RefreshBbchLabelHint();
             AddField(fields, "Planowany zbiór", txtHarvestDate, "opcjonalnie: RRRR-MM-DD");
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
             txtArea.TextChanged += (sender, args) =>
@@ -1303,11 +1304,36 @@ namespace AgOpenGPS
                     applicationDate.Date >= use.AuthorizationValidFrom.Value.Date &&
                     applicationDate.Date <= use.AuthorizationValidTo.Value.Date;
 
+                string stageText = (txtBbch.Text ?? "").Trim();
+                string stageStatus = "";
+                bool stageValid = true;
+                if (stageText.Length > 0)
+                {
+                    int stage;
+                    if (!int.TryParse(stageText, NumberStyles.Integer, CultureInfo.InvariantCulture, out stage) ||
+                        stage < 0 || stage > 99)
+                    {
+                        stageValid = false;
+                        stageStatus = " Wpisana faza BBCH jest nieprawidłowa.";
+                    }
+                    else if (stage < use.MinimumBbch.Value || stage > use.MaximumBbch.Value)
+                    {
+                        stageValid = false;
+                        stageStatus = " UWAGA: wpisana faza BBCH " + stage.ToString(CultureInfo.InvariantCulture) +
+                            " jest poza zakresem etykiety.";
+                    }
+                    else
+                    {
+                        stageStatus = " Wpisana faza BBCH " + stage.ToString(CultureInfo.InvariantCulture) +
+                            " mieści się w zakresie etykiety.";
+                    }
+                }
+
                 lblBbchHint.Text = "Zakres BBCH dopuszczony w zapisanej etykiecie: " + range +
                     ". Data zabiegu: " + (dateValid ? "w okresie ważności zezwolenia." :
                     "poza okresem ważności lub brak dat zezwolenia.") +
-                    " To zakres etykiety, nie automatyczne rozpoznanie fazy rośliny.";
-                lblBbchHint.ForeColor = dateValid ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
+                    stageStatus + " To zakres etykiety, nie automatyczne rozpoznanie fazy rośliny.";
+                lblBbchHint.ForeColor = dateValid && stageValid ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
             }
             catch (Exception ex)
             {
