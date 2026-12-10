@@ -18,7 +18,7 @@ The form is now available from the existing File menu as **Magnum Monitor**. Thi
 
 - Repeated menu selections bring the existing monitor window to the foreground instead of opening duplicates.
 - The monitor is owned by `FormGPS` and is explicitly closed during the main application's shutdown sequence.
-- The form remains a standalone window and still has no telemetry source or serial-port access.
+- The form remains a standalone window; its USB serial client is owned by the monitor window and does not change the main toolbar or speedometer.
 
 ## Remaining work
 
