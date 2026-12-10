@@ -886,12 +886,19 @@ namespace AgOpenGPS
                 string content;
                 try { content = File.ReadAllText(file); }
                 catch { continue; }
-                int productAt = content.IndexOf(product, StringComparison.OrdinalIgnoreCase);
+                // Normalize Polish diacritics for matching while preserving
+                // one UTF-16 character per input character so snippet offsets
+                // still point into the original PDF text.
+                string searchableContent = NormalizeLabelSearchText(content);
+                string searchableProduct = NormalizeLabelSearchText(product);
+                string searchableCrop = NormalizeLabelSearchText(crop);
+                string searchableTarget = NormalizeLabelSearchText(target);
+                int productAt = searchableContent.IndexOf(searchableProduct, StringComparison.Ordinal);
                 if (productAt < 0) continue;
 
                 int score = 1;
-                if (crop.Length > 0 && content.IndexOf(crop, StringComparison.OrdinalIgnoreCase) >= 0) score++;
-                if (target.Length > 0 && content.IndexOf(target, StringComparison.OrdinalIgnoreCase) >= 0) score++;
+                if (searchableCrop.Length > 0 && searchableContent.IndexOf(searchableCrop, StringComparison.Ordinal) >= 0) score++;
+                if (searchableTarget.Length > 0 && searchableContent.IndexOf(searchableTarget, StringComparison.Ordinal) >= 0) score++;
                 int start = Math.Max(0, productAt - 180);
                 int length = Math.Min(content.Length - start, 520);
                 string snippet = content.Substring(start, length).Replace("\r", " ").Replace("\n", " ");
@@ -935,6 +942,28 @@ namespace AgOpenGPS
                     txtMrirwResults.Text = string.Join("\r\n", lines);
                 }
             }
+        }
+
+        private static string NormalizeLabelSearchText(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            var chars = value.ToLowerInvariant().ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
+            {
+                switch (chars[i])
+                {
+                    case 'ą': chars[i] = 'a'; break;
+                    case 'ć': chars[i] = 'c'; break;
+                    case 'ę': chars[i] = 'e'; break;
+                    case 'ł': chars[i] = 'l'; break;
+                    case 'ń': chars[i] = 'n'; break;
+                    case 'ó': chars[i] = 'o'; break;
+                    case 'ś': chars[i] = 's'; break;
+                    case 'ź':
+                    case 'ż': chars[i] = 'z'; break;
+                }
+            }
+            return new string(chars);
         }
 
         private void OpenBestLabelPdf()
