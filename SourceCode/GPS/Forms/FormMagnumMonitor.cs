@@ -153,7 +153,8 @@ namespace AgOpenGPS.Forms
             try
             {
                 await serialClient.ConnectAsync(portName);
-                connectButton.Text = "Rozłącz";
+                connectButton.Text = "Oczekiwanie...";
+                connectButton.Enabled = false;
             }
             catch (Exception ex)
             {
@@ -180,9 +181,10 @@ namespace AgOpenGPS.Forms
 
             connectionValue.Text = connected ? "POŁĄCZONO" : message.ToUpperInvariant();
             connectionValue.ForeColor = connected ? Color.LightGreen : Color.OrangeRed;
-            connectButton.Text = connected ? "Rozłącz" : "Połącz";
-            connectButton.Enabled = true;
-            if (!connected)
+            bool waiting = !connected && message.StartsWith("Oczekiwanie", StringComparison.OrdinalIgnoreCase);
+            connectButton.Text = connected ? "Rozłącz" : (waiting ? "Oczekiwanie..." : "Połącz");
+            connectButton.Enabled = !waiting;
+            if (!connected && !waiting)
                 UpdateTelemetry(false, null, null, null, null, null, null, null);
         }
 
