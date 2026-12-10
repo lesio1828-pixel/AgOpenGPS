@@ -193,7 +193,8 @@ namespace AgOpenGPS
             cmbDoseUnit.Items.AddRange(new object[] { "l/ha", "kg/ha", "ml/ha", "g/ha" });
             cmbDoseUnit.SelectedIndex = 0;
             AddField(fields, "Jednostka dawki", cmbDoseUnit, null);
-            AddField(fields, "Woda (l/ha)", txtWater, "ilość cieczy roboczej");
+            txtWater.Text = "300"; // Default planned spray volume; user may edit per label/conditions.
+            AddField(fields, "Woda (l/ha)", txtWater, "domyślnie 300 l/ha; zmień, jeśli etykieta wymaga inaczej");
             AddField(fields, "Rzeczywista szerokość oprysku (m)", txtEffectiveWidth, "wpisz faktyczną szerokość opryskaną, nie zawsze 24 m");
             txtEffectiveWidth.Text = "";
             txtEffectiveWidth.Leave += (sender, args) =>
