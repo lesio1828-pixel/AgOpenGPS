@@ -14,6 +14,8 @@ namespace AgOpenGPS
         public int PdfCount { get; set; }
         public int TextCount { get; set; }
         public int EmptyCount { get; set; }
+        public int ErrorCount { get; set; }
+        public IList<string> Errors { get; set; }
         public long TextCharacters { get; set; }
         public string Folder { get; set; }
     }
@@ -34,7 +36,7 @@ namespace AgOpenGPS
             if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath))
                 throw new FileNotFoundException("Nie znaleziono archiwum etykiet MRiRW.", zipPath);
 
-            var result = new AgroChemLabelArchiveImportResult();
+            var result = new AgroChemLabelArchiveImportResult { Errors = new List<string>() };
             string root = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "AgOpenGPS", "AgroChem", "MRiRW", "LabelsText");
@@ -69,7 +71,18 @@ namespace AgOpenGPS
                             throw new InvalidDataException("Rozpakowana zawartość archiwum przekracza limit 150 MB.");
 
                         result.PdfCount++;
-                        string text = ExtractPdfText(entry);
+                        string text;
+                        try
+                        {
+                            text = ExtractPdfText(entry);
+                        }
+                        catch (Exception ex)
+                        {
+                            result.ErrorCount++;
+                            if (result.Errors.Count < 20)
+                                result.Errors.Add(entry.Name + ": " + ex.Message);
+                            continue;
+                        }
                         if (string.IsNullOrWhiteSpace(text))
                         {
                             result.EmptyCount++;
@@ -95,6 +108,7 @@ namespace AgOpenGPS
                     "Pliki PDF: " + result.PdfCount.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
                     "Pliki tekstowe: " + result.TextCount.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
                     "Puste/nieczytelne: " + result.EmptyCount.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                    "Błędy odczytu: " + result.ErrorCount.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
                     "Liczba znaków: " + result.TextCharacters.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
                     "Uwaga: indeks pełnotekstowy nie jest automatycznie zweryfikowaną bazą reguł stosowania.";
                 File.WriteAllText(Path.Combine(staging, "import-info.txt"), manifest, new UTF8Encoding(true));
