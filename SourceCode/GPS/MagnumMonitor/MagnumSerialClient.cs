@@ -74,7 +74,7 @@ namespace AgOpenGPS.MagnumMonitor
                 port.Open();
                 port.WriteLine("{\"type\":\"hello\",\"device\":\"agopengps\",\"protocol\":1}");
                 RaiseConnectionChanged(false, "Oczekiwanie na handshake urządzenia.");
-                Task.Run(() => ReadLoop(port, tokenSource.Token));
+                Task.Run(() => ReadLoop(port, tokenSource));
             }
             catch
             {
@@ -117,14 +117,12 @@ namespace AgOpenGPS.MagnumMonitor
                 port.Dispose();
             }
 
-            if (tokenSource != null)
-                tokenSource.Dispose();
-
             RaiseConnectionChanged(false, "Rozłączono.");
         }
 
-        private void ReadLoop(SerialPort port, CancellationToken token)
+        private void ReadLoop(SerialPort port, CancellationTokenSource tokenSource)
         {
+            CancellationToken token = tokenSource.Token;
             try
             {
                 while (!token.IsCancellationRequested)
@@ -205,6 +203,7 @@ namespace AgOpenGPS.MagnumMonitor
                 catch { }
                 port.Dispose();
 
+                tokenSource.Dispose();
                 if (wasCurrent)
                     RaiseConnectionChanged(false, "Połączenie zakończone.");
             }
