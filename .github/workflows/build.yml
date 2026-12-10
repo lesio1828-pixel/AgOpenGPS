@@ -1,4 +1,5 @@
-name: Build
+name: AgOpenGPS AgroChem
+run-name: AgOpenGPS AgroChem
 
 on:
   push:
@@ -59,5 +60,5 @@ jobs:
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
-        name: AgOpenGPS
+        name: AgOpenGPS-AgroChem
         path: ${{env.PUBLISH_DIR}}
