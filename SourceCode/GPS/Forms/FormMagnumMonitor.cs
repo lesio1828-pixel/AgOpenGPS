@@ -246,11 +246,11 @@ namespace AgOpenGPS.Forms
             batteryValue.Text = Format(batteryVoltage, " V", "0.0");
             fuelValue.Text = Format(fuelLevelPercent, " %", "0");
             oilPressureValue.Text = oilPressureSwitchOn.HasValue
-                ? (oilPressureSwitchOn.Value ? "STAN PRAWIDŁOWY" : "OSTRZEŻENIE")
+                ? (oilPressureSwitchOn.Value ? "STYK AKTYWNY" : "STYK NIEAKTYWNY")
                 : "BRAK ODCZYTU";
             oilPressureValue.ForeColor = !oilPressureSwitchOn.HasValue
                 ? Color.Silver
-                : (oilPressureSwitchOn.Value ? Color.LightGreen : Color.OrangeRed);
+                : Color.White;
             transmissionTempValue.Text = Format(transmissionTemperatureC, " °C", "0.0");
             lastUpdateValue.Text = receivedAtUtc.HasValue
                 ? receivedAtUtc.Value.ToLocalTime().ToString("HH:mm:ss")
