@@ -371,8 +371,8 @@ namespace AgOpenGPS
                 btnSearchLabelPdf, btnOpenLabelPdf, btnImportXlsx, btnImport, btnInspectXlsx,
                 btnSearchMrirw, btnValidate })
             {
-                button.Width = 320;
-                button.Height = Math.Max(button.Height, 46);
+                button.Width = 250;
+                button.Height = Math.Max(button.Height, 52);
                 button.Margin = new Padding(3, 3, 3, 5);
                 importPanel.Controls.Add(button);
             }
@@ -400,11 +400,11 @@ namespace AgOpenGPS
                 Margin = new Padding(0, 0, 0, 8),
                 Padding = new Padding(0, 2, 0, 2)
             };
-            btnExportRecords.Width = 300;
-            btnExportRecords.Height = 48;
+            btnExportRecords.Width = 250;
+            btnExportRecords.Height = 50;
             btnExportRecords.Margin = new Padding(3, 3, 3, 6);
-            btnExportXlsx.Width = 300;
-            btnExportXlsx.Height = 48;
+            btnExportXlsx.Width = 250;
+            btnExportXlsx.Height = 50;
             btnExportXlsx.Margin = new Padding(3);
             exportPanel.Controls.Add(btnExportRecords);
             exportPanel.Controls.Add(btnExportXlsx);
@@ -422,7 +422,8 @@ namespace AgOpenGPS
             };
             foreach (Button button in new[] { btnKeyboard, btnClose, btnTracks, btnReuseLast, btnSave, btnCalculate })
             {
-                button.Width = 320;
+                button.Width = 250;
+                button.Height = Math.Max(button.Height, 46);
                 button.Margin = new Padding(3, 3, 3, 5);
                 otherPanel.Controls.Add(button);
             }
