@@ -72,3 +72,12 @@ Each JSON object must occupy one line terminated by LF. Decimal values use a dot
 Missing or null measurements remain unavailable; they are not converted to zero. Hydraulic-oil temperature is not part of this protocol because no factory sensor has been confirmed on this tractor.
 
 **Important:** this is the software-side protocol contract, not verified firmware. No ESP32 has been connected and no physical sensor signal has been tested. The transport is not yet wired to the monitor window's COM-port controls; that UI integration and hardware validation remain outstanding.
+
+
+### WinForms connection controls
+
+The monitor window now lists available COM ports, refreshes the list, and opens the selected port at 115200 baud. The connect control remains pending until protocol-1 handshake succeeds. If the device does not answer within 8 seconds, the reader reports a diagnostic and closes the connection.
+
+Telemetry is forwarded to the existing monitor labels. Closing the monitor closes the serial connection. The oil-pressure input is deliberately shown as **active/inactive contact state**; its electrical polarity has not been measured, so the UI does not infer that an active contact means safe oil pressure.
+
+No automatic reconnect is implemented yet. A device/firmware emulator or physical adapter is required to validate the handshake and live readings.
