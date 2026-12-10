@@ -113,16 +113,14 @@ namespace AgOpenGPS
             {
                 Dock = DockStyle.Fill,
                 Padding = new Padding(8),
-                ColumnCount = 1,
-                RowCount = 6,
+                ColumnCount = 2,
+                RowCount = 5,
                 AutoScroll = true
             };
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
+            for (int row = 0; row < 5; row++)
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             Controls.Add(root);
 
             var title = new Label
@@ -134,6 +132,7 @@ namespace AgOpenGPS
                 Margin = new Padding(3, 0, 3, 12)
             };
             root.Controls.Add(title, 0, 0);
+            root.SetColumnSpan(title, 2);
 
             var context = new TableLayoutPanel
             {
@@ -159,6 +158,7 @@ namespace AgOpenGPS
             context.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             context.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
             root.Controls.Add(context, 0, 1);
+            root.SetColumnSpan(context, 2);
 
             lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Wczytaj zweryfikowane dane MRiRW, wpisz dokładną uprawę, preparat, agrofag i BBCH, a następnie uruchom kontrolę. Wynik programu nie zastępuje etykiety.";
             lblVerification.AutoSize = true;
@@ -168,6 +168,7 @@ namespace AgOpenGPS
             lblVerification.Padding = new Padding(9);
             lblVerification.BackColor = System.Drawing.Color.FromArgb(255, 242, 232);
             root.Controls.Add(lblVerification, 0, 2);
+            root.SetColumnSpan(lblVerification, 2);
 
             var fields = new TableLayoutPanel
             {
@@ -176,8 +177,8 @@ namespace AgOpenGPS
                 ColumnCount = 2,
                 Padding = new Padding(0, 12, 0, 8)
             };
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
             root.Controls.Add(fields, 0, 3);
 
             AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
@@ -428,7 +429,10 @@ namespace AgOpenGPS
             actions.Controls.Add(otherPanel, 0, 4);
             actions.RowCount = 5;
             actions.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.Controls.Add(actions, 0, 5);
+            actions.Dock = DockStyle.Fill;
+            actions.AutoScroll = true;
+            root.Controls.Add(actions, 1, 3);
+            root.SetRowSpan(actions, 2);
 
             // Only the three spray-measurement controls remain fixed at the bottom.
             gpsMeasurePanel.Dock = DockStyle.Bottom;
@@ -448,7 +452,7 @@ namespace AgOpenGPS
         private void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
         {
             int row = table.RowCount++;
-            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             var label = new Label
             {
                 Text = caption,
@@ -460,13 +464,13 @@ namespace AgOpenGPS
             input.Margin = new Padding(4, 5, 4, 5);
             if (input is TextBox textBox)
             {
-                textBox.Font = new System.Drawing.Font("Tahoma", 11F);
+                textBox.Font = new System.Drawing.Font("Tahoma", 9.5F);
                 textBox.AccessibleDescription = placeholder ?? caption;
                 textBox.Enter += (sender, args) => ShowTouchKeyboard();
             }
             else if (input is ComboBox comboBox)
             {
-                comboBox.Font = new System.Drawing.Font("Tahoma", 11F);
+                comboBox.Font = new System.Drawing.Font("Tahoma", 9.5F);
                 comboBox.AccessibleDescription = placeholder ?? caption;
                 comboBox.Enter += (sender, args) => ShowTouchKeyboard();
             }
