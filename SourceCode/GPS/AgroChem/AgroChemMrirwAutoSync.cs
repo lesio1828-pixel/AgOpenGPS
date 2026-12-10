@@ -126,14 +126,14 @@ namespace AgOpenGPS
             // Normalize both visible text and href before matching.
             string normalizedHint = NormalizeAttachmentText(nameHint);
             string normalizedExtension = NormalizeAttachmentText(extension);
-            var anchors = Regex.Matches(html, "<a\\\\b(?<attrs>[^>]*)>(?<body>.*?)</a>",
+            var anchors = Regex.Matches(html, "<a\\b(?<attrs>[^>]*)>(?<body>.*?)</a>",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline);
             foreach (Match anchor in anchors)
             {
                 string body = Regex.Replace(anchor.Groups["body"].Value, "<.*?>", " ");
-                body = WebUtility.HtmlDecode(body).Replace('\\u00a0', ' ');
+                body = WebUtility.HtmlDecode(body).Replace('\u00a0', ' ');
                 string attrs = anchor.Groups["attrs"].Value;
-                Match href = Regex.Match(attrs, "\\\\bhref\\\\s*=\\\\s*[\\\"'](?<url>[^\\\"']+)[\\\"']",
+                Match href = Regex.Match(attrs, "\\bhref\\s*=\\s*[\\\"'](?<url>[^\\\"']+)[\\\"']",
                     RegexOptions.IgnoreCase);
                 if (!href.Success) continue;
 
