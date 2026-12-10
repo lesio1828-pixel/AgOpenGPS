@@ -34,6 +34,8 @@ namespace AgOpenGPS
         private readonly Label lblResult = new Label();
         private readonly Label lblVerification = new Label();
         private readonly Label lblCatalog = new Label();
+        private readonly Label lblMrirwDownload = new Label { AutoSize = true, Text = "Pobieranie bazy MRiRW: bezczynne" };
+        private readonly ProgressBar prgMrirwDownload = new ProgressBar { Dock = DockStyle.Top, Height = 22, Minimum = 0, Maximum = 100, Style = ProgressBarStyle.Blocks };
         private readonly TextBox txtMrirwResults = new TextBox();
         private readonly Button btnFullMrirwUpdate = new Button { Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW", Width = 330, Height = 50 };
         private readonly Button btnImportLabelZip = new Button { Text = "IMPORTUJ ETYKIETY MRiRW ZIP", Width = 285, Height = 50 };
@@ -138,7 +140,7 @@ namespace AgOpenGPS
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 ColumnCount = 1,
-                RowCount = 3,
+                RowCount = 5,
                 BackColor = System.Drawing.Color.FromArgb(242, 247, 244),
                 Padding = new Padding(10),
                 Margin = new Padding(0, 0, 0, 12)
@@ -150,6 +152,12 @@ namespace AgOpenGPS
             context.Controls.Add(lblPosition, 0, 1);
             lblCatalog.AutoSize = true;
             context.Controls.Add(lblCatalog, 0, 2);
+            lblMrirwDownload.Margin = new Padding(0, 7, 0, 2);
+            prgMrirwDownload.Margin = new Padding(0, 2, 0, 2);
+            context.Controls.Add(lblMrirwDownload, 0, 3);
+            context.Controls.Add(prgMrirwDownload, 0, 4);
+            context.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            context.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
             root.Controls.Add(context, 0, 1);
 
             lblVerification.Text = "KONTROLA ETYKIETY: NIEPOTWIERDZONA. Wczytaj zweryfikowane dane MRiRW, wpisz dokładną uprawę, preparat, agrofag i BBCH, a następnie uruchom kontrolę. Wynik programu nie zastępuje etykiety.";
@@ -848,7 +856,12 @@ namespace AgOpenGPS
             lblCatalog.Text = "MRiRW: pobieranie zastosowań, rejestru oraz archiwum etykiet i decyzji…";
             try
             {
-                var bundle = await AgroChemMrirwAutoSync.DownloadFullBundleAsync();
+                prgMrirwDownload.Style = ProgressBarStyle.Marquee;
+                prgMrirwDownload.MarqueeAnimationSpeed = 25;
+                prgMrirwDownload.Value = 0;
+                lblMrirwDownload.Text = "Łączenie z MRiRW…";
+                var progress = new System.Progress<AgroChemMrirwDownloadProgress>(UpdateMrirwDownloadProgress);
+                var bundle = await AgroChemMrirwAutoSync.DownloadFullBundleAsync(progress);
                 AgroChemMrirwCatalog.Replace(bundle.UseRecords);
                 RefreshCatalogStatus();
                 txtMrirwResults.Text =
@@ -882,8 +895,32 @@ namespace AgOpenGPS
             }
             finally
             {
+                prgMrirwDownload.Style = ProgressBarStyle.Blocks;
+                prgMrirwDownload.MarqueeAnimationSpeed = 0;
                 btnFullMrirwUpdate.Enabled = true;
                 btnFullMrirwUpdate.Text = "POBIERZ I AKTUALIZUJ CAŁĄ BAZĘ MRiRW";
+            }
+        }
+
+        private void UpdateMrirwDownloadProgress(AgroChemMrirwDownloadProgress progress)
+        {
+            if (progress == null || IsDisposed) return;
+            lblMrirwDownload.Text = progress.Stage ?? "Aktualizacja MRiRW…";
+            if (progress.TotalBytes.HasValue && progress.TotalBytes.Value > 0)
+            {
+                prgMrirwDownload.Style = ProgressBarStyle.Blocks;
+                prgMrirwDownload.MarqueeAnimationSpeed = 0;
+                int percent = (int)Math.Min(100L, progress.BytesReceived * 100L / progress.TotalBytes.Value);
+                prgMrirwDownload.Value = Math.Max(0, Math.Min(100, percent));
+                lblMrirwDownload.Text += " — " +
+                    (progress.BytesReceived / 1024d / 1024d).ToString("N1", CultureInfo.CurrentCulture) + " / " +
+                    (progress.TotalBytes.Value / 1024d / 1024d).ToString("N1", CultureInfo.CurrentCulture) + " MB (" +
+                    percent.ToString(CultureInfo.CurrentCulture) + "%)";
+            }
+            else
+            {
+                prgMrirwDownload.Style = ProgressBarStyle.Marquee;
+                prgMrirwDownload.MarqueeAnimationSpeed = 25;
             }
         }
 
