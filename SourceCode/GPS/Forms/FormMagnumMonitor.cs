@@ -7,9 +7,8 @@ using AgOpenGPS.MagnumMonitor;
 namespace AgOpenGPS.Forms
 {
     /// <summary>
-    /// Standalone Magnum telemetry window.
-    /// The transport layer will call UpdateTelemetry; this form does not access
-    /// tractor wiring or open serial ports itself.
+    /// Standalone Magnum telemetry window with a USB serial client.
+    /// It does not access tractor wiring directly; only the external adapter protocol is read.
     /// </summary>
     public sealed class FormMagnumMonitor : Form
     {
