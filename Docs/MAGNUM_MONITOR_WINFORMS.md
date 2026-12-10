@@ -22,8 +22,8 @@ The form is now available from the existing File menu as **Magnum Monitor**. Thi
 
 ## Remaining work
 
-1. Add configurable alarm thresholds and alarm acknowledgement.
-2. Add configurable alarm thresholds and alarm acknowledgement.
+1. Add persistent storage for alarm thresholds and alarm preferences.
+2. Add optional audible alarms and event history after validating the signal behavior.
 3. Build and test on the user's exact AgOpenGPS 6.9.0 clean source tree before deployment.
 
 ## Base branch
@@ -70,7 +70,7 @@ Each JSON object must occupy one line terminated by LF. Decimal values use a dot
 
 Missing or null measurements remain unavailable; they are not converted to zero. Hydraulic-oil temperature is not part of this protocol because no factory sensor has been confirmed on this tractor.
 
-**Important:** this is the software-side protocol contract, not verified firmware. No ESP32 has been connected and no physical sensor signal has been tested. The transport is not yet wired to the monitor window's COM-port controls; that UI integration and hardware validation remain outstanding.
+**Important:** this is the software-side protocol contract, not verified firmware. No ESP32 has been connected and no physical sensor signal has been tested. The serial transport is connected to the monitor window's COM-port controls. Hardware validation remains outstanding.
 
 
 ### WinForms connection controls
@@ -80,3 +80,16 @@ The monitor window lists available COM ports, refreshes the list, and opens the 
 Telemetry is forwarded to the monitor labels. A one-second watchdog marks data stale after 3 seconds without a valid telemetry frame; it clears numeric values rather than leaving old values displayed as current. This also detects the case where the serial handshake succeeds but the adapter never sends its first telemetry frame. Closing the monitor closes the serial connection. The oil-pressure input is deliberately shown as **active/inactive contact state**; its electrical polarity has not been measured, so the UI does not infer that an active contact means safe oil pressure.
 
 After an unexpected COM/USB disconnect or a failed COM open, the monitor retries the remembered port every 5 seconds and repeats the protocol handshake. An explicit user disconnect disables retries; closing the monitor also stops the retry timer. If the adapter is unplugged, the monitor waits and retries without repeatedly showing modal error dialogs. A device/firmware emulator or physical adapter is still required to validate reconnect, handshake, watchdog, and live readings.
+
+
+### Configurable alarm thresholds
+
+The monitor includes three operator-configurable thresholds, all disabled by default:
+
+- Engine coolant temperature: alarm when the measured value is above the selected limit (initial display value 105 °C).
+- Electrical system voltage: alarm when the measured value is below the selected limit (initial display value 12.0 V).
+- Fuel level: alarm when the measured value is below the selected limit (initial display value 10%).
+
+The initial numbers are editable examples, not verified Case IH factory alarm specifications. The operator must enable a threshold deliberately. The alarm is visual and latched until the condition clears; the **Potwierdź** control acknowledges the current alarm without hiding an ongoing condition. If telemetry becomes stale, alarm evaluation is suspended and the status explicitly reports that fresh data is missing. Threshold choices currently apply only for the lifetime of the monitor window and are not persisted between launches.
+
+No oil-pressure alarm is inferred from the switch contact because its electrical polarity and fail-safe behavior have not been verified. No hydraulic temperature alarm is present.
