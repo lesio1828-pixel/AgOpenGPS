@@ -36,6 +36,10 @@ namespace AgOpenGPS.Helpers
             while (c != null)
             {
                 if (c is TextBoxBase) return true;
+                // Editable ComboBoxes (e.g. AgroChem product autocomplete) also
+                // receive normal text input and must not trigger AgOpenGPS hotkeys.
+                if (c is ComboBox combo && combo.DropDownStyle == ComboBoxStyle.DropDown)
+                    return true;
                 c = c.Parent;
             }
             return false;
