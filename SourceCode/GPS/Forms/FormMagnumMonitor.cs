@@ -145,6 +145,18 @@ namespace AgOpenGPS.Forms
 
         private async void ConnectButton_Click(object sender, EventArgs e)
         {
+            if (reconnectTimer.Enabled && !serialClient.IsConnected)
+            {
+                reconnectEnabled = false;
+                reconnectTimer.Stop();
+                reconnectPortName = null;
+                connectButton.Text = "Połącz";
+                connectButton.Enabled = true;
+                connectionValue.Text = "AUTOMATYCZNE ŁĄCZENIE ZATRZYMANE";
+                connectionValue.ForeColor = Color.Silver;
+                return;
+            }
+
             if (serialClient.IsConnected)
             {
                 reconnectEnabled = false;
@@ -214,8 +226,8 @@ namespace AgOpenGPS.Forms
 
             reconnectTimer.Stop();
             reconnectTimer.Start();
-            connectButton.Enabled = false;
-            connectButton.Text = "Ponów za 5 s";
+            connectButton.Enabled = true;
+            connectButton.Text = "Anuluj ponawianie";
         }
 
         private void SerialClient_ConnectionChanged(bool connected, string message)
