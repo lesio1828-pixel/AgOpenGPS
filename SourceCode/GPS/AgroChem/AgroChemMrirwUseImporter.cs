@@ -309,11 +309,77 @@ namespace AgOpenGPS
         }
     }
 
+
+    /// <summary>
+    /// Extracts product names from the official MRiRW authorization register.
+    /// These names are catalogue entries only; they do not imply an approved use.
+    /// </summary>
+    public static class AgroChemMrirwRegisterImporter
+    {
+        public static IList<string> ImportXlsx(Stream input)
+        {
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            var inspection = AgroChemXlsxInspector.Inspect(input, 250000, 64);
+            string[] nameHeaders = { "nazwasrodka", "nazwasrodk ochronyroslin", "nazwasrodkaochronyroslin", "nazwaproduktu" };
+            foreach (var sheet in inspection.Sheets)
+            {
+                int headerRow = -1;
+                int nameColumn = -1;
+                for (int r = 0; r < Math.Min(sheet.Rows.Count, 40); r++)
+                {
+                    for (int col = 0; col < sheet.Rows[r].Count; col++)
+                    {
+                        string header = NormalizeHeader(sheet.Rows[r][col]);
+                        if (header.Contains("nazwa") && (header.Contains("srod") || header.Contains("produktu")))
+                        {
+                            headerRow = r;
+                            nameColumn = col;
+                            break;
+                        }
+                    }
+                    if (headerRow >= 0) break;
+                }
+
+                if (headerRow < 0)
+                    continue;
+
+                var names = new List<string>();
+                for (int r = headerRow + 1; r < sheet.Rows.Count; r++)
+                {
+                    if (nameColumn >= sheet.Rows[r].Count) continue;
+                    string value = (sheet.Rows[r][nameColumn] ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(value)) continue;
+                    string normalized = NormalizeHeader(value);
+                    if (normalized.Contains("nazwa") && normalized.Contains("srod")) continue;
+                    names.Add(value);
+                }
+                var distinct = names.Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
+                if (distinct.Count > 0) return distinct;
+            }
+
+            throw new InvalidOperationException("Nie znaleziono kolumny z nazwami środków w oficjalnym rejestrze MRiRW. Plik został pobrany, ale nie zostanie uznany za zaimportowany.");
+        }
+
+        private static string NormalizeHeader(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "";
+            var builder = new StringBuilder();
+            foreach (char ch in value.Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
+                if (char.IsLetterOrDigit(ch)) builder.Append(char.ToLowerInvariant(ch));
+            }
+            return builder.ToString();
+        }
+    }
+
     [Serializable]
     public sealed class AgroChemMrirwCatalogData
     {
         public List<AgroChemMrirwUseRecord> Records { get; set; }
-        public AgroChemMrirwCatalogData() { Records = new List<AgroChemMrirwUseRecord>(); }
+        public List<string> ProductNames { get; set; }
+        public AgroChemMrirwCatalogData() { Records = new List<AgroChemMrirwUseRecord>(); ProductNames = new List<string>(); }
     }
 
     public static class AgroChemMrirwCatalog
@@ -337,9 +403,32 @@ namespace AgOpenGPS
                 return ((AgroChemMrirwCatalogData)serializer.Deserialize(stream)).Records;
         }
 
+        public static IList<string> LoadProducts()
+        {
+            var data = LoadData();
+            return data.ProductNames.Concat(data.Records.Select(x => x.ProductName))
+                .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        private static AgroChemMrirwCatalogData LoadData()
+        {
+            string path = CatalogPath;
+            if (!File.Exists(path)) return new AgroChemMrirwCatalogData();
+            var serializer = new XmlSerializer(typeof(AgroChemMrirwCatalogData));
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                return (AgroChemMrirwCatalogData)serializer.Deserialize(stream);
+        }
+
         public static void Replace(IList<AgroChemMrirwUseRecord> records)
         {
+            Replace(records, LoadProducts());
+        }
+
+        public static void Replace(IList<AgroChemMrirwUseRecord> records, IList<string> productNames)
+        {
             if (records == null) throw new ArgumentNullException(nameof(records));
+            if (productNames == null) throw new ArgumentNullException(nameof(productNames));
             string path = CatalogPath;
             string temp = path + ".tmp";
             if (File.Exists(path))
@@ -349,7 +438,12 @@ namespace AgOpenGPS
                 string archiveName = "mrirw-use-search-" + DateTime.Now.ToString("yyyyMMdd-HHmmssfff", CultureInfo.InvariantCulture) + ".xml";
                 File.Copy(path, Path.Combine(archiveFolder, archiveName), false);
             }
-            var data = new AgroChemMrirwCatalogData { Records = new List<AgroChemMrirwUseRecord>(records) };
+            var data = new AgroChemMrirwCatalogData
+            {
+                Records = new List<AgroChemMrirwUseRecord>(records),
+                ProductNames = productNames.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList()
+            };
             var serializer = new XmlSerializer(typeof(AgroChemMrirwCatalogData));
             try
             {
