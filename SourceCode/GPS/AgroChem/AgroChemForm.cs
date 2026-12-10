@@ -118,7 +118,7 @@ namespace AgOpenGPS
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             Controls.Add(root);
 
@@ -291,7 +291,7 @@ namespace AgOpenGPS
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 ColumnCount = 1,
-                RowCount = 5,
+                RowCount = 4,
                 Padding = new Padding(0, 8, 0, 0)
             };
 
@@ -391,10 +391,13 @@ namespace AgOpenGPS
 
             var otherPanel = new FlowLayoutPanel
             {
-                Dock = DockStyle.Top,
+                Dock = DockStyle.Bottom,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 WrapContents = true,
-                FlowDirection = FlowDirection.LeftToRight
+                FlowDirection = FlowDirection.LeftToRight,
+                Padding = new Padding(6, 4, 6, 4),
+                BackColor = System.Drawing.SystemColors.Control
             };
             otherPanel.Controls.Add(btnKeyboard);
             otherPanel.Controls.Add(btnClose);
@@ -402,7 +405,10 @@ namespace AgOpenGPS
             otherPanel.Controls.Add(btnReuseLast);
             otherPanel.Controls.Add(btnSave);
             otherPanel.Controls.Add(btnCalculate);
-            actions.Controls.Add(otherPanel, 0, 4);
+            // Keep the primary actions visible at the bottom of the window.
+            // Long MRiRW/import/export content remains in the scrollable area above.
+            Controls.Add(otherPanel);
+            otherPanel.BringToFront();
             root.Controls.Add(actions, 0, 5);
         }
 
