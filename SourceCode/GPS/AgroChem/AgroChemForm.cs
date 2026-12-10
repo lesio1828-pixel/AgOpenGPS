@@ -25,6 +25,7 @@ namespace AgOpenGPS
         private readonly TextBox txtWater = new TextBox();
         private readonly TextBox txtTarget = new TextBox();
         private readonly TextBox txtBbch = new TextBox();
+        private readonly Label lblBbchHint = new Label();
         private readonly TextBox txtHarvestDate = new TextBox();
         private readonly TextBox txtApplicationDate = new TextBox();
         private readonly ComboBox cmbDoseUnit = new ComboBox();
@@ -180,8 +181,21 @@ namespace AgOpenGPS
             AddField(fields, "Preparat", txtProduct, "wpisz pierwszą literę — wybierz podpowiedź");
             AddField(fields, "Agrofag / cel zabiegu", txtTarget, "dokładna nazwa z etykiety");
             AddField(fields, "Faza BBCH", txtBbch, "np. 31");
+            lblBbchHint.AutoSize = true;
+            lblBbchHint.MaximumSize = new System.Drawing.Size(Math.Max(320, ClientSize.Width - 48), 0);
+            lblBbchHint.ForeColor = System.Drawing.Color.DarkSlateBlue;
+            lblBbchHint.Text = "Zakres BBCH z etykiety pojawi się po wybraniu preparatu, uprawy, celu i daty.";
+            lblBbchHint.Margin = new Padding(3, 0, 3, 6);
+            fields.Controls.Add(lblBbchHint, 0, fields.RowCount);
+            fields.SetColumnSpan(lblBbchHint, 2);
+            fields.RowCount++;
+            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             txtApplicationDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             AddField(fields, "Data planowanego zabiegu", txtApplicationDate, "RRRR-MM-DD; domyślnie dzisiaj");
+            txtCrop.TextChanged += (sender, args) => RefreshBbchLabelHint();
+            txtProduct.TextChanged += (sender, args) => RefreshBbchLabelHint();
+            txtTarget.TextChanged += (sender, args) => RefreshBbchLabelHint();
+            txtApplicationDate.TextChanged += (sender, args) => RefreshBbchLabelHint();
             AddField(fields, "Planowany zbiór", txtHarvestDate, "opcjonalnie: RRRR-MM-DD");
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
             txtArea.TextChanged += (sender, args) =>
@@ -1242,6 +1256,66 @@ namespace AgOpenGPS
             lblVerification.ForeColor = System.Drawing.Color.DarkRed;
         }
 
+        private void RefreshBbchLabelHint()
+        {
+            if (lblBbchHint == null) return;
+
+            string product = (txtProduct.Text ?? "").Trim();
+            string crop = (txtCrop.Text ?? "").Trim();
+            string target = (txtTarget.Text ?? "").Trim();
+            DateTime applicationDate;
+            if (product.Length == 0 || crop.Length == 0 || target.Length == 0 ||
+                !DateTime.TryParseExact((txtApplicationDate.Text ?? "").Trim(), "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out applicationDate))
+            {
+                lblBbchHint.Text = "Zakres BBCH z etykiety pojawi się po wybraniu preparatu, uprawy, celu i poprawnej daty.";
+                lblBbchHint.ForeColor = System.Drawing.Color.DarkSlateBlue;
+                return;
+            }
+
+            try
+            {
+                var matches = AgroChemLabelCatalog.Load().Where(item =>
+                    string.Equals((item.ProductName ?? "").Trim(), product, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((item.Crop ?? "").Trim(), crop, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((item.Target ?? "").Trim(), target, StringComparison.OrdinalIgnoreCase)).ToList();
+
+                if (matches.Count != 1)
+                {
+                    lblBbchHint.Text = matches.Count == 0
+                        ? "Brak dokładnego rekordu etykiety z zakresem BBCH. Nie można podpowiedzieć fazy."
+                        : "Znaleziono kilka pasujących rekordów etykiety. Zakres BBCH nie został wybrany.";
+                    lblBbchHint.ForeColor = System.Drawing.Color.DarkRed;
+                    return;
+                }
+
+                AgroChemLabelUse use = matches[0];
+                if (!use.MinimumBbch.HasValue || !use.MaximumBbch.HasValue)
+                {
+                    lblBbchHint.Text = "Etykieta nie ma kompletnego zakresu BBCH — faza pozostaje do sprawdzenia.";
+                    lblBbchHint.ForeColor = System.Drawing.Color.DarkRed;
+                    return;
+                }
+
+                string range = use.MinimumBbch.Value.ToString(CultureInfo.InvariantCulture) +
+                    "–" + use.MaximumBbch.Value.ToString(CultureInfo.InvariantCulture);
+                bool dateValid = use.AuthorizationValidFrom.HasValue && use.AuthorizationValidTo.HasValue &&
+                    applicationDate.Date >= use.AuthorizationValidFrom.Value.Date &&
+                    applicationDate.Date <= use.AuthorizationValidTo.Value.Date;
+
+                lblBbchHint.Text = "Zakres BBCH dopuszczony w zapisanej etykiecie: " + range +
+                    ". Data zabiegu: " + (dateValid ? "w okresie ważności zezwolenia." :
+                    "poza okresem ważności lub brak dat zezwolenia.") +
+                    " To zakres etykiety, nie automatyczne rozpoznanie fazy rośliny.";
+                lblBbchHint.ForeColor = dateValid ? System.Drawing.Color.DarkGreen : System.Drawing.Color.DarkRed;
+            }
+            catch (Exception ex)
+            {
+                lblBbchHint.Text = "Nie można odczytać zakresu BBCH z lokalnej bazy etykiet: " + ex.Message;
+                lblBbchHint.ForeColor = System.Drawing.Color.DarkRed;
+            }
+        }
+
         private void ApplySelectedMrirwMatch()
         {
             int index = lstMrirwMatches.SelectedIndex;
@@ -1250,6 +1324,7 @@ namespace AgOpenGPS
             txtCrop.Text = item.Crop ?? "";
             txtProduct.Text = item.ProductName ?? "";
             txtTarget.Text = item.Target ?? "";
+            RefreshBbchLabelHint();
 
             var output = new StringBuilder();
             output.AppendLine("DANE REFERENCYJNE MRiRW — NIE SĄ PEŁNĄ ETYKIETĄ");
