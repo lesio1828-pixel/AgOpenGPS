@@ -11,6 +11,13 @@ using System.Threading.Tasks;
 
 namespace AgOpenGPS
 {
+    internal sealed class AgroChemMrirwDownloadProgress
+    {
+        public string Stage { get; set; }
+        public long BytesReceived { get; set; }
+        public long? TotalBytes { get; set; }
+    }
+
     internal sealed class AgroChemMrirwBundleResult
     {
         public IList<AgroChemMrirwUseRecord> UseRecords { get; set; }
@@ -53,10 +60,12 @@ namespace AgOpenGPS
             return result.UseRecords;
         }
 
-        public static async Task<AgroChemMrirwBundleResult> DownloadFullBundleAsync()
+        public static async Task<AgroChemMrirwBundleResult> DownloadFullBundleAsync(IProgress<AgroChemMrirwDownloadProgress> progress = null)
         {
+            Report(progress, "Łączenie ze stroną wyszukiwarki MRiRW…");
             string useHtml = await DownloadWithRetryAsync(
                 () => Client.GetStringAsync(UsePage), "strony wyszukiwarki MRiRW").ConfigureAwait(false);
+            Report(progress, "Pobieranie strony rejestru MRiRW…");
             string registerHtml = await DownloadWithRetryAsync(
                 () => Client.GetStringAsync(RegisterPage), "strony rejestru MRiRW").ConfigureAwait(false);
 
@@ -64,9 +73,11 @@ namespace AgOpenGPS
             Uri registerUri = FindAttachment(registerHtml, RegisterPage, ".xlsx", "rejestr_sor");
             Uri labelsUri = FindAttachment(registerHtml, LabelsPage, ".zip", "etykiety");
 
-            byte[] useBytes = await DownloadCheckedAsync(useUri, ".xlsx").ConfigureAwait(false);
-            byte[] registerBytes = await DownloadCheckedAsync(registerUri, ".xlsx").ConfigureAwait(false);
-            byte[] labelsBytes = await DownloadCheckedAsync(labelsUri, ".zip").ConfigureAwait(false);
+            byte[] useBytes = await DownloadCheckedAsync(useUri, ".xlsx", "Pobieranie bazy zastosowań MRiRW", progress).ConfigureAwait(false);
+            byte[] registerBytes = await DownloadCheckedAsync(registerUri, ".xlsx", "Pobieranie rejestru środków MRiRW", progress).ConfigureAwait(false);
+            byte[] labelsBytes = await DownloadCheckedAsync(labelsUri, ".zip", "Pobieranie archiwum etykiet MRiRW", progress).ConfigureAwait(false);
+
+            Report(progress, "Odczytywanie bazy zastosowań i zapisywanie plików…");
 
             AgroChemMrirwImportResult imported;
             using (var stream = new MemoryStream(useBytes, false))
@@ -88,6 +99,7 @@ namespace AgOpenGPS
             string labelsArchivePath = Path.Combine(folder, "Etykiety_zezwolenia_decyzje.zip");
             try
             {
+                Report(progress, "Indeksowanie dokumentów PDF z archiwum MRiRW…");
                 labelIndex = AgroChemLabelArchiveImporter.Import(labelsArchivePath);
             }
             catch (Exception ex)
@@ -106,6 +118,7 @@ namespace AgOpenGPS
                 Environment.NewLine;
             File.WriteAllText(Path.Combine(folder, "aktualizacja.txt"), metadata, new UTF8Encoding(true));
 
+            Report(progress, "Aktualizacja MRiRW zakończona.");
             return new AgroChemMrirwBundleResult
             {
                 UseRecords = imported.Records,
@@ -205,14 +218,45 @@ namespace AgOpenGPS
                 (lastError == null ? "brak" : lastError.Message), lastError);
         }
 
-        private static async Task<byte[]> DownloadCheckedAsync(Uri uri, string extension)
+        private static void Report(IProgress<AgroChemMrirwDownloadProgress> progress, string stage)
         {
-            byte[] bytes = await DownloadWithRetryAsync(
-                () => Client.GetByteArrayAsync(uri), "pliku " + extension + " z MRiRW").ConfigureAwait(false);
+            if (progress != null)
+                progress.Report(new AgroChemMrirwDownloadProgress { Stage = stage });
+        }
+
+        private static async Task<byte[]> DownloadCheckedAsync(
+            Uri uri, string extension, string stage, IProgress<AgroChemMrirwDownloadProgress> progress)
+        {
+            byte[] bytes = await DownloadWithRetryAsync(async () =>
+            {
+                using (var response = await Client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+                {
+                    response.EnsureSuccessStatusCode();
+                    long? total = response.Content.Headers.ContentLength;
+                    using (var input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                    using (var output = new MemoryStream())
+                    {
+                        byte[] buffer = new byte[64 * 1024];
+                        long received = 0;
+                        int read;
+                        if (progress != null)
+                            progress.Report(new AgroChemMrirwDownloadProgress { Stage = stage, BytesReceived = 0, TotalBytes = total });
+                        while ((read = await input.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
+                        {
+                            received += read;
+                            if (received > 150L * 1024L * 1024L)
+                                throw new InvalidDataException("Plik MRiRW przekracza limit bezpieczeństwa 150 MB.");
+                            output.Write(buffer, 0, read);
+                            if (progress != null)
+                                progress.Report(new AgroChemMrirwDownloadProgress { Stage = stage, BytesReceived = received, TotalBytes = total });
+                        }
+                        return output.ToArray();
+                    }
+                }
+            }, "pliku " + extension + " z MRiRW").ConfigureAwait(false);
+
             if (bytes == null || bytes.Length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4b)
                 throw new InvalidDataException("Pobrany załącznik nie jest poprawnym plikiem XLSX/ZIP: " + uri.AbsoluteUri);
-            if (bytes.Length > 150 * 1024 * 1024)
-                throw new InvalidDataException("Plik MRiRW przekracza limit bezpieczeństwa 150 MB.");
             return bytes;
         }
 
