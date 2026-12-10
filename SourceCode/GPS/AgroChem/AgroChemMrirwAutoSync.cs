@@ -21,6 +21,7 @@ namespace AgOpenGPS
         public int LabelPdfCount { get; set; }
         public int LabelTextCount { get; set; }
         public int LabelEmptyCount { get; set; }
+        public int LabelErrorCount { get; set; }
         public long LabelTextCharacters { get; set; }
         public string LabelIndexError { get; set; }
     }
@@ -112,6 +113,7 @@ namespace AgOpenGPS
                 LabelPdfCount = labelIndex.PdfCount,
                 LabelTextCount = labelIndex.TextCount,
                 LabelEmptyCount = labelIndex.EmptyCount,
+                LabelErrorCount = labelIndex.ErrorCount,
                 LabelTextCharacters = labelIndex.TextCharacters,
                 LabelIndexError = labelIndexError
             };
