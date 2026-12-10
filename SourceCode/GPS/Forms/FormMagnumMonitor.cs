@@ -24,6 +24,9 @@ namespace AgOpenGPS.Forms
         private readonly ComboBox portSelector;
         private readonly Button connectButton;
         private readonly MagnumSerialClient serialClient;
+        private readonly System.Windows.Forms.Timer freshnessTimer;
+        private DateTime? lastTelemetryReceivedUtc;
+        private bool staleDataDisplayed;
 
         public FormMagnumMonitor()
         {
@@ -43,6 +46,9 @@ namespace AgOpenGPS.Forms
             serialClient.TelemetryReceived += SerialClient_TelemetryReceived;
             serialClient.DiagnosticReceived += SerialClient_DiagnosticReceived;
             FormClosed += FormMagnumMonitor_FormClosed;
+            freshnessTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+            freshnessTimer.Tick += FreshnessTimer_Tick;
+            freshnessTimer.Start();
 
             var root = new TableLayoutPanel
             {
@@ -84,7 +90,7 @@ namespace AgOpenGPS.Forms
             engineTempValue = AddRow(root, 3, "TEMPERATURA SILNIKA", "— °C", true);
             batteryValue = AddRow(root, 4, "NAPIĘCIE INSTALACJI", "— V", false);
             fuelValue = AddRow(root, 5, "POZIOM PALIWA", "— %", false);
-            oilPressureValue = AddRow(root, 6, "CIŚNIENIE OLEJU", "Nieznane", false);
+            oilPressureValue = AddRow(root, 6, "STYK CIŚNIENIA OLEJU", "Nieznane", false);
             transmissionTempValue = AddRow(root, 7, "TEMPERATURA SKRZYNI", "— °C", false);
             lastUpdateValue = AddRow(root, 8, "OSTATNI ODCZYT", "—", false);
             RefreshPorts();
@@ -150,7 +156,6 @@ namespace AgOpenGPS.Forms
             }
 
             connectButton.Enabled = false;
-            connectButton.Enabled = false;
             connectButton.Text = "Oczekiwanie...";
             try
             {
@@ -175,7 +180,17 @@ namespace AgOpenGPS.Forms
                 return;
             }
 
-            connectionValue.Text = connected ? "POŁĄCZONO" : message.ToUpperInvariant();
+            if (connected)
+            {
+                lastTelemetryReceivedUtc = null;
+                staleDataDisplayed = false;
+            }
+            else
+            {
+                lastTelemetryReceivedUtc = null;
+                staleDataDisplayed = false;
+            }
+            connectionValue.Text = connected ? "POŁĄCZONO - OCZEKIWANIE NA DANE" : message.ToUpperInvariant();
             connectionValue.ForeColor = connected ? Color.LightGreen : Color.OrangeRed;
             bool waiting = !connected && message.StartsWith("Oczekiwanie", StringComparison.OrdinalIgnoreCase);
             connectButton.Text = connected ? "Rozłącz" : (waiting ? "Oczekiwanie..." : "Połącz");
@@ -189,6 +204,14 @@ namespace AgOpenGPS.Forms
             if (telemetry == null || IsDisposed)
                 return;
 
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<MagnumTelemetry>(SerialClient_TelemetryReceived), telemetry);
+                return;
+            }
+
+            lastTelemetryReceivedUtc = telemetry.ReceivedAtUtc;
+            staleDataDisplayed = false;
             UpdateTelemetry(true, telemetry.EngineRpm, telemetry.EngineTemperatureC,
                 telemetry.BatteryVoltage, telemetry.FuelLevelPercent,
                 telemetry.OilPressureSwitchOn, telemetry.TransmissionTemperatureC,
@@ -208,8 +231,31 @@ namespace AgOpenGPS.Forms
             connectionValue.ForeColor = Color.Orange;
         }
 
+        private void FreshnessTimer_Tick(object sender, EventArgs e)
+        {
+            if (!serialClient.IsConnected || !lastTelemetryReceivedUtc.HasValue || staleDataDisplayed)
+                return;
+
+            if (DateTime.UtcNow - lastTelemetryReceivedUtc.Value > TimeSpan.FromSeconds(3))
+            {
+                staleDataDisplayed = true;
+                connectionValue.Text = "POŁĄCZONO - BRAK ŚWIEŻYCH DANYCH";
+                connectionValue.ForeColor = Color.Orange;
+                rpmValue.Text = "— rpm";
+                engineTempValue.Text = "— °C";
+                batteryValue.Text = "— V";
+                fuelValue.Text = "— %";
+                oilPressureValue.Text = "BRAK ŚWIEŻEGO ODCZYTU";
+                oilPressureValue.ForeColor = Color.Orange;
+                transmissionTempValue.Text = "— °C";
+                lastUpdateValue.Text = lastTelemetryReceivedUtc.Value.ToLocalTime().ToString("HH:mm:ss") + " (STARE)";
+            }
+        }
+
         private void FormMagnumMonitor_FormClosed(object sender, FormClosedEventArgs e)
         {
+            freshnessTimer.Stop();
+            freshnessTimer.Dispose();
             serialClient.Dispose();
         }
 
