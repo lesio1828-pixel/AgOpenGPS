@@ -12,15 +12,22 @@ The first UI component is an isolated Windows Forms window:
 - Oil pressure is shown as a switch state only. It is not a pressure measurement in bar.
 - Hydraulic-oil temperature is intentionally not included: the Case IH Magnum 7230 (1994) discussed for this project has no confirmed factory hydraulic temperature sensor.
 
+## Main-window integration
+
+The form is now available from the existing File menu as **Magnum Monitor**. This adds a menu item only; it does not add controls to the main toolbar or change the speedometer layout.
+
+- Repeated menu selections bring the existing monitor window to the foreground instead of opening duplicates.
+- The monitor is owned by `FormGPS` and is explicitly closed during the main application's shutdown sequence.
+- The form remains a standalone window and still has no telemetry source or serial-port access.
+
 ## Not connected yet
 
-This form is not yet opened from AgOpenGPS and has no telemetry source. The following work remains:
+The following work remains:
 
-1. Add a non-intrusive menu/button entry point in the main WinForms application.
-2. Implement a transport client and lifecycle management without blocking the UI thread.
-3. Connect validated telemetry to `UpdateTelemetry`.
-4. Add explicit stale-data handling, configurable alarm thresholds and alarm acknowledgement.
-5. Build and test on the user's exact AgOpenGPS 6.9.0 clean source tree before deployment.
+1. Implement a transport client and lifecycle management without blocking the UI thread.
+2. Connect validated telemetry to `UpdateTelemetry`.
+3. Add explicit stale-data handling, configurable alarm thresholds and alarm acknowledgement.
+4. Build and test on the user's exact AgOpenGPS 6.9.0 clean source tree before deployment.
 
 ## Base branch
 
