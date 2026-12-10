@@ -18,6 +18,11 @@ namespace AgOpenGPS
         public long UseWorkbookBytes { get; set; }
         public long RegisterWorkbookBytes { get; set; }
         public long LabelsArchiveBytes { get; set; }
+        public int LabelPdfCount { get; set; }
+        public int LabelTextCount { get; set; }
+        public int LabelEmptyCount { get; set; }
+        public long LabelTextCharacters { get; set; }
+        public string LabelIndexError { get; set; }
     }
 
     /// <summary>
@@ -74,6 +79,20 @@ namespace AgOpenGPS
             SaveSourceFile(folder, "Rejestr_srodkow.xlsx", registerBytes);
             SaveSourceFile(folder, "Etykiety_zezwolenia_decyzje.zip", labelsBytes);
 
+            var labelIndex = new AgroChemLabelArchiveImportResult();
+            string labelIndexError = null;
+            string labelsArchivePath = Path.Combine(folder, "Etykiety_zezwolenia_decyzje.zip");
+            try
+            {
+                labelIndex = AgroChemLabelArchiveImporter.Import(labelsArchivePath);
+            }
+            catch (Exception ex)
+            {
+                // A failed PDF extraction must not discard the successfully downloaded
+                // official source files or the new use-search workbook.
+                labelIndexError = ex.Message;
+            }
+
             string metadata = "Pobrano: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
                 Environment.NewLine + "Źródło zastosowań: " + useUri.AbsoluteUri +
                 Environment.NewLine + "Źródło rejestru: " + registerUri.AbsoluteUri +
@@ -89,7 +108,12 @@ namespace AgOpenGPS
                 Folder = folder,
                 UseWorkbookBytes = useBytes.LongLength,
                 RegisterWorkbookBytes = registerBytes.LongLength,
-                LabelsArchiveBytes = labelsBytes.LongLength
+                LabelsArchiveBytes = labelsBytes.LongLength,
+                LabelPdfCount = labelIndex.PdfCount,
+                LabelTextCount = labelIndex.TextCount,
+                LabelEmptyCount = labelIndex.EmptyCount,
+                LabelTextCharacters = labelIndex.TextCharacters,
+                LabelIndexError = labelIndexError
             };
         }
 
