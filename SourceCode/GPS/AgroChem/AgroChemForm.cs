@@ -867,11 +867,12 @@ namespace AgOpenGPS
                 lblMrirwDownload.Text = "Łączenie z MRiRW…";
                 var progress = new System.Progress<AgroChemMrirwDownloadProgress>(UpdateMrirwDownloadProgress);
                 var bundle = await AgroChemMrirwAutoSync.DownloadFullBundleAsync(progress);
-                AgroChemMrirwCatalog.Replace(bundle.UseRecords);
+                AgroChemMrirwCatalog.Replace(bundle.UseRecords, bundle.ProductNames);
                 RefreshCatalogStatus();
                 txtMrirwResults.Text =
                     "AKTUALIZACJA MRiRW ZAKOŃCZONA\r\n" +
                     "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\r\n" +
+                    "Preparaty z pełnego rejestru: " + bundle.RegisterProductCount.ToString(CultureInfo.CurrentCulture) + "\r\n" +
                     "Plik zastosowań XLSX: " + (bundle.UseWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\r\n" +
                     "Rejestr środków XLSX: " + (bundle.RegisterWorkbookBytes / 1024).ToString("N0", CultureInfo.CurrentCulture) + " KB\r\n" +
                     "Archiwum etykiet/zezwoleń/decyzji ZIP: " + (bundle.LabelsArchiveBytes / 1024 / 1024).ToString("N1", CultureInfo.CurrentCulture) + " MB\r\n" +
@@ -1451,7 +1452,7 @@ namespace AgOpenGPS
             try
             {
                 var records = AgroChemMrirwCatalog.Load();
-                SetAutoComplete(txtProduct, records.Select(x => x.ProductName));
+                SetAutoComplete(txtProduct, AgroChemMrirwCatalog.LoadProducts());
                 SetAutoComplete(txtCrop, records.Select(x => x.Crop));
                 SetAutoComplete(txtTarget, records.Select(x => x.Target));
             }
@@ -1500,11 +1501,12 @@ namespace AgOpenGPS
                     return;
 
                 lblCatalog.Text = "MRiRW: sprawdzanie aktualizacji oficjalnej bazy zastosowań…";
-                var records = await AgroChemMrirwAutoSync.DownloadAndImportAsync();
-                AgroChemMrirwCatalog.Replace(records);
+                var bundle = await AgroChemMrirwAutoSync.DownloadFullBundleAsync();
+                AgroChemMrirwCatalog.Replace(bundle.UseRecords, bundle.ProductNames);
                 RefreshCatalogStatus();
-                txtMrirwResults.Text = "Automatycznie pobrano aktualne dane wyszukiwarki zastosowań MRiRW: " +
-                    records.Count.ToString(CultureInfo.CurrentCulture) +
+                txtMrirwResults.Text = "Automatycznie pobrano dane MRiRW: " +
+                    bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + " rekordów zastosowań i " +
+                    bundle.RegisterProductCount.ToString(CultureInfo.CurrentCulture) + " nazw preparatów z pełnego rejestru." +
                     " rekordów. Dane są referencyjne; warunki zabiegu należy potwierdzić w aktualnej etykiecie.";
             }
             catch (Exception ex)
