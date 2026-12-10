@@ -121,28 +121,54 @@ namespace AgOpenGPS
 
         private static Uri FindAttachment(string html, string pageUrl, string extension, string nameHint)
         {
-            var anchors = Regex.Matches(html, "<a\\b(?<attrs>[^>]*)>(?<body>.*?)</a>",
+            // Gov.pl attachment titles can contain invisible Unicode formatting
+            // characters (for example zero-width spaces) inside file names.
+            // Normalize both visible text and href before matching.
+            string normalizedHint = NormalizeAttachmentText(nameHint);
+            string normalizedExtension = NormalizeAttachmentText(extension);
+            var anchors = Regex.Matches(html, "<a\\\\b(?<attrs>[^>]*)>(?<body>.*?)</a>",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline);
             foreach (Match anchor in anchors)
             {
                 string body = Regex.Replace(anchor.Groups["body"].Value, "<.*?>", " ");
-                body = WebUtility.HtmlDecode(body).Replace('\u00a0', ' ').Trim();
+                body = WebUtility.HtmlDecode(body).Replace('\\u00a0', ' ');
                 string attrs = anchor.Groups["attrs"].Value;
-                Match href = Regex.Match(attrs, "\\bhref\\s*=\\s*[\"'](?<url>[^\"']+)[\"']",
+                Match href = Regex.Match(attrs, "\\\\bhref\\\\s*=\\\\s*[\\\"'](?<url>[^\\\"']+)[\\\"']",
                     RegexOptions.IgnoreCase);
-                if (!href.Success || body.IndexOf(nameHint, StringComparison.OrdinalIgnoreCase) < 0 ||
-                    body.IndexOf(extension, StringComparison.OrdinalIgnoreCase) < 0)
-                    continue;
+                if (!href.Success) continue;
 
                 string decoded = WebUtility.HtmlDecode(href.Groups["url"].Value);
+                string searchable = NormalizeAttachmentText(body + " " + decoded + " " + attrs);
+                if (searchable.IndexOf(normalizedHint, StringComparison.Ordinal) < 0 ||
+                    searchable.IndexOf(normalizedExtension, StringComparison.Ordinal) < 0)
+                    continue;
+
                 Uri resolved;
                 if (Uri.TryCreate(new Uri(pageUrl), decoded, out resolved) &&
                     (resolved.Host.Equals("www.gov.pl", StringComparison.OrdinalIgnoreCase) ||
                      resolved.Host.Equals("gov.pl", StringComparison.OrdinalIgnoreCase)))
                     return resolved;
             }
+
             throw new InvalidOperationException("Na oficjalnej stronie MRiRW nie znaleziono załącznika " +
-                nameHint + " (" + extension + "). Strona mogła zmienić układ lub nazwę pliku.");
+                nameHint + " (" + extension + "). Sprawdzono tekst linku i adres pliku po usunięciu niewidocznych znaków. " +
+                "Strona mogła zmienić nazwę lub sposób publikacji załącznika.");
+        }
+
+        private static string NormalizeAttachmentText(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            var builder = new StringBuilder(value.Length);
+            foreach (char character in value.Normalize(NormalizationForm.FormD))
+            {
+                UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(character);
+                if (category == UnicodeCategory.Format ||
+                    category == UnicodeCategory.NonSpacingMark ||
+                    char.IsWhiteSpace(character))
+                    continue;
+                builder.Append(char.ToLowerInvariant(character));
+            }
+            return builder.ToString().Normalize(NormalizationForm.FormC);
         }
 
         private static async Task<byte[]> DownloadCheckedAsync(Uri uri, string extension)
