@@ -55,6 +55,7 @@ namespace AgOpenGPS
                         throw new InvalidDataException("Archiwum zawiera zbyt wiele pozycji.");
 
                     int index = 0;
+                    long expandedBytes = 0;
                     foreach (var entry in archive.Entries)
                     {
                         if (string.IsNullOrEmpty(entry.Name) ||
@@ -63,6 +64,9 @@ namespace AgOpenGPS
 
                         if (entry.Length <= 0 || entry.Length > MaxPdfBytes)
                             continue;
+                        expandedBytes += entry.Length;
+                        if (expandedBytes > MaxArchiveBytes)
+                            throw new InvalidDataException("Rozpakowana zawartość archiwum przekracza limit 150 MB.");
 
                         result.PdfCount++;
                         string text = ExtractPdfText(entry);
