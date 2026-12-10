@@ -315,6 +315,11 @@ namespace AgOpenGPS.Forms
             if (!connected && !waiting)
             {
                 UpdateTelemetry(false, null, null, null, null, null, null, null);
+                alarmStatus.Text = "BRAK POŁĄCZENIA - ALARMY WSTRZYMANE";
+                alarmStatus.ForeColor = Color.Orange;
+                acknowledgeAlarm.Enabled = false;
+                currentAlarm = null;
+                alarmAcknowledged = false;
                 if (reconnectEnabled)
                     ScheduleReconnect();
             }
