@@ -24,7 +24,11 @@ namespace AgOpenGPS.Forms
         private readonly Button connectButton;
         private readonly MagnumSerialClient serialClient;
         private readonly System.Windows.Forms.Timer freshnessTimer;
+        private readonly System.Windows.Forms.Timer reconnectTimer;
         private DateTime? lastTelemetryReceivedUtc;
+        private string reconnectPortName;
+        private bool reconnectEnabled;
+        private bool reconnectInProgress;
         private bool staleDataDisplayed;
         private bool hasReceivedTelemetry;
 
@@ -49,6 +53,8 @@ namespace AgOpenGPS.Forms
             freshnessTimer = new System.Windows.Forms.Timer { Interval = 1000 };
             freshnessTimer.Tick += FreshnessTimer_Tick;
             freshnessTimer.Start();
+            reconnectTimer = new System.Windows.Forms.Timer { Interval = 5000 };
+            reconnectTimer.Tick += ReconnectTimer_Tick;
 
             var root = new TableLayoutPanel
             {
@@ -141,8 +147,12 @@ namespace AgOpenGPS.Forms
         {
             if (serialClient.IsConnected)
             {
+                reconnectEnabled = false;
+                reconnectTimer.Stop();
+                reconnectPortName = null;
                 serialClient.Disconnect();
                 connectButton.Text = "Połącz";
+                connectButton.Enabled = true;
                 UpdateTelemetry(false, null, null, null, null, null, null, null);
                 return;
             }
@@ -155,19 +165,65 @@ namespace AgOpenGPS.Forms
                 return;
             }
 
+            reconnectPortName = portName;
+            reconnectEnabled = true;
+            reconnectTimer.Stop();
+            await TryConnectAsync(false);
+        }
+
+        private async void ReconnectTimer_Tick(object sender, EventArgs e)
+        {
+            reconnectTimer.Stop();
+            if (!reconnectEnabled || reconnectInProgress || IsDisposed)
+                return;
+
+            await TryConnectAsync(true);
+        }
+
+        private async System.Threading.Tasks.Task TryConnectAsync(bool automatic)
+        {
+            if (!reconnectEnabled || reconnectInProgress || string.IsNullOrEmpty(reconnectPortName))
+                return;
+
+            reconnectInProgress = true;
             connectButton.Enabled = false;
-            connectButton.Text = "Oczekiwanie...";
+            connectButton.Text = automatic ? "Ponowne łączenie..." : "Łączenie...";
             try
             {
-                await serialClient.ConnectAsync(portName);
+                await serialClient.ConnectAsync(reconnectPortName);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Nie można otworzyć " + portName + ": " + ex.Message,
-                    "Magnum Monitor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                connectButton.Text = "Połącz";
-                connectButton.Enabled = true;
+                if (!IsDisposed)
+                {
+                    connectionValue.Text = "COM NIEDOSTĘPNY: " + ex.Message;
+                    connectionValue.ForeColor = Color.Orange;
+                }
+                ScheduleReconnect();
             }
+            finally
+            {
+                reconnectInProgress = false;
+                if (!IsDisposed && !serialClient.IsConnected)
+                {
+                    connectButton.Enabled = true;
+                    if (!reconnectTimer.Enabled && reconnectEnabled)
+                        connectButton.Text = "Ponów za 5 s";
+                    else
+                        connectButton.Text = "Połącz";
+                }
+            }
+        }
+
+        private void ScheduleReconnect()
+        {
+            if (!reconnectEnabled || IsDisposed)
+                return;
+
+            reconnectTimer.Stop();
+            reconnectTimer.Start();
+            connectButton.Enabled = false;
+            connectButton.Text = "Ponów za 5 s";
         }
 
         private void SerialClient_ConnectionChanged(bool connected, string message)
@@ -198,7 +254,11 @@ namespace AgOpenGPS.Forms
             connectButton.Text = connected ? "Rozłącz" : (waiting ? "Oczekiwanie..." : "Połącz");
             connectButton.Enabled = !waiting;
             if (!connected && !waiting)
+            {
                 UpdateTelemetry(false, null, null, null, null, null, null, null);
+                if (reconnectEnabled)
+                    ScheduleReconnect();
+            }
         }
 
         private void SerialClient_TelemetryReceived(MagnumTelemetry telemetry)
@@ -259,6 +319,9 @@ namespace AgOpenGPS.Forms
 
         private void FormMagnumMonitor_FormClosed(object sender, FormClosedEventArgs e)
         {
+            reconnectEnabled = false;
+            reconnectTimer.Stop();
+            reconnectTimer.Dispose();
             freshnessTimer.Stop();
             freshnessTimer.Dispose();
             serialClient.Dispose();
