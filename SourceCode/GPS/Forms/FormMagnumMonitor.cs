@@ -150,22 +150,18 @@ namespace AgOpenGPS.Forms
             }
 
             connectButton.Enabled = false;
+            connectButton.Enabled = false;
+            connectButton.Text = "Oczekiwanie...";
             try
             {
                 await serialClient.ConnectAsync(portName);
-                connectButton.Text = "Oczekiwanie...";
-                connectButton.Enabled = false;
             }
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Nie można otworzyć " + portName + ": " + ex.Message,
                     "Magnum Monitor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 connectButton.Text = "Połącz";
-            }
-            finally
-            {
-                if (!IsDisposed)
-                    connectButton.Enabled = true;
+                connectButton.Enabled = true;
             }
         }
 
