@@ -71,8 +71,8 @@ namespace AgOpenGPS.MagnumMonitor
             {
                 port.Open();
                 port.WriteLine("{\"type\":\"hello\",\"device\":\"agopengps\",\"protocol\":1}");
-                Task.Run(() => ReadLoop(port, tokenSource.Token));
                 RaiseConnectionChanged(false, "Oczekiwanie na handshake urządzenia.");
+                Task.Run(() => ReadLoop(port, tokenSource.Token));
             }
             catch
             {
