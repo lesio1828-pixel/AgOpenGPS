@@ -131,7 +131,7 @@ A separate console application is now present under `Tools/MagnumMonitorSimulato
 - `Program.cs` opens a selected COM port at 115200 baud, waits for AgOpenGPS to send the protocol-1 hello request, returns the expected device hello, and then transmits one JSON telemetry line per second.
 - `README.md` documents the build command, virtual null-modem COM-port setup, monitor connection steps, and test scenarios.
 
-Run with `MagnumMonitorSimulator.exe COM11` for changing synthetic readings, or `MagnumMonitorSimulator.exe COM11 --scenario alarms` to repeatedly send 110 °C coolant temperature, 11.5 V, and 8% fuel. To test the three visual alarms, the corresponding alarm options must be enabled in the monitor with limits crossed by those values. The test deliberately reports the oil contact as a raw false state and keeps transmission temperature null.
+Run with `MagnumMonitorSimulator.exe COM11` for changing synthetic readings, `MagnumMonitorSimulator.exe COM11 --scenario alarms` to repeatedly send 110 °C coolant temperature, 11.5 V, and 8% fuel, or `MagnumMonitorSimulator.exe COM11 --scenario silent` to complete the handshake but send no telemetry. Silent mode checks that the monitor remains serial-connected while its three-second watchdog changes the status to missing fresh data. To test the three visual alarms, the corresponding alarm options must be enabled in the monitor with limits crossed by the alarm-scenario values. The test deliberately reports the oil contact as a raw false state and keeps transmission temperature null.
 
 For a virtual pair such as COM10 <-> COM11, run the simulator on one endpoint and select the other endpoint in the AgOpenGPS monitor. Both processes must not attempt to open the same COM endpoint.
 
