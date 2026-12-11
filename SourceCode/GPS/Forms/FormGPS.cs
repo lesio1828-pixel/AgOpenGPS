@@ -374,6 +374,41 @@ namespace AgOpenGPS
             lblSpeed.Visible = false;
         }
 
+        private void AddModulesButton()
+        {
+            // Reserve one dedicated slot in the existing left toolbar.
+            panelLeft.RowCount = 9;
+            panelLeft.RowStyles.Clear();
+            panelLeft.RowStyles.Add(new RowStyle(SizeType.Absolute, 1F));
+            for (int i = 0; i < 8; i++)
+                panelLeft.RowStyles.Add(new RowStyle(SizeType.Percent, 12.375F));
+
+            panelLeft.SetRow(statusStrip1, 6);
+            panelLeft.SetRow(btnAutoSteerConfig, 7);
+            panelLeft.SetRow(btnStartAgIO, 8);
+
+            var modulesButton = new Button
+            {
+                Name = "btnModules",
+                Text = "MODUŁY",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                BackColor = Color.Transparent,
+                ForeColor = Color.DarkGray,
+                Font = new Font("Tahoma", 9.5F, FontStyle.Bold),
+                FlatStyle = FlatStyle.Flat,
+                TextAlign = ContentAlignment.MiddleCenter,
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand
+            };
+            modulesButton.FlatAppearance.BorderSize = 0;
+            modulesButton.FlatAppearance.CheckedBackColor = Color.Transparent;
+            modulesButton.FlatAppearance.MouseDownBackColor = Color.Transparent;
+            modulesButton.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            modulesButton.Click += (sender, args) => ShowAgroChemModules(false);
+            panelLeft.Controls.Add(modulesButton, 0, 5);
+        }
+
         private void ShowAgroChemModules(bool selectMagnumMonitor)
         {
             if (agroChemModulesForm == null || agroChemModulesForm.IsDisposed)
@@ -392,6 +427,7 @@ namespace AgOpenGPS
         {
             //winform initialization
             InitializeComponent();
+            AddModulesButton();
 
             // The designer hides this label while initializing the control bar.
             // Re-apply visibility after the main form is actually displayed.
