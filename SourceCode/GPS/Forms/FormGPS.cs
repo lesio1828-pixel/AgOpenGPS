@@ -105,7 +105,7 @@ namespace AgOpenGPS
         // Keep AgroChem available alongside the main guidance window.
         private Forms.FormAgroChemModules agroChemModulesForm;
         private FloatingSpeedometerForm floatingSpeedometerForm;
-        
+
         //if we are saving a file
         public bool isSavingFile = false;
 
