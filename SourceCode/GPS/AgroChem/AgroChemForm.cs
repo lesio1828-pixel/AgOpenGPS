@@ -75,7 +75,7 @@ namespace AgOpenGPS
             var workArea = Screen.FromControl(owner).WorkingArea;
             Width = Math.Min(900, Math.Max(600, workArea.Width - 24));
             Height = Math.Min(680, Math.Max(420, workArea.Height - 48));
-            Font = new System.Drawing.Font("Tahoma", workArea.Width < 1200 ? 8.5F : 9.5F);
+            Font = new System.Drawing.Font("Tahoma", workArea.Width < 1200 ? 9.5F : 10.5F);
             BuildLayout();
             gps.AutoSteerStateChanged += OnAutoSteerStateChanged;
             FormClosing += (sender, args) =>
@@ -112,13 +112,13 @@ namespace AgOpenGPS
             var root = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(8),
+                Padding = new Padding(12),
                 ColumnCount = 2,
                 RowCount = 5,
                 AutoScroll = true
             };
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
             for (int row = 0; row < 5; row++)
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             Controls.Add(root);
@@ -177,8 +177,8 @@ namespace AgOpenGPS
                 ColumnCount = 2,
                 Padding = new Padding(0, 12, 0, 8)
             };
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
             root.Controls.Add(fields, 0, 3);
 
             AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
@@ -371,8 +371,8 @@ namespace AgOpenGPS
                 btnSearchLabelPdf, btnOpenLabelPdf, btnImportXlsx, btnImport, btnInspectXlsx,
                 btnSearchMrirw, btnValidate })
             {
-                button.Width = 250;
-                button.Height = Math.Max(button.Height, 52);
+                button.Width = 270;
+                button.Height = Math.Max(button.Height, 54);
                 button.Margin = new Padding(3, 3, 3, 5);
                 importPanel.Controls.Add(button);
             }
@@ -400,10 +400,10 @@ namespace AgOpenGPS
                 Margin = new Padding(0, 0, 0, 8),
                 Padding = new Padding(0, 2, 0, 2)
             };
-            btnExportRecords.Width = 250;
+            btnExportRecords.Width = 270;
             btnExportRecords.Height = 50;
             btnExportRecords.Margin = new Padding(3, 3, 3, 6);
-            btnExportXlsx.Width = 250;
+            btnExportXlsx.Width = 270;
             btnExportXlsx.Height = 50;
             btnExportXlsx.Margin = new Padding(3);
             exportPanel.Controls.Add(btnExportRecords);
@@ -422,8 +422,8 @@ namespace AgOpenGPS
             };
             foreach (Button button in new[] { btnKeyboard, btnClose, btnTracks, btnReuseLast, btnSave, btnCalculate })
             {
-                button.Width = 250;
-                button.Height = Math.Max(button.Height, 46);
+                button.Width = 270;
+                button.Height = Math.Max(button.Height, 50);
                 button.Margin = new Padding(3, 3, 3, 5);
                 otherPanel.Controls.Add(button);
             }
@@ -431,7 +431,9 @@ namespace AgOpenGPS
             actions.RowCount = 5;
             actions.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             actions.Dock = DockStyle.Fill;
-            actions.AutoScroll = true;
+            // Use the parent form scroll bar for the whole page. A nested
+            // scroll area here created a second narrow scrollbar on tablets.
+            actions.AutoScroll = false;
             root.Controls.Add(actions, 1, 3);
             root.SetRowSpan(actions, 2);
 
@@ -453,25 +455,26 @@ namespace AgOpenGPS
         private void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
         {
             int row = table.RowCount++;
-            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             var label = new Label
             {
                 Text = caption,
                 Dock = DockStyle.Fill,
                 TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
+                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
                 AutoSize = false
             };
             input.Dock = DockStyle.Fill;
             input.Margin = new Padding(4, 5, 4, 5);
             if (input is TextBox textBox)
             {
-                textBox.Font = new System.Drawing.Font("Tahoma", 9.5F);
+                textBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 textBox.AccessibleDescription = placeholder ?? caption;
                 textBox.Enter += (sender, args) => ShowTouchKeyboard();
             }
             else if (input is ComboBox comboBox)
             {
-                comboBox.Font = new System.Drawing.Font("Tahoma", 9.5F);
+                comboBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 comboBox.AccessibleDescription = placeholder ?? caption;
                 comboBox.Enter += (sender, args) => ShowTouchKeyboard();
             }
