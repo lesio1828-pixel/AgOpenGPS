@@ -22,10 +22,10 @@ The form is now available from the existing File menu as **Magnum Monitor**. Thi
 
 ## Remaining work
 
-1. Validate the complete solution with a Windows/.NET Framework 4.8 build and test the monitor against a simulated protocol device.
+1. Build the AgOpenGPS solution and standalone simulator on Windows/.NET Framework 4.8; perform an end-to-end virtual-COM test.
 2. Confirm the tractor's real sensor signals and safe electrical interface before connecting any hardware.
-3. Consider optional audible alarms and an alarm event history only after validating the signal behavior.
 3. Build and test on the user's exact AgOpenGPS 6.9.0 clean source tree before deployment.
+4. Consider optional audible alarms and an alarm event history only after validating the signal behavior.
 
 ## Base branch
 
@@ -120,3 +120,19 @@ The history chart also plots engine RPM as a second line using a separate right-
 ### Selectable telemetry history views
 
 The history window now has a parameter selector with four views: engine coolant temperature together with RPM (dual axis), electrical-system voltage (V), fuel level (%), and transmission temperature (°C). Each series is read from the existing CSV columns; missing and out-of-range values are omitted. Each parameter retains up to 500 most recent valid samples in the chart. The voltage, fuel, and transmission views are selectable even if the corresponding optional sensor is not installed; in that case the chart reports no samples rather than inventing a value. Transmission temperature remains optional and must be provided by a real sensor/input.
+
+
+
+### Standalone serial protocol simulator
+
+A separate console application is now present under `Tools/MagnumMonitorSimulator/`:
+
+- `MagnumMonitorSimulator.csproj` targets .NET Framework 4.8 and is independent of the AgOpenGPS solution.
+- `Program.cs` opens a selected COM port at 115200 baud, waits for AgOpenGPS to send the protocol-1 hello request, returns the expected device hello, and then transmits one JSON telemetry line per second.
+- `README.md` documents the build command, virtual null-modem COM-port setup, monitor connection steps, and test scenarios.
+
+Run with `MagnumMonitorSimulator.exe COM11` for changing synthetic readings, or `MagnumMonitorSimulator.exe COM11 --scenario alarms` to repeatedly send 110 °C coolant temperature, 11.5 V, and 8% fuel. To test the three visual alarms, the corresponding alarm options must be enabled in the monitor with limits crossed by those values. The test deliberately reports the oil contact as a raw false state and keeps transmission temperature null.
+
+For a virtual pair such as COM10 <-> COM11, run the simulator on one endpoint and select the other endpoint in the AgOpenGPS monitor. Both processes must not attempt to open the same COM endpoint.
+
+**Validation status:** the simulator source and instructions have been committed, but no Windows/.NET Framework build or live virtual-COM test has yet been run in this environment. All generated values are synthetic. This test cannot establish sensor compatibility, electrical safety, or calibration on the Magnum 7230.
