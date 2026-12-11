@@ -108,9 +108,12 @@ namespace MagnumMonitorSimulator
                         continue;
 
                     object typeValue;
+                    object deviceValue;
                     object protocolValue;
                     if (!message.TryGetValue("type", out typeValue) ||
                         !string.Equals(Convert.ToString(typeValue, CultureInfo.InvariantCulture), "hello", StringComparison.Ordinal) ||
+                        !message.TryGetValue("device", out deviceValue) ||
+                        !string.Equals(Convert.ToString(deviceValue, CultureInfo.InvariantCulture), "agopengps", StringComparison.Ordinal) ||
                         !message.TryGetValue("protocol", out protocolValue))
                         continue;
 
