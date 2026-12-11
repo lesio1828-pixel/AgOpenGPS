@@ -36,9 +36,9 @@ Start the simulator on its virtual COM endpoint:
 MagnumMonitorSimulator.exe COM11
 ```
 
-Then open AgOpenGPS, choose **File -> Magnum Monitor**, select the other endpoint (for example COM10), and press **Połącz**.
+Then open AgOpenGPS, open **Field Tools -> Magnum Monitor**, select the other endpoint (for example COM10), and press **Połącz**.
 
-The simulator waits for the protocol-1 hello request from AgOpenGPS. It replies with the device hello and then sends one telemetry JSON line per second. Serial settings are 115200 baud, 8 data bits, no parity, 1 stop bit; DTR and RTS are disabled. Press Ctrl+C to stop.
+The simulator accepts only a protocol-1 hello request identifying the sender as `agopengps`. It replies with the expected `magnum-monitor` device hello and then sends one telemetry JSON line per second. Requests from other device identities are ignored. Serial settings are 115200 baud, 8 data bits, no parity, 1 stop bit; DTR and RTS are disabled. Press Ctrl+C to stop.
 
 ## Scenarios
 
