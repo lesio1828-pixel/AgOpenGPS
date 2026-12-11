@@ -30,6 +30,7 @@ namespace AgOpenGPS.Forms
         private const int EngineRunningRpmThreshold = 500;
         private readonly ComboBox portSelector;
         private readonly Button connectButton;
+        private FormMagnumHistoryChart historyChart;
         private readonly MagnumSerialClient serialClient;
         private readonly System.Windows.Forms.Timer freshnessTimer;
         private readonly System.Windows.Forms.Timer reconnectTimer;
@@ -103,9 +104,12 @@ namespace AgOpenGPS.Forms
             connectButton.Click += ConnectButton_Click;
             var refreshButton = new Button { Text = "Odśwież COM", Width = 105, Height = 30 };
             refreshButton.Click += (sender, args) => RefreshPorts();
+            var chartButton = new Button { Text = "Wykres temp.", Width = 105, Height = 30 };
+            chartButton.Click += (sender, args) => ShowHistoryChart();
             connectionPanel.Controls.Add(portSelector);
             connectionPanel.Controls.Add(connectButton);
             connectionPanel.Controls.Add(refreshButton);
+            connectionPanel.Controls.Add(chartButton);
             root.Controls.Add(connectionPanel, 0, 0);
             root.SetColumnSpan(connectionPanel, 2);
 
@@ -153,6 +157,20 @@ namespace AgOpenGPS.Forms
             voltageAlarmLimit.ValueChanged += AlarmSettingsChanged;
             fuelAlarmLimit.ValueChanged += AlarmSettingsChanged;
             RefreshPorts();
+        }
+
+        private void ShowHistoryChart()
+        {
+            if (historyChart == null || historyChart.IsDisposed)
+            {
+                historyChart = new FormMagnumHistoryChart(TelemetryCsvPath);
+                historyChart.Show(this);
+            }
+            else
+            {
+                historyChart.WindowState = FormWindowState.Normal;
+                historyChart.BringToFront();
+            }
         }
 
         private string EngineHoursPath
@@ -566,6 +584,8 @@ namespace AgOpenGPS.Forms
             reconnectEnabled = false;
             reconnectTimer.Stop();
             SaveAlarmSettings();
+            SaveEngineHours();
+            if (historyChart != null && !historyChart.IsDisposed) historyChart.Close();
             reconnectTimer.Dispose();
             freshnessTimer.Stop();
             freshnessTimer.Dispose();
