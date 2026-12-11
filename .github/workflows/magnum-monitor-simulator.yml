@@ -1,0 +1,37 @@
+name: Magnum Monitor Simulator
+
+on:
+  push:
+    branches:
+      - feature/magnum-monitor-winforms
+    paths:
+      - "Tools/MagnumMonitorSimulator/**"
+      - ".github/workflows/magnum-monitor-simulator.yml"
+  pull_request:
+    paths:
+      - "Tools/MagnumMonitorSimulator/**"
+      - ".github/workflows/magnum-monitor-simulator.yml"
+  workflow_dispatch:
+
+jobs:
+  build-simulator:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build simulator
+        run: msbuild .\Tools\MagnumMonitorSimulator\MagnumMonitorSimulator.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $executable = ".\Tools\MagnumMonitorSimulator\bin\Release\MagnumMonitorSimulator.exe"
+          if (-not (Test-Path $executable)) {
+            throw "Magnum Monitor Simulator executable was not produced."
+          }
+          Write-Host "Simulator build output verified: $executable"
