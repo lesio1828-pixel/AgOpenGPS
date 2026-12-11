@@ -253,7 +253,7 @@ namespace AgOpenGPS.Forms
         private static string Csv(string value)
         {
             if (value == null) return string.Empty;
-            return "\\\"" + value.Replace("\\\"", "\\\"\\\"") + "\\\"";
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
 
         private string AlarmSettingsPath
