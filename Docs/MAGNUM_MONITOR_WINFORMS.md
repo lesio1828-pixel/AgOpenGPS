@@ -93,3 +93,17 @@ The monitor includes three operator-configurable thresholds, all disabled by def
 The initial numbers are editable examples, not verified Case IH factory alarm specifications. The operator must enable a threshold deliberately. The alarm is visual and latched until the condition clears; the **Potwierdź** control acknowledges the current alarm without hiding an ongoing condition. If telemetry becomes stale, alarm evaluation is suspended and the status explicitly reports that fresh data is missing. Thresholds and enable/disable choices are saved to `MagnumMonitorAlarms.xml` under the application's per-user `Application.UserAppDataPath`. Values are loaded when the monitor opens and saved whenever an operator changes a threshold or enable checkbox, and again when the window closes. Invalid or out-of-range stored values are ignored; if the file cannot be read or written, the monitor reports the issue in the alarm status line.
 
 No oil-pressure alarm is inferred from the switch contact because its electrical polarity and fail-safe behavior have not been verified. No hydraulic temperature alarm is present.
+
+
+### Engine runtime counter and telemetry history
+
+The monitor now displays a cumulative engine-runtime counter and appends valid telemetry frames to a CSV history file:
+
+- `MagnumMonitorEngineHours.xml` stores the accumulated hours under the per-user `Application.UserAppDataPath`.
+- `MagnumMonitorTelemetry.csv` stores UTC timestamp, RPM, coolant temperature, battery voltage, fuel percentage, oil-switch state, and optional transmission temperature. Unavailable measurements are empty CSV fields.
+- Runtime is accumulated only across consecutive telemetry samples for which RPM is at least 500 and the interval between samples is no more than 3 seconds. Gaps are deliberately not counted.
+- The 500 RPM threshold is a provisional software heuristic, not a verified Case IH factory threshold. It must be checked against the actual engine idle/start behavior before relying on the displayed hour total. The counter is not an OEM-certified hour meter.
+- The accumulated value is saved at least once per minute while telemetry is arriving and when the monitor closes.
+- CSV logging starts when valid telemetry arrives; it does not fabricate values while disconnected or when measurements are missing.
+
+The current implementation does not yet include a chart or a CSV export button: the CSV file is written continuously to the per-user application data folder and can be opened in Excel.
