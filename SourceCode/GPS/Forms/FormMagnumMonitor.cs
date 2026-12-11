@@ -47,6 +47,7 @@ namespace AgOpenGPS.Forms
         private DateTime? lastTelemetryReceivedUtc;
         private string reconnectPortName;
         private string preferredPortName;
+        private bool refreshingPorts;
         private bool reconnectEnabled;
         private bool reconnectInProgress;
         private bool staleDataDisplayed;
@@ -101,7 +102,7 @@ namespace AgOpenGPS.Forms
                 BackColor = BackColor
             };
             portSelector = new ComboBox { Width = 105, DropDownStyle = ComboBoxStyle.DropDownList };
-            portSelector.SelectedIndexChanged += (sender, args) => SavePortSettings();
+            portSelector.SelectedIndexChanged += (sender, args) => { if (!refreshingPorts) SavePortSettings(); };
             connectButton = new Button { Text = "Połącz", Width = 90, Height = 30 };
             connectButton.Click += ConnectButton_Click;
             var refreshButton = new Button { Text = "Odśwież COM", Width = 105, Height = 30 };
@@ -426,16 +427,24 @@ namespace AgOpenGPS.Forms
         private void RefreshPorts()
         {
             string selected = portSelector.SelectedItem as string;
-            portSelector.Items.Clear();
-            string[] ports = SerialPort.GetPortNames();
-            Array.Sort(ports, StringComparer.OrdinalIgnoreCase);
-            portSelector.Items.AddRange(ports);
-            if (!string.IsNullOrEmpty(selected) && portSelector.Items.Contains(selected))
-                portSelector.SelectedItem = selected;
-            else if (!string.IsNullOrEmpty(preferredPortName) && portSelector.Items.Contains(preferredPortName))
-                portSelector.SelectedItem = preferredPortName;
-            else if (portSelector.Items.Count > 0)
-                portSelector.SelectedIndex = 0;
+            refreshingPorts = true;
+            try
+            {
+                portSelector.Items.Clear();
+                string[] ports = SerialPort.GetPortNames();
+                Array.Sort(ports, StringComparer.OrdinalIgnoreCase);
+                portSelector.Items.AddRange(ports);
+                if (!string.IsNullOrEmpty(preferredPortName) && portSelector.Items.Contains(preferredPortName))
+                    portSelector.SelectedItem = preferredPortName;
+                else if (!string.IsNullOrEmpty(selected) && portSelector.Items.Contains(selected))
+                    portSelector.SelectedItem = selected;
+                else if (portSelector.Items.Count > 0)
+                    portSelector.SelectedIndex = 0;
+            }
+            finally
+            {
+                refreshingPorts = false;
+            }
         }
 
         private async void ConnectButton_Click(object sender, EventArgs e)
