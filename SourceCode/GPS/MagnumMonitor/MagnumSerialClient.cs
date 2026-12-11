@@ -108,7 +108,12 @@ namespace AgOpenGPS.MagnumMonitor
             }
 
             if (tokenSource != null)
-                tokenSource.Cancel();
+            {
+                // ReadLoop disposes the token source when it exits. Disconnect can
+                // race with that cleanup, so tolerate an already-disposed source.
+                try { tokenSource.Cancel(); }
+                catch (ObjectDisposedException) { }
+            }
 
             if (port != null)
             {
