@@ -5,6 +5,7 @@ on:
     branches:
       - develop
       - geoportal-6.8.6-clean
+      - feature/magnum-monitor-winforms
   workflow_dispatch:
   pull_request:
 
