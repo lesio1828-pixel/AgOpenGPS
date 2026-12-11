@@ -105,8 +105,7 @@ namespace AgOpenGPS
         // Keep AgroChem available alongside the main guidance window.
         private Forms.FormAgroChemModules agroChemModulesForm;
         private FloatingSpeedometerForm floatingSpeedometerForm;
-        private FormMap geoportalMapForm;
-
+        
         //if we are saving a file
         public bool isSavingFile = false;
 
@@ -405,21 +404,21 @@ namespace AgOpenGPS
             modulesButton.FlatAppearance.CheckedBackColor = Color.Transparent;
             modulesButton.FlatAppearance.MouseDownBackColor = Color.Transparent;
             modulesButton.FlatAppearance.MouseOverBackColor = Color.Transparent;
-            modulesButton.Click += (sender, args) => ShowAgroChemModules(false);
+            modulesButton.Click += (sender, args) => ShowAgroChemModules(0);
             panelLeft.Controls.Add(modulesButton, 0, 5);
         }
 
-        private void ShowAgroChemModules(bool selectMagnumMonitor)
+        private void ShowAgroChemModules(int selectedModuleIndex)
         {
             if (agroChemModulesForm == null || agroChemModulesForm.IsDisposed)
             {
-                agroChemModulesForm = new Forms.FormAgroChemModules(this, selectMagnumMonitor);
+                agroChemModulesForm = new Forms.FormAgroChemModules(this, selectedModuleIndex);
                 agroChemModulesForm.FormClosed += (sender, args) => agroChemModulesForm = null;
                 agroChemModulesForm.Show(this);
             }
             else
             {
-                agroChemModulesForm.SelectModule(selectMagnumMonitor);
+                agroChemModulesForm.SelectModule(selectedModuleIndex);
             }
         }
 
@@ -466,37 +465,7 @@ namespace AgOpenGPS
             };
             toolStripBtnFieldTools.DropDownItems.Add(floatingSpeedometerMenuItem);
 
-            // AgroChem is an optional field tool; it does not change steering,
-            // section control, or rate-controller outputs.
-            var agroChemMenuItem = new ToolStripMenuItem("AgroChem GPS");
-            agroChemMenuItem.Click += (sender, args) => ShowAgroChemModules(false);
-            var geoportalMenuItem = new ToolStripMenuItem("Geoportal");
-            geoportalMenuItem.Click += (sender, args) =>
-            {
-                if (geoportalMapForm == null || geoportalMapForm.IsDisposed)
-                {
-                    geoportalMapForm = new FormMap(this);
-                    geoportalMapForm.FormClosed += (formSender, formArgs) => geoportalMapForm = null;
-                    geoportalMapForm.Show(this);
-                }
-                else
-                {
-                    if (geoportalMapForm.WindowState == FormWindowState.Minimized)
-                        geoportalMapForm.WindowState = FormWindowState.Normal;
-                    geoportalMapForm.BringToFront();
-                    geoportalMapForm.Activate();
-                }
-            };
-
-            toolStripBtnFieldTools.DropDownItems.Add(new ToolStripSeparator());
-            toolStripBtnFieldTools.DropDownItems.Add(agroChemMenuItem);
-            toolStripBtnFieldTools.DropDownItems.Add(geoportalMenuItem);
-
-            // Magnum Monitor is shown as the second tab in the shared modules window.
-            var magnumMonitorMenuItem = new ToolStripMenuItem("Magnum Monitor");
-            magnumMonitorMenuItem.Click += (sender, args) => ShowAgroChemModules(true);
-            toolStripBtnFieldTools.DropDownItems.Add(magnumMonitorMenuItem);
-
+            // AgroChem GPS, Geoportal and Magnum Monitor are opened from one left-toolbar button.
             InitializeLanguages();
 
             AppCore = new ApplicationCore(
