@@ -873,9 +873,6 @@ namespace AgOpenGPS
             if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
                 floatingSpeedometerForm.Close();
 
-            if (geoportalMapForm != null && !geoportalMapForm.IsDisposed)
-                geoportalMapForm.CloseFromOwner();
-
             // Close subforms
             string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage", "FormAgroChemModules" };
             foreach (string name in formNames)
