@@ -62,9 +62,9 @@ namespace AgOpenGPS.Forms
             ShowInTaskbar = false;
             MinimumSize = new Size(420, 360);
             Size = new Size(520, 440);
-            BackColor = Color.FromArgb(25, 29, 34);
-            ForeColor = Color.White;
-            Font = new Font("Segoe UI", 10F, FontStyle.Regular);
+            BackColor = SystemColors.Control;
+            ForeColor = SystemColors.ControlText;
+            Font = new Font("Tahoma", 9.5F, FontStyle.Regular);
 
             serialClient = new MagnumSerialClient();
             serialClient.ConnectionChanged += SerialClient_ConnectionChanged;
@@ -125,23 +125,23 @@ namespace AgOpenGPS.Forms
             transmissionTempValue = AddRow(root, 7, "TEMPERATURA SKRZYNI", "— °C", false);
             lastUpdateValue = AddRow(root, 8, "OSTATNI ODCZYT", "—", false);
             engineHoursValue = AddRow(root, 9, "MOTOGODZINY (RPM > 500)", "0,00 h", false);
-            var alarmPanel = new GroupBox { Text = "Alarmy (progi domyślnie wyłączone)", Dock = DockStyle.Fill, ForeColor = Color.Gold };
+            var alarmPanel = new GroupBox { Text = "Alarmy (progi domyślnie wyłączone)", Dock = DockStyle.Fill, ForeColor = SystemColors.ControlText };
             var alarmLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4, Padding = new Padding(6) };
             alarmLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52F));
             alarmLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
             alarmLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
-            engineAlarmEnabled = new CheckBox { Text = "Temp. silnika >", Dock = DockStyle.Fill, ForeColor = Color.White };
+            engineAlarmEnabled = new CheckBox { Text = "Temp. silnika >", Dock = DockStyle.Fill, ForeColor = SystemColors.ControlText };
             engineAlarmLimit = AlarmNumber(105, 50, 150, 0);
-            voltageAlarmEnabled = new CheckBox { Text = "Napięcie <", Dock = DockStyle.Fill, ForeColor = Color.White };
+            voltageAlarmEnabled = new CheckBox { Text = "Napięcie <", Dock = DockStyle.Fill, ForeColor = SystemColors.ControlText };
             voltageAlarmLimit = AlarmNumber(12, 8, 16, 1);
-            fuelAlarmEnabled = new CheckBox { Text = "Paliwo <", Dock = DockStyle.Fill, ForeColor = Color.White };
+            fuelAlarmEnabled = new CheckBox { Text = "Paliwo <", Dock = DockStyle.Fill, ForeColor = SystemColors.ControlText };
             fuelAlarmLimit = AlarmNumber(10, 0, 50, 0);
-            alarmLayout.Controls.Add(engineAlarmEnabled, 0, 0); alarmLayout.Controls.Add(engineAlarmLimit, 1, 0); alarmLayout.Controls.Add(new Label { Text = "°C", ForeColor = Color.Silver, Dock = DockStyle.Fill }, 2, 0);
-            alarmLayout.Controls.Add(voltageAlarmEnabled, 0, 1); alarmLayout.Controls.Add(voltageAlarmLimit, 1, 1); alarmLayout.Controls.Add(new Label { Text = "V", ForeColor = Color.Silver, Dock = DockStyle.Fill }, 2, 1);
-            alarmLayout.Controls.Add(fuelAlarmEnabled, 0, 2); alarmLayout.Controls.Add(fuelAlarmLimit, 1, 2); alarmLayout.Controls.Add(new Label { Text = "%", ForeColor = Color.Silver, Dock = DockStyle.Fill }, 2, 2);
-            alarmStatus = new Label { Text = "Brak aktywnego alarmu", Dock = DockStyle.Fill, ForeColor = Color.Silver, AutoEllipsis = true };
+            alarmLayout.Controls.Add(engineAlarmEnabled, 0, 0); alarmLayout.Controls.Add(engineAlarmLimit, 1, 0); alarmLayout.Controls.Add(new Label { Text = "°C", ForeColor = SystemColors.GrayText, Dock = DockStyle.Fill }, 2, 0);
+            alarmLayout.Controls.Add(voltageAlarmEnabled, 0, 1); alarmLayout.Controls.Add(voltageAlarmLimit, 1, 1); alarmLayout.Controls.Add(new Label { Text = "V", ForeColor = SystemColors.GrayText, Dock = DockStyle.Fill }, 2, 1);
+            alarmLayout.Controls.Add(fuelAlarmEnabled, 0, 2); alarmLayout.Controls.Add(fuelAlarmLimit, 1, 2); alarmLayout.Controls.Add(new Label { Text = "%", ForeColor = SystemColors.GrayText, Dock = DockStyle.Fill }, 2, 2);
+            alarmStatus = new Label { Text = "Brak aktywnego alarmu", Dock = DockStyle.Fill, ForeColor = SystemColors.GrayText, AutoEllipsis = true };
             acknowledgeAlarm = new Button { Text = "Potwierdź", Dock = DockStyle.Fill, Enabled = false };
-            acknowledgeAlarm.Click += (sender, args) => { alarmAcknowledged = true; acknowledgeAlarm.Enabled = false; alarmStatus.Text = "Potwierdzono: " + currentAlarm; alarmStatus.ForeColor = Color.Gold; };
+            acknowledgeAlarm.Click += (sender, args) => { alarmAcknowledged = true; acknowledgeAlarm.Enabled = false; alarmStatus.Text = "Potwierdzono: " + currentAlarm; alarmStatus.ForeColor = SystemColors.ControlText; };
             alarmLayout.Controls.Add(alarmStatus, 0, 3); alarmLayout.SetColumnSpan(alarmStatus, 2); alarmLayout.Controls.Add(acknowledgeAlarm, 2, 3);
             alarmPanel.Controls.Add(alarmLayout);
             root.Controls.Add(alarmPanel, 0, 10); root.SetColumnSpan(alarmPanel, 2);
@@ -161,6 +161,27 @@ namespace AgOpenGPS.Forms
             fuelAlarmLimit.ValueChanged += AlarmSettingsChanged;
             LoadPortSettings();
             RefreshPorts();
+            ApplyAgOpenControlStyle(this);
+        }
+
+        private static void ApplyAgOpenControlStyle(Control parent)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (control is Button button)
+                {
+                    button.FlatStyle = FlatStyle.Flat;
+                    button.FlatAppearance.BorderSize = 0;
+                    button.FlatAppearance.MouseOverBackColor = SystemColors.ControlLight;
+                    button.FlatAppearance.MouseDownBackColor = SystemColors.ControlDark;
+                    button.BackColor = Color.Transparent;
+                    button.ForeColor = SystemColors.ControlText;
+                    button.Font = new Font("Tahoma", 9.5F, FontStyle.Bold);
+                    button.UseVisualStyleBackColor = false;
+                    button.Cursor = Cursors.Hand;
+                }
+                if (control.HasChildren) ApplyAgOpenControlStyle(control);
+            }
         }
 
         private string PortSettingsPath
@@ -384,7 +405,7 @@ namespace AgOpenGPS.Forms
                 Text = caption,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
-                ForeColor = Color.Silver,
+                ForeColor = SystemColors.GrayText,
                 Font = new Font("Segoe UI", prominent ? 9F : 8F, FontStyle.Bold),
                 AutoEllipsis = true
             };
@@ -394,7 +415,7 @@ namespace AgOpenGPS.Forms
                 Text = initialValue,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleRight,
-                ForeColor = Color.White,
+                ForeColor = SystemColors.ControlText,
                 Font = new Font("Segoe UI", prominent ? 17F : 13F, FontStyle.Bold),
                 AutoEllipsis = true
             };
@@ -418,7 +439,7 @@ namespace AgOpenGPS.Forms
             if (engineAlarmEnabled.Checked && double.TryParse(engineTempValue.Text.Replace(" °C", "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value) && value > (double)engineAlarmLimit.Value) next = "WYSOKA TEMPERATURA SILNIKA";
             if (next == null && voltageAlarmEnabled.Checked && double.TryParse(batteryValue.Text.Replace(" V", "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value) && value < (double)voltageAlarmLimit.Value) next = "NISKIE NAPIĘCIE INSTALACJI";
             if (next == null && fuelAlarmEnabled.Checked && double.TryParse(fuelValue.Text.Replace(" %", "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value) && value < (double)fuelAlarmLimit.Value) next = "NISKI POZIOM PALIWA";
-            if (next == null) { currentAlarm = null; alarmAcknowledged = false; alarmStatus.Text = "Brak aktywnego alarmu"; alarmStatus.ForeColor = Color.Silver; acknowledgeAlarm.Enabled = false; return; }
+            if (next == null) { currentAlarm = null; alarmAcknowledged = false; alarmStatus.Text = "Brak aktywnego alarmu"; alarmStatus.ForeColor = SystemColors.GrayText; acknowledgeAlarm.Enabled = false; return; }
             if (currentAlarm != next) { currentAlarm = next; alarmAcknowledged = false; }
             alarmStatus.Text = (alarmAcknowledged ? "Potwierdzono: " : "ALARM: ") + currentAlarm;
             alarmStatus.ForeColor = alarmAcknowledged ? Color.Gold : Color.OrangeRed;
@@ -457,7 +478,7 @@ namespace AgOpenGPS.Forms
                 connectButton.Text = "Połącz";
                 connectButton.Enabled = true;
                 connectionValue.Text = "AUTOMATYCZNE ŁĄCZENIE ZATRZYMANE";
-                connectionValue.ForeColor = Color.Silver;
+                connectionValue.ForeColor = SystemColors.GrayText;
                 return;
             }
 
