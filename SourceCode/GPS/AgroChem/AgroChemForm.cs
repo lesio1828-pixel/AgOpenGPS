@@ -26,7 +26,6 @@ namespace AgOpenGPS
         private readonly TextBox txtTarget = new TextBox();
         private readonly TextBox txtBbch = new TextBox();
         private readonly Label lblBbchHint = new Label();
-        private readonly TextBox txtHarvestDate = new TextBox();
         private readonly TextBox txtApplicationDate = new TextBox();
         private readonly ComboBox cmbDoseUnit = new ComboBox();
         private readonly Label lblField = new Label();
@@ -206,7 +205,6 @@ namespace AgOpenGPS
             txtTarget.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtApplicationDate.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtBbch.TextChanged += (sender, args) => RefreshBbchLabelHint();
-            AddField(fields, "Planowany zbiór", txtHarvestDate, "opcjonalnie: RRRR-MM-DD");
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
             txtArea.TextChanged += (sender, args) =>
             {
@@ -741,20 +739,6 @@ namespace AgOpenGPS
                 return;
             }
 
-            DateTime? harvestDate = null;
-            if (!string.IsNullOrWhiteSpace(txtHarvestDate.Text))
-            {
-                DateTime parsedHarvest;
-                if (!DateTime.TryParseExact(txtHarvestDate.Text.Trim(), "yyyy-MM-dd",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out parsedHarvest))
-                {
-                    MessageBox.Show(this, "Datę zbioru wpisz w formacie RRRR-MM-DD.", "Kontrola etykiety", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    txtHarvestDate.Focus();
-                    return;
-                }
-                harvestDate = parsedHarvest.Date;
-            }
-
             IList<AgroChemRecord> history;
             try { history = AgroChemRecordStore.LoadAll(); }
             catch (Exception ex)
@@ -775,7 +759,7 @@ namespace AgOpenGPS
                 DosePerHa = dose,
                 ApplicationDate = applicationDate.Date,
                 Bbch = bbchValue,
-                PlannedHarvestDate = harvestDate,
+
                 PreviousApplications = previousApplications
             };
             var result = AgroChemLabelValidator.Validate(request, matches[0]);
@@ -1557,16 +1541,6 @@ namespace AgOpenGPS
                 area, totalProduct, cmbDoseUnit.SelectedItem, totalWater, BoomWidthMeters, water);
         }
 
-        private DateTime? ParseHarvestDateForRecord()
-        {
-            if (string.IsNullOrWhiteSpace(txtHarvestDate.Text)) return null;
-            DateTime value;
-            if (!DateTime.TryParseExact(txtHarvestDate.Text.Trim(), "yyyy-MM-dd",
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out value))
-                throw new FormatException("Datę zbioru wpisz w formacie RRRR-MM-DD.");
-            return value.Date;
-        }
-
         private void ExportRecordsToCsv()
         {
             IList<AgroChemRecord> records;
@@ -1748,9 +1722,8 @@ namespace AgOpenGPS
             int unitIndex = cmbDoseUnit.Items.IndexOf(previous.DoseUnit);
             cmbDoseUnit.SelectedIndex = unitIndex >= 0 ? unitIndex : 0;
 
-            // Do not carry over the previous harvest date, GPS track, area,
+            // Do not carry over GPS track, area, date of treatment, or label-verification result.
             // date of treatment, or label-verification result.
-            txtHarvestDate.Clear();
             txtApplicationDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             txtEffectiveWidth.Text = "24";
             trackDistanceMetres = 0;
@@ -1786,15 +1759,6 @@ namespace AgOpenGPS
                 bbchValue = parsedBbch;
             }
 
-            DateTime? harvestDate;
-            try { harvestDate = ParseHarvestDateForRecord(); }
-            catch (FormatException ex)
-            {
-                MessageBox.Show(this, ex.Message, "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtHarvestDate.Focus();
-                return;
-            }
-
             var position = gps.AppModel.CurrentLatLon;
             var record = new AgroChemRecord
             {
@@ -1804,7 +1768,7 @@ namespace AgOpenGPS
                 Product = txtProduct.Text.Trim(),
                 Target = txtTarget.Text.Trim(),
                 Bbch = bbchValue,
-                PlannedHarvestDate = harvestDate,
+                PlannedHarvestDate = null,
                 AreaHa = area,
                 DosePerHa = dose,
                 DoseUnit = Convert.ToString(cmbDoseUnit.SelectedItem, CultureInfo.InvariantCulture),
