@@ -13,6 +13,7 @@ namespace AgOpenGPS.Forms
         private readonly TabControl moduleTabs;
         private readonly AgroChemForm agroChemForm;
         private readonly FormMagnumMonitor magnumMonitor;
+        private readonly FormMap geoportalForm;
         private bool closingChildren;
 
         public FormAgroChemModules(FormGPS owner, bool selectMagnumMonitor)
@@ -37,15 +38,20 @@ namespace AgOpenGPS.Forms
             };
 
             var agroChemPage = new TabPage("AgroChem GPS");
+            var geoportalPage = new TabPage("Geoportal");
             var magnumPage = new TabPage("Magnum Monitor");
 
             agroChemForm = new AgroChemForm(owner);
             EmbedForm(agroChemForm, agroChemPage);
 
+            geoportalForm = new FormMap(owner);
+            EmbedForm(geoportalForm, geoportalPage);
+
             magnumMonitor = new FormMagnumMonitor();
             EmbedForm(magnumMonitor, magnumPage);
 
             moduleTabs.TabPages.Add(agroChemPage);
+            moduleTabs.TabPages.Add(geoportalPage);
             moduleTabs.TabPages.Add(magnumPage);
             moduleTabs.SelectedIndex = selectMagnumMonitor ? 1 : 0;
 
@@ -95,10 +101,14 @@ namespace AgOpenGPS.Forms
                 }
             }
 
+            if (geoportalForm != null && !geoportalForm.IsDisposed)
+                geoportalForm.Close();
+
             if (magnumMonitor != null && !magnumMonitor.IsDisposed)
                 magnumMonitor.Close();
 
-            if (magnumMonitor != null && !magnumMonitor.IsDisposed)
+            if ((geoportalForm != null && !geoportalForm.IsDisposed)
+                || (magnumMonitor != null && !magnumMonitor.IsDisposed))
             {
                 e.Cancel = true;
                 closingChildren = false;
