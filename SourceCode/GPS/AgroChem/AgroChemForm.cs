@@ -425,6 +425,47 @@ namespace AgOpenGPS
             btnGpsStop.Width = 160;
             Controls.Add(gpsMeasurePanel);
             gpsMeasurePanel.BringToFront();
+            ApplyAgOpenControlStyle(this);
+        }
+
+        private static void ApplyAgOpenControlStyle(Control parent)
+        {
+            parent.BackColor = System.Drawing.SystemColors.Control;
+            parent.ForeColor = System.Drawing.SystemColors.ControlText;
+            parent.Font = new System.Drawing.Font("Tahoma", 9.5F);
+
+            foreach (Control control in parent.Controls)
+            {
+                if (control is Button button)
+                {
+                    button.FlatStyle = FlatStyle.Flat;
+                    button.FlatAppearance.BorderSize = 0;
+                    button.FlatAppearance.MouseOverBackColor = System.Drawing.SystemColors.ControlLight;
+                    button.FlatAppearance.MouseDownBackColor = System.Drawing.SystemColors.ControlDark;
+                    button.BackColor = System.Drawing.Color.Transparent;
+                    button.ForeColor = System.Drawing.SystemColors.ControlText;
+                    button.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
+                    button.UseVisualStyleBackColor = false;
+                    button.Cursor = Cursors.Hand;
+                    button.Padding = new Padding(4);
+                }
+                else if (control is TabControl)
+                {
+                    control.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
+                }
+                else if (control is TabPage)
+                {
+                    control.BackColor = System.Drawing.SystemColors.Control;
+                    control.ForeColor = System.Drawing.SystemColors.ControlText;
+                }
+                else if (control is Panel || control is TableLayoutPanel || control is FlowLayoutPanel)
+                {
+                    control.BackColor = System.Drawing.SystemColors.Control;
+                }
+
+                if (control.HasChildren)
+                    ApplyAgOpenControlStyle(control);
+            }
         }
 
         private void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
