@@ -22,8 +22,9 @@ The form is now available from the existing File menu as **Magnum Monitor**. Thi
 
 ## Remaining work
 
-1. Add persistent storage for alarm thresholds and alarm preferences.
-2. Add optional audible alarms and event history after validating the signal behavior.
+1. Validate the complete solution with a Windows/.NET Framework 4.8 build and test the monitor against a simulated protocol device.
+2. Confirm the tractor's real sensor signals and safe electrical interface before connecting any hardware.
+3. Consider optional audible alarms and an alarm event history only after validating the signal behavior.
 3. Build and test on the user's exact AgOpenGPS 6.9.0 clean source tree before deployment.
 
 ## Base branch
@@ -106,7 +107,7 @@ The monitor now displays a cumulative engine-runtime counter and appends valid t
 - The accumulated value is saved at least once per minute while telemetry is arriving and when the monitor closes.
 - CSV logging starts when valid telemetry arrives; it does not fabricate values while disconnected or when measurements are missing.
 
-The current implementation does not yet include a chart or a CSV export button: the CSV file is written continuously to the per-user application data folder and can be opened in Excel.
+The CSV file is written continuously to the per-user application data folder and can be opened in Excel. The separate history window provides selectable plots for the recorded parameters; a dedicated CSV export control is not yet implemented.
 
 
 ### Live engine temperature history chart
