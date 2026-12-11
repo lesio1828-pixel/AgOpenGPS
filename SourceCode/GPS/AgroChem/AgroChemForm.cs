@@ -26,6 +26,7 @@ namespace AgOpenGPS
         private readonly TextBox txtTarget = new TextBox();
         private readonly TextBox txtBbch = new TextBox();
         private readonly Label lblBbchHint = new Label();
+        private readonly Label lblDoseHint = new Label();
         private readonly TextBox txtApplicationDate = new TextBox();
         private readonly ComboBox cmbDoseUnit = new ComboBox();
         private readonly Label lblField = new Label();
@@ -203,6 +204,9 @@ namespace AgOpenGPS
             txtCrop.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtProduct.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtTarget.TextChanged += (sender, args) => RefreshBbchLabelHint();
+            txtCrop.TextChanged += (sender, args) => RefreshMrirwDoseHint();
+            txtProduct.TextChanged += (sender, args) => RefreshMrirwDoseHint();
+            txtTarget.TextChanged += (sender, args) => RefreshMrirwDoseHint();
             txtApplicationDate.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtBbch.TextChanged += (sender, args) => RefreshBbchLabelHint();
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
@@ -211,6 +215,15 @@ namespace AgOpenGPS
                 if (!isSettingGpsEstimatedArea) gpsAreaEstimateApplied = false;
             };
             AddField(fields, "Dawka na hektar", txtDose, "wartość z etykiety");
+            lblDoseHint.AutoSize = true;
+            lblDoseHint.MaximumSize = new System.Drawing.Size(Math.Max(320, ClientSize.Width - 48), 0);
+            lblDoseHint.ForeColor = System.Drawing.Color.DarkSlateBlue;
+            lblDoseHint.Text = "Dawka z rejestru MRiRW pojawi się po dopasowaniu preparatu, uprawy i agrofaga.";
+            lblDoseHint.Margin = new Padding(3, 0, 3, 6);
+            fields.Controls.Add(lblDoseHint, 0, fields.RowCount);
+            fields.SetColumnSpan(lblDoseHint, 2);
+            fields.RowCount++;
+            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             cmbDoseUnit.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbDoseUnit.Items.AddRange(new object[] { "l/ha", "kg/ha", "ml/ha", "g/ha" });
             cmbDoseUnit.SelectedIndex = 0;
@@ -1310,6 +1323,60 @@ namespace AgOpenGPS
             {
                 lblBbchHint.Text = "Nie można odczytać zakresu BBCH z lokalnej bazy etykiet: " + ex.Message;
                 lblBbchHint.ForeColor = System.Drawing.Color.DarkRed;
+            }
+        }
+
+        private void RefreshMrirwDoseHint()
+        {
+            string product = (txtProduct.Text ?? "").Trim();
+            string crop = (txtCrop.Text ?? "").Trim();
+            string target = (txtTarget.Text ?? "").Trim();
+            if (product.Length == 0 || crop.Length == 0 || target.Length == 0)
+            {
+                lblDoseHint.Text = "Dawka z rejestru MRiRW pojawi się po dopasowaniu preparatu, uprawy i agrofaga.";
+                lblDoseHint.ForeColor = System.Drawing.Color.DarkSlateBlue;
+                return;
+            }
+
+            try
+            {
+                var matches = AgroChemMrirwCatalog.Load().Where(item =>
+                    string.Equals((item.ProductName ?? "").Trim(), product, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((item.Crop ?? "").Trim(), crop, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((item.Target ?? "").Trim(), target, StringComparison.OrdinalIgnoreCase)).ToList();
+
+                if (matches.Count == 0)
+                {
+                    lblDoseHint.Text = "Rejestr MRiRW: brak dokładnego dopasowania preparatu, uprawy i agrofaga. Dawka nie została potwierdzona.";
+                    lblDoseHint.ForeColor = System.Drawing.Color.DarkRed;
+                    return;
+                }
+
+                if (matches.Count > 1)
+                {
+                    lblDoseHint.Text = "Rejestr MRiRW: znaleziono " + matches.Count.ToString(CultureInfo.CurrentCulture) +
+                        " pasujących zastosowań. Wybierz właściwe zezwolenie w wynikach wyszukiwania; dawka nie została potwierdzona.";
+                    lblDoseHint.ForeColor = System.Drawing.Color.DarkRed;
+                    return;
+                }
+
+                AgroChemMrirwUseRecord match = matches[0];
+                string expiry = match.UseEndDate.HasValue
+                    ? match.UseEndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    : "brak daty";
+                lblDoseHint.Text = "Rejestr MRiRW — dawka/zapis źródłowy: " +
+                    (string.IsNullOrWhiteSpace(match.DoseText) ? "brak danych" : match.DoseText) +
+                    " | termin: " + (string.IsNullOrWhiteSpace(match.TimingText) ? "brak danych" : match.TimingText) +
+                    " | zezwolenie: " + (match.AuthorizationNumber ?? "brak") +
+                    " | stosowanie do: " + expiry +
+                    ". To informacja z rejestru zastosowań, nie automatyczne potwierdzenie pełnej etykiety.";
+                lblDoseHint.ForeColor = string.IsNullOrWhiteSpace(match.DoseText)
+                    ? System.Drawing.Color.DarkRed : System.Drawing.Color.DarkSlateBlue;
+            }
+            catch (Exception ex)
+            {
+                lblDoseHint.Text = "Nie można odczytać danych dawek z rejestru MRiRW: " + ex.Message;
+                lblDoseHint.ForeColor = System.Drawing.Color.DarkRed;
             }
         }
 
