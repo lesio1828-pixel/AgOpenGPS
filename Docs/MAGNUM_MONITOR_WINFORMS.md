@@ -135,4 +135,10 @@ Run with `MagnumMonitorSimulator.exe COM11` for changing synthetic readings, `Ma
 
 For a virtual pair such as COM10 <-> COM11, run the simulator on one endpoint and select the other endpoint in the AgOpenGPS monitor. Both processes must not attempt to open the same COM endpoint.
 
-**Validation status:** GitHub Actions run [#48756785786](https://github.com/lesio1828-pixel/AgOpenGPS/actions/runs/48756785786) completed successfully on a Windows runner. MSBuild compiled the standalone .NET Framework 4.8 simulator, and the workflow verified that the expected executable was produced. The complete AgOpenGPS solution and the updated WinForms chart have not yet been confirmed by a full build, and no live virtual-COM session has yet been run. All generated values are synthetic. This test cannot establish sensor compatibility, electrical safety, or calibration on the Magnum 7230.
+**Validation status:**
+- GitHub Actions run [#48756979280](https://github.com/lesio1828-pixel/AgOpenGPS/actions/runs/48756979280) completed successfully on Windows. The existing AgOpenGPS workflow completed its Build, Test, Publish, and Upload artifact steps.
+- GitHub Actions run [#48756978796](https://github.com/lesio1828-pixel/AgOpenGPS/actions/runs/48756978796) completed successfully. The dedicated Windows workflow restored and built the complete `AgOpenGPS.sln`, built the standalone simulator, and verified its EXE.
+- The AgOpenGPS publish artifact was downloaded and its ZIP contents checked. It contains `AgOpenGPS.exe` and the supporting application files.
+- No live virtual-COM session has yet been run. All simulator values are synthetic; CI cannot establish sensor compatibility, electrical safety, or calibration on the Magnum 7230.
+
+**Base-version note:** this feature branch was created from the repository's `geoportal-6.8.6-clean` branch as a provisional base. It is not yet verified as identical to the user's local AgOpenGPS 6.9.0 clean source tree. Before merging or deploying into that local installation, compare against the exact 6.9.0 source.
