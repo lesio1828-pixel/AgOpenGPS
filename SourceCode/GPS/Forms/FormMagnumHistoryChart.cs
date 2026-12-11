@@ -15,11 +15,24 @@ namespace AgOpenGPS.Forms
     /// </summary>
     internal sealed class FormMagnumHistoryChart : Form
     {
+        private const long MaximumInitialHistoryBytes = 8L * 1024L * 1024L;
+        private const int MaximumPointsPerSeries = 500;
+
         private readonly string csvPath;
         private readonly Chart historyChart;
         private readonly Label statusLabel;
         private readonly ComboBox parameterSelector;
         private readonly System.Windows.Forms.Timer refreshTimer;
+
+        // Keep only the points needed by the chart. After the initial bounded read,
+        // refreshes process only newly appended complete CSV lines.
+        private readonly Queue<DataPoint> temperatures = new Queue<DataPoint>();
+        private readonly Queue<DataPoint> rpms = new Queue<DataPoint>();
+        private readonly Queue<DataPoint> voltages = new Queue<DataPoint>();
+        private readonly Queue<DataPoint> fuels = new Queue<DataPoint>();
+        private readonly Queue<DataPoint> transmissionTemperatures = new Queue<DataPoint>();
+        private long lastReadPosition;
+        private bool historyInitialized;
 
         public FormMagnumHistoryChart(string historyPath)
         {
@@ -172,55 +185,28 @@ namespace AgOpenGPS.Forms
 
         private void RefreshHistory()
         {
-            var temperatures = new Queue<DataPoint>();
-            var rpms = new Queue<DataPoint>();
-            var voltages = new Queue<DataPoint>();
-            var fuels = new Queue<DataPoint>();
-            var transmissionTemperatures = new Queue<DataPoint>();
-
             try
             {
                 if (!File.Exists(csvPath))
                 {
                     statusLabel.Text = "Brak pliku historii. Wykres pojawi się po otrzymaniu pierwszych danych.";
+                    ResetHistory();
                     ClearSeries();
                     return;
                 }
 
                 using (var stream = new FileStream(csvPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                using (var reader = new StreamReader(stream, Encoding.UTF8, true))
                 {
-                    string line;
-                    bool headerSkipped = false;
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        if (!headerSkipped)
-                        {
-                            headerSkipped = true;
-                            continue;
-                        }
+                    long fileLength = stream.Length;
+                    if (!historyInitialized || fileLength < lastReadPosition)
+                        InitializeReadPosition(stream, fileLength);
+                    else
+                        stream.Position = lastReadPosition;
 
-                        List<string> fields = ParseCsvLine(line);
-                        if (fields.Count < 7)
-                            continue;
-
-                        DateTime timestamp;
-                        if (!DateTime.TryParse(fields[0], CultureInfo.InvariantCulture,
-                                DateTimeStyles.RoundtripKind, out timestamp))
-                            continue;
-
-                        double value;
-                        if (TryValue(fields[2], -40, 200, out value))
-                            AddRecent(temperatures, timestamp, value);
-                        if (TryValue(fields[1], 0, 4000, out value))
-                            AddRecent(rpms, timestamp, value);
-                        if (TryValue(fields[3], 0, 40, out value))
-                            AddRecent(voltages, timestamp, value);
-                        if (TryValue(fields[4], 0, 100, out value))
-                            AddRecent(fuels, timestamp, value);
-                        if (TryValue(fields[6], -40, 200, out value))
-                            AddRecent(transmissionTemperatures, timestamp, value);
-                    }
+                    // Snapshot the available length. If the monitor appends while this
+                    // pass is running, the next timer tick will pick up the new bytes.
+                    long availableLength = stream.Length;
+                    ReadCompleteLines(stream, availableLength);
                 }
 
                 ReplacePoints("Temperatura silnika", temperatures);
@@ -229,18 +215,105 @@ namespace AgOpenGPS.Forms
                 ReplacePoints("Poziom paliwa", fuels);
                 ReplacePoints("Temperatura skrzyni", transmissionTemperatures);
 
-                statusLabel.Text = "Zapisane próbki (maks. 500 na parametr): temp. silnika " +
+                statusLabel.Text = "Próbki w pamięci (maks. 500 na parametr): temp. silnika " +
                     temperatures.Count.ToString(CultureInfo.InvariantCulture) + ", obroty " +
                     rpms.Count.ToString(CultureInfo.InvariantCulture) + ", napięcie " +
                     voltages.Count.ToString(CultureInfo.InvariantCulture) + ", paliwo " +
                     fuels.Count.ToString(CultureInfo.InvariantCulture) + ", skrzynia " +
                     transmissionTemperatures.Count.ToString(CultureInfo.InvariantCulture) +
-                    ". Odświeżanie co 5 sekund.";
+                    ". Odczyt przyrostowy co 5 sekund.";
             }
             catch (Exception ex)
             {
                 statusLabel.Text = "Nie można odczytać historii: " + ex.Message;
             }
+        }
+
+        private void InitializeReadPosition(FileStream stream, long fileLength)
+        {
+            ResetHistory();
+
+            long startPosition = Math.Max(0, fileLength - MaximumInitialHistoryBytes);
+            if (startPosition == 0)
+            {
+                stream.Position = 0;
+                lastReadPosition = 0;
+            }
+            else
+            {
+                // Start after the first LF found in the partial first line. This avoids
+                // trying to parse a CSV row cut in half by the bounded initial window.
+                stream.Position = startPosition;
+                while (stream.Position < fileLength)
+                {
+                    int value = stream.ReadByte();
+                    if (value == '\n')
+                        break;
+                }
+                lastReadPosition = stream.Position;
+            }
+
+            historyInitialized = true;
+        }
+
+        private void ReadCompleteLines(FileStream stream, long availableLength)
+        {
+            stream.Position = lastReadPosition;
+            long lineStartPosition = stream.Position;
+            using (var lineBuffer = new MemoryStream())
+            {
+                while (stream.Position < availableLength)
+                {
+                    int next = stream.ReadByte();
+                    if (next < 0)
+                        break;
+
+                    if (next == '\n')
+                    {
+                        string line = Encoding.UTF8.GetString(lineBuffer.ToArray()).TrimEnd('\r');
+                        lineBuffer.SetLength(0);
+
+                        // The file header is skipped only when reading from byte zero.
+                        if (lineStartPosition != 0)
+                            ProcessCsvLine(line);
+
+                        lineStartPosition = stream.Position;
+                        lastReadPosition = stream.Position;
+                    }
+                    else
+                    {
+                        lineBuffer.WriteByte((byte)next);
+                    }
+                }
+
+                // Keep the offset at the beginning of a partial row. It will be read
+                // again when the next timer tick sees the completed LF-terminated row.
+                lastReadPosition = lineBuffer.Length > 0 ? lineStartPosition : stream.Position;
+            }
+        }
+
+        private void ProcessCsvLine(string line)
+        {
+            List<string> fields = ParseCsvLine(line);
+            if (fields.Count < 7)
+                return;
+
+            DateTime timestamp;
+            if (!DateTime.TryParse(fields[0], CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out timestamp))
+                return;
+
+            double value;
+            if (TryValue(fields[2], -40, 200, out value))
+                AddRecent(temperatures, timestamp, value);
+            if (TryValue(fields[1], 0, 4000, out value))
+                AddRecent(rpms, timestamp, value);
+            if (TryValue(fields[3], 0, 40, out value))
+                AddRecent(voltages, timestamp, value);
+            if (TryValue(fields[4], 0, 100, out value))
+                AddRecent(fuels, timestamp, value);
+            if (TryValue(fields[6], -40, 200, out value))
+                AddRecent(transmissionTemperatures, timestamp, value);
         }
 
         private static bool TryValue(string text, double minimum, double maximum, out double value)
@@ -253,7 +326,7 @@ namespace AgOpenGPS.Forms
         private static void AddRecent(Queue<DataPoint> points, DateTime timestamp, double value)
         {
             points.Enqueue(new DataPoint(timestamp.ToOADate(), value));
-            while (points.Count > 500)
+            while (points.Count > MaximumPointsPerSeries)
                 points.Dequeue();
         }
 
@@ -263,6 +336,17 @@ namespace AgOpenGPS.Forms
             series.Points.Clear();
             foreach (DataPoint point in points)
                 series.Points.Add(point);
+        }
+
+        private void ResetHistory()
+        {
+            temperatures.Clear();
+            rpms.Clear();
+            voltages.Clear();
+            fuels.Clear();
+            transmissionTemperatures.Clear();
+            lastReadPosition = 0;
+            historyInitialized = false;
         }
 
         private void ClearSeries()
