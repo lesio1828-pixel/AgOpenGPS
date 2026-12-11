@@ -46,6 +46,7 @@ namespace AgOpenGPS.Forms
         private string currentAlarm;
         private DateTime? lastTelemetryReceivedUtc;
         private string reconnectPortName;
+        private string preferredPortName;
         private bool reconnectEnabled;
         private bool reconnectInProgress;
         private bool staleDataDisplayed;
@@ -100,6 +101,7 @@ namespace AgOpenGPS.Forms
                 BackColor = BackColor
             };
             portSelector = new ComboBox { Width = 105, DropDownStyle = ComboBoxStyle.DropDownList };
+            portSelector.SelectedIndexChanged += (sender, args) => SavePortSettings();
             connectButton = new Button { Text = "Połącz", Width = 90, Height = 30 };
             connectButton.Click += ConnectButton_Click;
             var refreshButton = new Button { Text = "Odśwież COM", Width = 105, Height = 30 };
@@ -156,7 +158,51 @@ namespace AgOpenGPS.Forms
             engineAlarmLimit.ValueChanged += AlarmSettingsChanged;
             voltageAlarmLimit.ValueChanged += AlarmSettingsChanged;
             fuelAlarmLimit.ValueChanged += AlarmSettingsChanged;
+            LoadPortSettings();
             RefreshPorts();
+        }
+
+        private string PortSettingsPath
+        {
+            get { return Path.Combine(Application.UserAppDataPath, "MagnumMonitorPort.xml"); }
+        }
+
+        private void LoadPortSettings()
+        {
+            try
+            {
+                if (!File.Exists(PortSettingsPath))
+                    return;
+                XElement root = XElement.Load(PortSettingsPath);
+                preferredPortName = ((string)root.Element("PortName") ?? string.Empty).Trim();
+            }
+            catch (Exception ex)
+            {
+                connectionValue.Text = "BŁĄD ODCZYTU PORTU COM: " + ex.Message;
+                connectionValue.ForeColor = Color.Orange;
+            }
+        }
+
+        private void SavePortSettings()
+        {
+            try
+            {
+                string selected = portSelector.SelectedItem as string;
+                if (!string.IsNullOrWhiteSpace(selected))
+                    preferredPortName = selected;
+                if (string.IsNullOrWhiteSpace(preferredPortName))
+                    return;
+                Directory.CreateDirectory(Application.UserAppDataPath);
+                new XElement("MagnumMonitorPort", new XElement("PortName", preferredPortName)).Save(PortSettingsPath);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && connectionValue != null)
+                {
+                    connectionValue.Text = "BŁĄD ZAPISU PORTU COM: " + ex.Message;
+                    connectionValue.ForeColor = Color.Orange;
+                }
+            }
         }
 
         private void ShowHistoryChart()
@@ -386,6 +432,8 @@ namespace AgOpenGPS.Forms
             portSelector.Items.AddRange(ports);
             if (!string.IsNullOrEmpty(selected) && portSelector.Items.Contains(selected))
                 portSelector.SelectedItem = selected;
+            else if (!string.IsNullOrEmpty(preferredPortName) && portSelector.Items.Contains(preferredPortName))
+                portSelector.SelectedItem = preferredPortName;
             else if (portSelector.Items.Count > 0)
                 portSelector.SelectedIndex = 0;
         }
@@ -424,6 +472,8 @@ namespace AgOpenGPS.Forms
                 return;
             }
 
+            preferredPortName = portName;
+            SavePortSettings();
             reconnectPortName = portName;
             reconnectEnabled = true;
             reconnectTimer.Stop();
@@ -584,6 +634,7 @@ namespace AgOpenGPS.Forms
             reconnectEnabled = false;
             reconnectTimer.Stop();
             SaveAlarmSettings();
+            SavePortSettings();
             SaveEngineHours();
             if (historyChart != null && !historyChart.IsDisposed) historyChart.Close();
             reconnectTimer.Dispose();
