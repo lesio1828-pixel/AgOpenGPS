@@ -26,11 +26,12 @@ namespace AgOpenGPS.MagnumMonitor
 
     /// <summary>
     /// Decoder for the newline-delimited JSON protocol used by the Magnum USB adapter.
-    /// Accepted messages: hello (protocol 1) and telemetry.
+    /// Accepted messages: hello from the expected device (protocol 1) and telemetry.
     /// </summary>
     internal static class MagnumTelemetryProtocol
     {
         private const int MaximumLineLength = 4096;
+        private const string ExpectedDevice = "magnum-monitor";
         private static readonly JavaScriptSerializer Serializer = new JavaScriptSerializer();
 
         public static bool TryParse(string line, out MagnumProtocolMessage message, out string error)
@@ -63,10 +64,17 @@ namespace AgOpenGPS.MagnumMonitor
                         return false;
                     }
 
+                    string device = GetString(values, "device");
+                    if (!string.Equals(device, ExpectedDevice, StringComparison.Ordinal))
+                    {
+                        error = "Nieprawidłowa identyfikacja urządzenia. Oczekiwano magnum-monitor.";
+                        return false;
+                    }
+
                     message = new MagnumProtocolMessage
                     {
                         Type = type,
-                        Device = GetString(values, "device"),
+                        Device = device,
                         Protocol = protocol
                     };
                     return true;
