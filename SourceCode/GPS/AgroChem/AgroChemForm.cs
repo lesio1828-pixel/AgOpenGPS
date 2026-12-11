@@ -103,6 +103,7 @@ namespace AgOpenGPS
             };
             RefreshGpsContext();
             RefreshCatalogStatus();
+            RefreshMrirwDoseHint();
             Shown += async (sender, args) => await RefreshMrirwDataAsync();
             if (gps.isBtnAutoSteerOn) OnAutoSteerStateChanged(true);
         }
@@ -801,6 +802,7 @@ namespace AgOpenGPS
                 var bundle = await AgroChemMrirwAutoSync.DownloadFullBundleAsync(progress);
                 AgroChemMrirwCatalog.Replace(bundle.UseRecords, bundle.ProductNames);
                 RefreshCatalogStatus();
+                RefreshMrirwDoseHint();
                 txtMrirwResults.Text =
                     "AKTUALIZACJA MRiRW ZAKOŃCZONA\r\n" +
                     "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\r\n" +
