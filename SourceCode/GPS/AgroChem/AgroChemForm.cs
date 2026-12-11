@@ -319,6 +319,37 @@ namespace AgOpenGPS
             resultPanel.Controls.Add(txtMrirwResults, 0, 2);
             root.Controls.Add(resultPanel, 0, 4);
 
+            var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
+            var btnKeyboard = new Button { Text = "Klawiatura", Width = 130, Height = 42 };
+            btnKeyboard.Click += (sender, args) => ShowTouchKeyboard();
+            var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
+            btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
+            var btnExportRecords = new Button { Text = "EKSPORT CSV – zapisz ewidencję", Width = 245, Height = 48 };
+            var btnExportXlsx = new Button { Text = "EKSPORT XLSX – zapisz ewidencję", Width = 245, Height = 48 };
+            var btnReuseLast = new Button { Text = "Wczytaj ostatni zabieg", Width = 195, Height = 42 };
+            var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
+            var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
+            var btnImport = new Button { Text = "Importuj bazę etykiet CSV", Width = 220, Height = 46 };
+            var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
+            var btnImportMrirw = new Button { Text = "IMPORT CSV MRiRW – WCZYTAJ PLIK", Width = 290, Height = 50 };
+            var btnSearchMrirw = new Button { Text = "Szukaj w bazie MRiRW", Width = 185, Height = 42 };
+            var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 185, Height = 42 };
+            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };
+
+            btnClose.Click += (s, e) => Close();
+            btnCalculate.Click += (s, e) => Calculate();
+            btnSave.Click += (s, e) => SaveRecord();
+            btnImport.Click += (s, e) => ImportCatalog();
+            btnValidate.Click += (s, e) => ValidateCurrentUse();
+            btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
+            btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
+            btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
+            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
+            btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
+            btnImportLabelZip.Click += (s, e) => ImportMrirwLabelZip();
+            btnSearchLabelPdf.Click += (s, e) => SearchImportedLabelPdfs();
+            btnOpenLabelPdf.Click += (s, e) => OpenBestLabelPdf();
+
             // Group secondary actions into tabs so the right side stays compact.
             var actionTabs = new TabControl
             {
