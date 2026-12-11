@@ -112,3 +112,5 @@ The current implementation does not yet include a chart or a CSV export button: 
 ### Live engine temperature history chart
 
 The monitor's connection row includes a **Wykres temp.** control. It opens a separate WinForms chart window without changing the AgOpenGPS main toolbar or speedometer. The chart reads `MagnumMonitorTelemetry.csv`, plots valid coolant-temperature samples against their UTC timestamps, and refreshes every five seconds. It displays up to the latest 500 valid temperature samples. Missing temperature values are skipped rather than plotted as zero. The chart can be open while the monitor continues appending to the CSV file; the reader allows shared access. Closing the monitor also closes the chart window.
+
+The history chart also plots engine RPM as a second line using a separate right-hand vertical axis (rpm), while coolant temperature remains on the left-hand axis (°C). Both series use the same time axis, so the operator can compare warm-up and engine-speed changes without mixing units. The CSV reader supports quoted fields and escaped quotation marks and skips missing or out-of-range values.
