@@ -1,0 +1,106 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace AgOpenGPS.Forms
+{
+    /// <summary>
+    /// Shared module window. AgroChem GPS and Magnum Monitor remain independent
+    /// modules but are presented as tabs in one place inside AgOpenGPS.
+    /// </summary>
+    internal sealed class FormAgroChemModules : Form
+    {
+        private readonly TabControl moduleTabs;
+        private readonly AgroChemForm agroChemForm;
+        private readonly FormMagnumMonitor magnumMonitor;
+        private bool closingChildren;
+
+        public FormAgroChemModules(FormGPS owner, bool selectMagnumMonitor)
+        {
+            if (owner == null)
+                throw new ArgumentNullException(nameof(owner));
+
+            Name = "FormAgroChemModules";
+            Text = "Moduły AgOpenGPS";
+            StartPosition = FormStartPosition.CenterParent;
+            MinimumSize = new Size(760, 520);
+            Size = new Size(1100, 760);
+            ShowInTaskbar = false;
+
+            moduleTabs = new TabControl
+            {
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 11F),
+                Padding = new Point(16, 8)
+            };
+
+            var agroChemPage = new TabPage("AgroChem GPS");
+            var magnumPage = new TabPage("Magnum Monitor");
+
+            agroChemForm = new AgroChemForm(owner);
+            EmbedForm(agroChemForm, agroChemPage);
+
+            magnumMonitor = new FormMagnumMonitor();
+            EmbedForm(magnumMonitor, magnumPage);
+
+            moduleTabs.TabPages.Add(agroChemPage);
+            moduleTabs.TabPages.Add(magnumPage);
+            moduleTabs.SelectedIndex = selectMagnumMonitor ? 1 : 0;
+
+            Controls.Add(moduleTabs);
+            FormClosing += FormAgroChemModules_FormClosing;
+        }
+
+        public void SelectModule(bool selectMagnumMonitor)
+        {
+            if (IsDisposed)
+                return;
+
+            moduleTabs.SelectedIndex = selectMagnumMonitor ? 1 : 0;
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Normal;
+            Show();
+            BringToFront();
+            Activate();
+        }
+
+        private static void EmbedForm(Form child, TabPage page)
+        {
+            child.TopLevel = false;
+            child.FormBorderStyle = FormBorderStyle.None;
+            child.ShowInTaskbar = false;
+            child.Dock = DockStyle.Fill;
+            page.Controls.Add(child);
+            child.Show();
+        }
+
+        private void FormAgroChemModules_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (closingChildren)
+                return;
+
+            closingChildren = true;
+
+            if (agroChemForm != null && !agroChemForm.IsDisposed)
+            {
+                agroChemForm.Close();
+                if (!agroChemForm.IsDisposed)
+                {
+                    // AgroChem may cancel closing while a GPS measurement is active.
+                    e.Cancel = true;
+                    closingChildren = false;
+                    return;
+                }
+            }
+
+            if (magnumMonitor != null && !magnumMonitor.IsDisposed)
+                magnumMonitor.Close();
+
+            if (magnumMonitor != null && !magnumMonitor.IsDisposed)
+            {
+                e.Cancel = true;
+                closingChildren = false;
+            }
+        }
+    }
+}
