@@ -22,6 +22,12 @@ namespace AgOpenGPS.Forms
         private readonly Label oilPressureValue;
         private readonly Label transmissionTempValue;
         private readonly Label lastUpdateValue;
+        private readonly Label engineHoursValue;
+        private double engineHours;
+        private DateTime? previousEngineSampleUtc;
+        private bool previousEngineWasRunning;
+        private DateTime lastEngineHoursSaveUtc = DateTime.UtcNow;
+        private const int EngineRunningRpmThreshold = 500;
         private readonly ComboBox portSelector;
         private readonly Button connectButton;
         private readonly MagnumSerialClient serialClient;
@@ -72,15 +78,15 @@ namespace AgOpenGPS.Forms
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
-                RowCount = 9,
+                RowCount = 11,
                 Padding = new Padding(14),
                 BackColor = BackColor
             };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52F));
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48F));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
-            for (int i = 0; i < 8; i++)
-                root.RowStyles.Add(new RowStyle(SizeType.Percent, 12.5F));
+            for (int i = 0; i < 10; i++)
+                root.RowStyles.Add(new RowStyle(SizeType.Percent, 10F));
 
             Controls.Add(root);
 
@@ -111,6 +117,7 @@ namespace AgOpenGPS.Forms
             oilPressureValue = AddRow(root, 6, "STYK CIŚNIENIA OLEJU", "Nieznane", false);
             transmissionTempValue = AddRow(root, 7, "TEMPERATURA SKRZYNI", "— °C", false);
             lastUpdateValue = AddRow(root, 8, "OSTATNI ODCZYT", "—", false);
+            engineHoursValue = AddRow(root, 9, "MOTOGODZINY (RPM > 500)", "0,00 h", false);
             var alarmPanel = new GroupBox { Text = "Alarmy (progi domyślnie wyłączone)", Dock = DockStyle.Fill, ForeColor = Color.Gold };
             var alarmLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4, Padding = new Padding(6) };
             alarmLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52F));
@@ -130,7 +137,7 @@ namespace AgOpenGPS.Forms
             acknowledgeAlarm.Click += (sender, args) => { alarmAcknowledged = true; acknowledgeAlarm.Enabled = false; alarmStatus.Text = "Potwierdzono: " + currentAlarm; alarmStatus.ForeColor = Color.Gold; };
             alarmLayout.Controls.Add(alarmStatus, 0, 3); alarmLayout.SetColumnSpan(alarmStatus, 2); alarmLayout.Controls.Add(acknowledgeAlarm, 2, 3);
             alarmPanel.Controls.Add(alarmLayout);
-            root.Controls.Add(alarmPanel, 0, 9); root.SetColumnSpan(alarmPanel, 2);
+            root.Controls.Add(alarmPanel, 0, 10); root.SetColumnSpan(alarmPanel, 2);
             engineAlarmEnabled.CheckedChanged += (sender, args) => EvaluateAlarms();
             voltageAlarmEnabled.CheckedChanged += (sender, args) => EvaluateAlarms();
             fuelAlarmEnabled.CheckedChanged += (sender, args) => EvaluateAlarms();
@@ -138,6 +145,7 @@ namespace AgOpenGPS.Forms
             voltageAlarmLimit.ValueChanged += (sender, args) => EvaluateAlarms();
             fuelAlarmLimit.ValueChanged += (sender, args) => EvaluateAlarms();
             LoadAlarmSettings();
+            LoadEngineHours();
             engineAlarmEnabled.CheckedChanged += AlarmSettingsChanged;
             voltageAlarmEnabled.CheckedChanged += AlarmSettingsChanged;
             fuelAlarmEnabled.CheckedChanged += AlarmSettingsChanged;
@@ -145,6 +153,107 @@ namespace AgOpenGPS.Forms
             voltageAlarmLimit.ValueChanged += AlarmSettingsChanged;
             fuelAlarmLimit.ValueChanged += AlarmSettingsChanged;
             RefreshPorts();
+        }
+
+        private string EngineHoursPath
+        {
+            get { return Path.Combine(Application.UserAppDataPath, "MagnumMonitorEngineHours.xml"); }
+        }
+
+        private string TelemetryCsvPath
+        {
+            get { return Path.Combine(Application.UserAppDataPath, "MagnumMonitorTelemetry.csv"); }
+        }
+
+        private void LoadEngineHours()
+        {
+            try
+            {
+                string path = EngineHoursPath;
+                if (!File.Exists(path)) return;
+                XElement root = XElement.Load(path);
+                double stored;
+                if (double.TryParse((string)root.Element("Hours"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out stored) &&
+                    !double.IsNaN(stored) && !double.IsInfinity(stored) && stored >= 0)
+                    engineHours = stored;
+                engineHoursValue.Text = engineHours.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture) + " h";
+            }
+            catch (Exception ex)
+            {
+                connectionValue.Text = "BŁĄD ODCZYTU MOTOGODZIN: " + ex.Message;
+                connectionValue.ForeColor = Color.Orange;
+            }
+        }
+
+        private void UpdateEngineHours(MagnumTelemetry telemetry)
+        {
+            bool running = telemetry.EngineRpm.HasValue && telemetry.EngineRpm.Value >= EngineRunningRpmThreshold;
+            DateTime sampleUtc = telemetry.ReceivedAtUtc;
+            if (previousEngineSampleUtc.HasValue && previousEngineWasRunning && running)
+            {
+                double seconds = (sampleUtc - previousEngineSampleUtc.Value).TotalSeconds;
+                // Only count short, continuous telemetry intervals; gaps are not assumed to be engine runtime.
+                if (seconds > 0 && seconds <= 3.0)
+                    engineHours += seconds / 3600.0;
+            }
+            previousEngineSampleUtc = sampleUtc;
+            previousEngineWasRunning = running;
+            engineHoursValue.Text = engineHours.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture) + " h";
+            if ((DateTime.UtcNow - lastEngineHoursSaveUtc).TotalMinutes >= 1)
+                SaveEngineHours();
+        }
+
+        private void SaveEngineHours()
+        {
+            try
+            {
+                Directory.CreateDirectory(Application.UserAppDataPath);
+                new XElement("MagnumMonitorEngineHours",
+                    new XElement("Hours", engineHours.ToString("R", System.Globalization.CultureInfo.InvariantCulture)))
+                    .Save(EngineHoursPath);
+                lastEngineHoursSaveUtc = DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && connectionValue != null)
+                {
+                    connectionValue.Text = "BŁĄD ZAPISU MOTOGODZIN: " + ex.Message;
+                    connectionValue.ForeColor = Color.Orange;
+                }
+            }
+        }
+
+        private void AppendTelemetryCsv(MagnumTelemetry telemetry)
+        {
+            try
+            {
+                string path = TelemetryCsvPath;
+                Directory.CreateDirectory(Application.UserAppDataPath);
+                bool writeHeader = !File.Exists(path) || new FileInfo(path).Length == 0;
+                using (var writer = new StreamWriter(path, true, System.Text.Encoding.UTF8))
+                {
+                    if (writeHeader)
+                        writer.WriteLine("timestamp_utc,rpm,engine_temp_c,battery_v,fuel_pct,oil_switch,transmission_temp_c");
+                    writer.WriteLine(string.Join(",", Csv(telemetry.ReceivedAtUtc.ToString("o", System.Globalization.CultureInfo.InvariantCulture)),
+                        Csv(telemetry.EngineRpm.HasValue ? telemetry.EngineRpm.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : null),
+                        Csv(telemetry.EngineTemperatureC.HasValue ? telemetry.EngineTemperatureC.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : null),
+                        Csv(telemetry.BatteryVoltage.HasValue ? telemetry.BatteryVoltage.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : null),
+                        Csv(telemetry.FuelLevelPercent.HasValue ? telemetry.FuelLevelPercent.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : null),
+                        Csv(telemetry.OilPressureSwitchOn.HasValue ? telemetry.OilPressureSwitchOn.Value.ToString() : null),
+                        Csv(telemetry.TransmissionTemperatureC.HasValue ? telemetry.TransmissionTemperatureC.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : null)));
+                }
+            }
+            catch (Exception ex)
+            {
+                connectionValue.Text = "BŁĄD ZAPISU HISTORII: " + ex.Message;
+                connectionValue.ForeColor = Color.Orange;
+            }
+        }
+
+        private static string Csv(string value)
+        {
+            if (value == null) return string.Empty;
+            return "\\\"" + value.Replace("\\\"", "\\\"\\\"") + "\\\"";
         }
 
         private string AlarmSettingsPath
@@ -403,6 +512,8 @@ namespace AgOpenGPS.Forms
 
             lastTelemetryReceivedUtc = telemetry.ReceivedAtUtc;
             staleDataDisplayed = false;
+            UpdateEngineHours(telemetry);
+            AppendTelemetryCsv(telemetry);
             hasReceivedTelemetry = true;
             UpdateTelemetry(true, telemetry.EngineRpm, telemetry.EngineTemperatureC,
                 telemetry.BatteryVoltage, telemetry.FuelLevelPercent,
