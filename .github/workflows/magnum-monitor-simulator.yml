@@ -33,6 +33,21 @@ jobs:
       - name: Build simulator
         run: msbuild .\Tools\MagnumMonitorSimulator\MagnumMonitorSimulator.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
 
+      - name: Build protocol tests
+        run: msbuild .\\Tools\\MagnumMonitorProtocolTests\\MagnumMonitorProtocolTests.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
+
+      - name: Run protocol tests
+        shell: pwsh
+        run: |
+          $testExecutable = ".\\Tools\\MagnumMonitorProtocolTests\\bin\\Release\\MagnumMonitorProtocolTests.exe"
+          if (-not (Test-Path $testExecutable)) {
+            throw "Magnum Monitor protocol test executable was not produced."
+          }
+          & $testExecutable
+          if ($LASTEXITCODE -ne 0) {
+            throw "Magnum Monitor protocol tests failed."
+          }
+
       - name: Verify simulator executable
         shell: pwsh
         run: |
