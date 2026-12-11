@@ -425,15 +425,14 @@ namespace AgOpenGPS
             btnGpsStop.Width = 160;
             Controls.Add(gpsMeasurePanel);
             gpsMeasurePanel.BringToFront();
+            BackColor = System.Drawing.SystemColors.Control;
+            ForeColor = System.Drawing.SystemColors.ControlText;
+            Font = new System.Drawing.Font("Tahoma", 9.5F);
             ApplyAgOpenControlStyle(this);
         }
 
         private static void ApplyAgOpenControlStyle(Control parent)
         {
-            parent.BackColor = System.Drawing.SystemColors.Control;
-            parent.ForeColor = System.Drawing.SystemColors.ControlText;
-            parent.Font = new System.Drawing.Font("Tahoma", 9.5F);
-
             foreach (Control control in parent.Controls)
             {
                 if (control is Button button)
