@@ -307,135 +307,67 @@ namespace AgOpenGPS
             resultPanel.Controls.Add(txtMrirwResults, 0, 2);
             root.Controls.Add(resultPanel, 0, 4);
 
-            var actions = new TableLayoutPanel
+            // Group secondary actions into tabs so the right side stays compact.
+            var actionTabs = new TabControl
             {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                ColumnCount = 1,
-                RowCount = 4,
-                Padding = new Padding(0, 8, 0, 0)
+                Dock = DockStyle.Fill,
+                Margin = new Padding(4, 8, 0, 4)
             };
+            var tabLabels = new TabPage("Etykiety");
+            var tabRecords = new TabPage("Ewidencja");
+            var tabTools = new TabPage("Narzędzia");
 
-            var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
-            var btnKeyboard = new Button { Text = "Klawiatura", Width = 130, Height = 42 };
-            btnKeyboard.Click += (sender, args) => ShowTouchKeyboard();
-            var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
-            btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
-            var btnExportRecords = new Button { Text = "EKSPORT CSV – zapisz ewidencję", Width = 245, Height = 46 };
-            btnExportRecords.Click += (sender, args) => ExportRecordsToCsv();
-            var btnExportXlsx = new Button { Text = "EKSPORT XLSX – zapisz ewidencję", Width = 255, Height = 46 };
-            btnExportXlsx.Click += (sender, args) => ExportRecordsToXlsx();
-            var btnReuseLast = new Button { Text = "Wczytaj ostatni zabieg", Width = 195, Height = 42 };
-            btnReuseLast.Click += (sender, args) => LoadLastRecordForReuse();
-            var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
-            var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
-            var btnImport = new Button { Text = "Importuj bazę etykiet CSV", Width = 220, Height = 46 };
-            var btnValidate = new Button { Text = "Sprawdź etykietę", Width = 160, Height = 42 };
-            var btnImportMrirw = new Button { Text = "IMPORT CSV MRiRW – WCZYTAJ PLIK", Width = 290, Height = 50 };
-            var btnSearchMrirw = new Button { Text = "Szukaj w bazie MRiRW", Width = 185, Height = 42 };
-            var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 185, Height = 42 };
-            var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };
-            btnClose.Click += (s, e) => Close();
-            btnCalculate.Click += (s, e) => Calculate();
-            btnSave.Click += (s, e) => SaveRecord();
-            btnImport.Click += (s, e) => ImportCatalog();
-            btnValidate.Click += (s, e) => ValidateCurrentUse();
-            btnImportMrirw.Click += (s, e) => ImportMrirwUseExport();
-            btnSearchMrirw.Click += (s, e) => SearchMrirwUseExport();
-            btnInspectXlsx.Click += (s, e) => InspectMrirwXlsx();
-            btnImportXlsx.Click += (s, e) => ImportMrirwXlsx();
-            btnFullMrirwUpdate.Click += async (s, e) => await DownloadFullMrirwDatabaseAsync();
-            btnImportLabelZip.Click += (s, e) => ImportMrirwLabelZip();
-            btnSearchLabelPdf.Click += (s, e) => SearchImportedLabelPdfs();
-            btnOpenLabelPdf.Click += (s, e) => OpenBestLabelPdf();
+            FlowLayoutPanel MakeActionPanel()
+            {
+                return new FlowLayoutPanel
+                {
+                    Dock = DockStyle.Fill,
+                    AutoScroll = true,
+                    WrapContents = false,
+                    FlowDirection = FlowDirection.TopDown,
+                    Padding = new Padding(5),
+                    Margin = new Padding(0)
+                };
+            }
 
-            var importTitle = new Label
-            {
-                Text = "IMPORT DANYCH – WCZYTUJE PLIK Z DYSKU",
-                AutoSize = true,
-                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
-                ForeColor = System.Drawing.Color.DarkGreen,
-                Margin = new Padding(3, 8, 3, 3)
-            };
-            actions.Controls.Add(importTitle, 0, 0);
-            var importPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                WrapContents = false,
-                FlowDirection = FlowDirection.TopDown,
-                Margin = new Padding(0, 0, 0, 8),
-                Padding = new Padding(0, 2, 0, 2)
-            };
+            var labelActions = MakeActionPanel();
+            var recordActions = MakeActionPanel();
+            var toolActions = MakeActionPanel();
+
             foreach (Button button in new[] { btnImportMrirw, btnFullMrirwUpdate, btnImportLabelZip,
                 btnSearchLabelPdf, btnOpenLabelPdf, btnImportXlsx, btnImport, btnInspectXlsx,
                 btnSearchMrirw, btnValidate })
             {
-                button.Width = 270;
-                button.Height = Math.Max(button.Height, 54);
-                button.Margin = new Padding(3, 3, 3, 5);
-                importPanel.Controls.Add(button);
+                button.Width = 245;
+                button.Height = 48;
+                button.Margin = new Padding(3, 3, 3, 6);
+                labelActions.Controls.Add(button);
             }
-            actions.Controls.Add(importPanel, 0, 1);
 
-            var exportTitle = new Label
+            foreach (Button button in new[] { btnSave, btnCalculate, btnReuseLast, btnExportRecords, btnExportXlsx })
             {
-                Text = "EKSPORT EWIDENCJI – ZAPISUJE DANE DO NOWEGO PLIKU",
-                AutoSize = true,
-                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
-                ForeColor = System.Drawing.Color.DarkBlue,
-                Margin = new Padding(3, 8, 3, 3)
-            };
-            actions.Controls.Add(exportTitle, 0, 2);
-            // Keep export actions in a vertical stack: on narrow tablet layouts
-            // a horizontal FlowLayoutPanel can calculate a preferred width larger
-            // than the visible client area and clip the remaining buttons.
-            var exportPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = false,
-                FlowDirection = FlowDirection.TopDown,
-                Margin = new Padding(0, 0, 0, 8),
-                Padding = new Padding(0, 2, 0, 2)
-            };
-            btnExportRecords.Width = 270;
-            btnExportRecords.Height = 50;
-            btnExportRecords.Margin = new Padding(3, 3, 3, 6);
-            btnExportXlsx.Width = 270;
-            btnExportXlsx.Height = 50;
-            btnExportXlsx.Margin = new Padding(3);
-            exportPanel.Controls.Add(btnExportRecords);
-            exportPanel.Controls.Add(btnExportXlsx);
-            actions.Controls.Add(exportPanel, 0, 3);
-
-            var otherPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = false,
-                FlowDirection = FlowDirection.TopDown,
-                Padding = new Padding(0, 2, 0, 2),
-                Margin = new Padding(0, 0, 0, 8)
-            };
-            foreach (Button button in new[] { btnKeyboard, btnClose, btnTracks, btnReuseLast, btnSave, btnCalculate })
-            {
-                button.Width = 270;
-                button.Height = Math.Max(button.Height, 50);
-                button.Margin = new Padding(3, 3, 3, 5);
-                otherPanel.Controls.Add(button);
+                button.Width = 245;
+                button.Height = 48;
+                button.Margin = new Padding(3, 3, 3, 6);
+                recordActions.Controls.Add(button);
             }
-            actions.Controls.Add(otherPanel, 0, 4);
-            actions.RowCount = 5;
-            actions.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            actions.Dock = DockStyle.Fill;
-            // Use the parent form scroll bar for the whole page. A nested
-            // scroll area here created a second narrow scrollbar on tablets.
-            actions.AutoScroll = false;
-            root.Controls.Add(actions, 1, 3);
-            root.SetRowSpan(actions, 2);
+
+            foreach (Button button in new[] { btnKeyboard, btnTracks, btnClose })
+            {
+                button.Width = 245;
+                button.Height = 48;
+                button.Margin = new Padding(3, 3, 3, 6);
+                toolActions.Controls.Add(button);
+            }
+
+            tabLabels.Controls.Add(labelActions);
+            tabRecords.Controls.Add(recordActions);
+            tabTools.Controls.Add(toolActions);
+            actionTabs.TabPages.Add(tabLabels);
+            actionTabs.TabPages.Add(tabRecords);
+            actionTabs.TabPages.Add(tabTools);
+            root.Controls.Add(actionTabs, 1, 3);
+            root.SetRowSpan(actionTabs, 2);
 
             // Only the three spray-measurement controls remain fixed at the bottom.
             gpsMeasurePanel.Dock = DockStyle.Bottom;
