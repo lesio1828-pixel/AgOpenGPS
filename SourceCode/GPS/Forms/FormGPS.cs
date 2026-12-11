@@ -103,7 +103,7 @@ namespace AgOpenGPS
         public event Action<bool> AutoSteerStateChanged;
 
         // Keep AgroChem available alongside the main guidance window.
-        private AgroChemForm agroChemForm;
+        private Forms.FormAgroChemModules agroChemModulesForm;
         private FloatingSpeedometerForm floatingSpeedometerForm;
         private FormMap geoportalMapForm;
 
@@ -374,6 +374,20 @@ namespace AgOpenGPS
             lblSpeed.Visible = false;
         }
 
+        private void ShowAgroChemModules(bool selectMagnumMonitor)
+        {
+            if (agroChemModulesForm == null || agroChemModulesForm.IsDisposed)
+            {
+                agroChemModulesForm = new Forms.FormAgroChemModules(this, selectMagnumMonitor);
+                agroChemModulesForm.FormClosed += (sender, args) => agroChemModulesForm = null;
+                agroChemModulesForm.Show(this);
+            }
+            else
+            {
+                agroChemModulesForm.SelectModule(selectMagnumMonitor);
+            }
+        }
+
         public FormGPS()
         {
             //winform initialization
@@ -419,22 +433,7 @@ namespace AgOpenGPS
             // AgroChem is an optional field tool; it does not change steering,
             // section control, or rate-controller outputs.
             var agroChemMenuItem = new ToolStripMenuItem("AgroChem GPS");
-            agroChemMenuItem.Click += (sender, args) =>
-            {
-                if (agroChemForm == null || agroChemForm.IsDisposed)
-                {
-                    agroChemForm = new AgroChemForm(this);
-                    agroChemForm.FormClosed += (formSender, formArgs) => agroChemForm = null;
-                    agroChemForm.Show(this);
-                }
-                else
-                {
-                    if (agroChemForm.WindowState == FormWindowState.Minimized)
-                        agroChemForm.WindowState = FormWindowState.Normal;
-                    agroChemForm.BringToFront();
-                    agroChemForm.Activate();
-                }
-            };
+            agroChemMenuItem.Click += (sender, args) => ShowAgroChemModules(false);
             var geoportalMenuItem = new ToolStripMenuItem("Geoportal");
             geoportalMenuItem.Click += (sender, args) =>
             {
@@ -457,24 +456,9 @@ namespace AgOpenGPS
             toolStripBtnFieldTools.DropDownItems.Add(agroChemMenuItem);
             toolStripBtnFieldTools.DropDownItems.Add(geoportalMenuItem);
 
-            // Magnum Monitor is an optional read-only telemetry module.
-            // It uses its own serial adapter and does not alter steering or implement control outputs.
+            // Magnum Monitor is shown as the second tab in the shared modules window.
             var magnumMonitorMenuItem = new ToolStripMenuItem("Magnum Monitor");
-            magnumMonitorMenuItem.Click += (sender, args) =>
-            {
-                Form existingMonitor = Application.OpenForms["FormMagnumMonitor"];
-                if (existingMonitor != null && !existingMonitor.IsDisposed)
-                {
-                    if (existingMonitor.WindowState == FormWindowState.Minimized)
-                        existingMonitor.WindowState = FormWindowState.Normal;
-                    existingMonitor.BringToFront();
-                    existingMonitor.Activate();
-                    return;
-                }
-
-                var monitor = new Forms.FormMagnumMonitor();
-                monitor.Show(this);
-            };
+            magnumMonitorMenuItem.Click += (sender, args) => ShowAgroChemModules(true);
             toolStripBtnFieldTools.DropDownItems.Add(magnumMonitorMenuItem);
 
             InitializeLanguages();
