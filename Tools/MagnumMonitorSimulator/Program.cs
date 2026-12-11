@@ -13,7 +13,8 @@ namespace MagnumMonitorSimulator
     internal enum SimulationScenario
     {
         Normal,
-        Alarms
+        Alarms,
+        Silent
     }
 
     internal static class Program
@@ -147,7 +148,7 @@ namespace MagnumMonitorSimulator
 
             while (!token.IsCancellationRequested)
             {
-                if (handshake.IsSet)
+                if (handshake.IsSet && scenario != SimulationScenario.Silent)
                 {
                     double seconds = clock.Elapsed.TotalSeconds;
                     int rpm;
@@ -224,6 +225,8 @@ namespace MagnumMonitorSimulator
 
                 if (string.Equals(args[i + 1], "alarms", StringComparison.OrdinalIgnoreCase))
                     return SimulationScenario.Alarms;
+                if (string.Equals(args[i + 1], "silent", StringComparison.OrdinalIgnoreCase))
+                    return SimulationScenario.Silent;
             }
             return SimulationScenario.Normal;
         }
