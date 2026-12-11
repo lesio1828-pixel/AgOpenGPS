@@ -542,7 +542,7 @@ namespace AgOpenGPS.Forms
                 return;
             if (InvokeRequired)
             {
-                BeginInvoke(new Action<bool, string>(SerialClient_ConnectionChanged), connected, message);
+                TryBeginInvoke(new Action<bool, string>(SerialClient_ConnectionChanged), connected, message);
                 return;
             }
 
@@ -583,7 +583,7 @@ namespace AgOpenGPS.Forms
 
             if (InvokeRequired)
             {
-                BeginInvoke(new Action<MagnumTelemetry>(SerialClient_TelemetryReceived), telemetry);
+                TryBeginInvoke(new Action<MagnumTelemetry>(SerialClient_TelemetryReceived), telemetry);
                 return;
             }
 
@@ -605,7 +605,7 @@ namespace AgOpenGPS.Forms
                 return;
             if (InvokeRequired)
             {
-                BeginInvoke(new Action<string>(SerialClient_DiagnosticReceived), message);
+                TryBeginInvoke(new Action<string>(SerialClient_DiagnosticReceived), message);
                 return;
             }
             connectionValue.Text = "BŁĄD DANYCH: " + message;
@@ -649,6 +649,24 @@ namespace AgOpenGPS.Forms
             }
         }
 
+        // Serial callbacks can arrive while the form is closing. BeginInvoke throws
+        // when the native window handle has already been destroyed; drop late updates.
+        private bool TryBeginInvoke(Delegate callback, params object[] args)
+        {
+            if (IsDisposed || Disposing || !IsHandleCreated)
+                return false;
+
+            try
+            {
+                BeginInvoke(callback, args);
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
         private void FormMagnumMonitor_FormClosed(object sender, FormClosedEventArgs e)
         {
             reconnectEnabled = false;
@@ -682,7 +700,7 @@ namespace AgOpenGPS.Forms
 
             if (InvokeRequired)
             {
-                BeginInvoke(new Action(() => UpdateTelemetry(
+                TryBeginInvoke(new Action(() => UpdateTelemetry(
                     connected, engineRpm, engineTemperatureC, batteryVoltage,
                     fuelLevelPercent, oilPressureSwitchOn, transmissionTemperatureC,
                     receivedAtUtc)));
