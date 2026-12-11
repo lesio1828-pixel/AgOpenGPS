@@ -872,7 +872,7 @@ namespace AgOpenGPS
                 geoportalMapForm.CloseFromOwner();
 
             // Close subforms
-            string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage" };
+            string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage", "FormAgroChemModules" };
             foreach (string name in formNames)
             {
                 Form f = Application.OpenForms[name];
