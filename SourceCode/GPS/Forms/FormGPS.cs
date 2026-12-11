@@ -457,6 +457,26 @@ namespace AgOpenGPS
             toolStripBtnFieldTools.DropDownItems.Add(agroChemMenuItem);
             toolStripBtnFieldTools.DropDownItems.Add(geoportalMenuItem);
 
+            // Magnum Monitor is an optional read-only telemetry module.
+            // It uses its own serial adapter and does not alter steering or implement control outputs.
+            var magnumMonitorMenuItem = new ToolStripMenuItem("Magnum Monitor");
+            magnumMonitorMenuItem.Click += (sender, args) =>
+            {
+                Form existingMonitor = Application.OpenForms["FormMagnumMonitor"];
+                if (existingMonitor != null && !existingMonitor.IsDisposed)
+                {
+                    if (existingMonitor.WindowState == FormWindowState.Minimized)
+                        existingMonitor.WindowState = FormWindowState.Normal;
+                    existingMonitor.BringToFront();
+                    existingMonitor.Activate();
+                    return;
+                }
+
+                var monitor = new Forms.FormMagnumMonitor();
+                monitor.Show(this);
+            };
+            toolStripBtnFieldTools.DropDownItems.Add(magnumMonitorMenuItem);
+
             InitializeLanguages();
 
             AppCore = new ApplicationCore(
