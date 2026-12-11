@@ -614,10 +614,21 @@ namespace AgOpenGPS.Forms
 
         private void FreshnessTimer_Tick(object sender, EventArgs e)
         {
-            if (!serialClient.IsConnected || !lastTelemetryReceivedUtc.HasValue || staleDataDisplayed)
+            if (!serialClient.IsConnected || !lastTelemetryReceivedUtc.HasValue)
                 return;
 
-            if (DateTime.UtcNow - lastTelemetryReceivedUtc.Value > TimeSpan.FromSeconds(3))
+            TimeSpan dataAge = DateTime.UtcNow - lastTelemetryReceivedUtc.Value;
+            if (dataAge > TimeSpan.FromSeconds(10))
+            {
+                // A live COM handle without telemetry is not a healthy connection.
+                // Drop it so the normal reconnect path can reopen the adapter.
+                connectionValue.Text = "BRAK DANYCH OD 10 S - PONAWIANIE POŁĄCZENIA";
+                connectionValue.ForeColor = Color.Orange;
+                serialClient.Disconnect();
+                return;
+            }
+
+            if (dataAge > TimeSpan.FromSeconds(3) && !staleDataDisplayed)
             {
                 staleDataDisplayed = true;
                 connectionValue.Text = "POŁĄCZONO - BRAK ŚWIEŻYCH DANYCH";
