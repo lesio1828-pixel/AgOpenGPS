@@ -22,24 +22,24 @@ jobs:
           dotnet-version: "9.0.300"
 
       - name: Restore AgOpenGPS solution
-        run: dotnet restore .\SourceCode\AgOpenGPS.sln
+        run: dotnet restore .\\SourceCode\\AgOpenGPS.sln
 
       - name: Build AgOpenGPS solution
-        run: dotnet build --no-restore --configuration Release .\SourceCode\AgOpenGPS.sln
+        run: dotnet build --no-restore --configuration Release .\\SourceCode\\AgOpenGPS.sln
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
       - name: Build simulator
-        run: msbuild .\Tools\MagnumMonitorSimulator\MagnumMonitorSimulator.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
+        run: msbuild Tools/MagnumMonitorSimulator/MagnumMonitorSimulator.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
 
       - name: Build protocol tests
-        run: msbuild .\\Tools\\MagnumMonitorProtocolTests\\MagnumMonitorProtocolTests.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
+        run: msbuild Tools/MagnumMonitorProtocolTests/MagnumMonitorProtocolTests.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
 
       - name: Run protocol tests
         shell: pwsh
         run: |
-          $testExecutable = ".\\Tools\\MagnumMonitorProtocolTests\\bin\\Release\\MagnumMonitorProtocolTests.exe"
+          $testExecutable = "Tools/MagnumMonitorProtocolTests/bin/Release/MagnumMonitorProtocolTests.exe"
           if (-not (Test-Path $testExecutable)) {
             throw "Magnum Monitor protocol test executable was not produced."
           }
@@ -51,7 +51,7 @@ jobs:
       - name: Verify simulator executable
         shell: pwsh
         run: |
-          $executable = ".\Tools\MagnumMonitorSimulator\bin\Release\MagnumMonitorSimulator.exe"
+          $executable = "Tools/MagnumMonitorSimulator/bin/Release/MagnumMonitorSimulator.exe"
           if (-not (Test-Path $executable)) {
             throw "Magnum Monitor Simulator executable was not produced."
           }
