@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Xml.Linq;
 using System.Drawing;
 using System.Windows.Forms;
 using System.IO.Ports;
@@ -135,7 +137,70 @@ namespace AgOpenGPS.Forms
             engineAlarmLimit.ValueChanged += (sender, args) => EvaluateAlarms();
             voltageAlarmLimit.ValueChanged += (sender, args) => EvaluateAlarms();
             fuelAlarmLimit.ValueChanged += (sender, args) => EvaluateAlarms();
+            LoadAlarmSettings();
+            engineAlarmEnabled.CheckedChanged += AlarmSettingsChanged;
+            voltageAlarmEnabled.CheckedChanged += AlarmSettingsChanged;
+            fuelAlarmEnabled.CheckedChanged += AlarmSettingsChanged;
+            engineAlarmLimit.ValueChanged += AlarmSettingsChanged;
+            voltageAlarmLimit.ValueChanged += AlarmSettingsChanged;
+            fuelAlarmLimit.ValueChanged += AlarmSettingsChanged;
             RefreshPorts();
+        }
+
+        private string AlarmSettingsPath
+        {
+            get { return Path.Combine(Application.UserAppDataPath, "MagnumMonitorAlarms.xml"); }
+        }
+
+        private void LoadAlarmSettings()
+        {
+            try
+            {
+                string path = AlarmSettingsPath;
+                if (!File.Exists(path)) return;
+                XElement root = XElement.Load(path);
+                decimal number;
+                bool enabled;
+                if (bool.TryParse((string)root.Element("EngineEnabled"), out enabled)) engineAlarmEnabled.Checked = enabled;
+                if (decimal.TryParse((string)root.Element("EngineLimit"), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out number) && number >= engineAlarmLimit.Minimum && number <= engineAlarmLimit.Maximum) engineAlarmLimit.Value = number;
+                if (bool.TryParse((string)root.Element("VoltageEnabled"), out enabled)) voltageAlarmEnabled.Checked = enabled;
+                if (decimal.TryParse((string)root.Element("VoltageLimit"), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out number) && number >= voltageAlarmLimit.Minimum && number <= voltageAlarmLimit.Maximum) voltageAlarmLimit.Value = number;
+                if (bool.TryParse((string)root.Element("FuelEnabled"), out enabled)) fuelAlarmEnabled.Checked = enabled;
+                if (decimal.TryParse((string)root.Element("FuelLimit"), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out number) && number >= fuelAlarmLimit.Minimum && number <= fuelAlarmLimit.Maximum) fuelAlarmLimit.Value = number;
+            }
+            catch (Exception ex)
+            {
+                alarmStatus.Text = "Nie udało się odczytać ustawień alarmów: " + ex.Message;
+                alarmStatus.ForeColor = Color.Orange;
+            }
+        }
+
+        private void AlarmSettingsChanged(object sender, EventArgs e)
+        {
+            SaveAlarmSettings();
+            EvaluateAlarms();
+        }
+
+        private void SaveAlarmSettings()
+        {
+            try
+            {
+                string path = AlarmSettingsPath;
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                new XElement("MagnumMonitorAlarms",
+                    new XElement("EngineEnabled", engineAlarmEnabled.Checked),
+                    new XElement("EngineLimit", engineAlarmLimit.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    new XElement("VoltageEnabled", voltageAlarmEnabled.Checked),
+                    new XElement("VoltageLimit", voltageAlarmLimit.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    new XElement("FuelEnabled", fuelAlarmEnabled.Checked),
+                    new XElement("FuelLimit", fuelAlarmLimit.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+                    .Save(path);
+            }
+            catch (Exception ex)
+            {
+                alarmStatus.Text = "Nie udało się zapisać ustawień alarmów: " + ex.Message;
+                alarmStatus.ForeColor = Color.Orange;
+            }
         }
 
         private static Label AddRow(TableLayoutPanel panel, int row, string caption, string initialValue, bool prominent)
@@ -389,6 +454,7 @@ namespace AgOpenGPS.Forms
         {
             reconnectEnabled = false;
             reconnectTimer.Stop();
+            SaveAlarmSettings();
             reconnectTimer.Dispose();
             freshnessTimer.Stop();
             freshnessTimer.Dispose();
