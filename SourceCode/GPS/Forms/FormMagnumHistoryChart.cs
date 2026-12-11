@@ -73,8 +73,17 @@ namespace AgOpenGPS.Forms
             });
             parameterSelector.SelectedIndex = 0;
             parameterSelector.SelectedIndexChanged += (sender, args) => ApplySelectedView();
+            var exportButton = new Button
+            {
+                Text = "Eksport CSV",
+                Width = 105,
+                Height = 28,
+                Location = new Point(415, 9)
+            };
+            exportButton.Click += (sender, args) => ExportCsv();
             selectorPanel.Controls.Add(selectorLabel);
             selectorPanel.Controls.Add(parameterSelector);
+            selectorPanel.Controls.Add(exportButton);
 
             historyChart = new Chart { Dock = DockStyle.Fill, BackColor = Color.FromArgb(25, 29, 34) };
             var area = new ChartArea("History") { BackColor = Color.FromArgb(25, 29, 34) };
@@ -181,6 +190,69 @@ namespace AgOpenGPS.Forms
             }
             area.AxisY.LineColor = area.AxisY.TitleForeColor;
             historyChart.Invalidate();
+        }
+
+        private void ExportCsv()
+        {
+            if (!File.Exists(csvPath))
+            {
+                statusLabel.Text = "Brak pliku historii do eksportu.";
+                return;
+            }
+
+            using (var dialog = new SaveFileDialog
+            {
+                Title = "Eksport historii Magnum Monitor",
+                Filter = "Pliki CSV (*.csv)|*.csv|Wszystkie pliki (*.*)|*.*",
+                DefaultExt = "csv",
+                AddExtension = true,
+                OverwritePrompt = true,
+                FileName = "MagnumMonitorTelemetry.csv"
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+
+                try
+                {
+                    string sourcePath = Path.GetFullPath(csvPath);
+                    string targetPath = Path.GetFullPath(dialog.FileName);
+                    if (string.Equals(sourcePath, targetPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        statusLabel.Text = "To jest bieżący plik historii; wybierz inną nazwę kopii.";
+                        return;
+                    }
+
+                    long copiedBytes = 0;
+                    using (var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    using (var target = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        // Export a consistent snapshot of the bytes present when export starts.
+                        long remaining = source.Length;
+                        byte[] buffer = new byte[81920];
+                        while (remaining > 0)
+                        {
+                            int requested = (int)Math.Min(buffer.Length, remaining);
+                            int read = source.Read(buffer, 0, requested);
+                            if (read <= 0)
+                                break;
+
+                            target.Write(buffer, 0, read);
+                            copiedBytes += read;
+                            remaining -= read;
+                        }
+
+                        target.Flush();
+                    }
+
+                    statusLabel.Text = "Eksport CSV zakończony: " +
+                        copiedBytes.ToString("N0", CultureInfo.CurrentCulture) + " bajtów.";
+                }
+                catch (Exception ex)
+                {
+                    statusLabel.Text = "Nie można wyeksportować CSV: " + ex.Message;
+                }
+            }
         }
 
         private void RefreshHistory()
