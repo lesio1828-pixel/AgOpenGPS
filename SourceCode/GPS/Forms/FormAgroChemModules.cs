@@ -30,7 +30,9 @@ namespace AgOpenGPS.Forms
             moduleTabs = new TabControl
             {
                 Dock = DockStyle.Fill,
-                Font = new Font("Segoe UI", 11F),
+                Font = new Font("Tahoma", 11F, FontStyle.Bold),
+                BackColor = SystemColors.Control,
+                ForeColor = SystemColors.ControlText,
                 Padding = new Point(16, 8)
             };
 
