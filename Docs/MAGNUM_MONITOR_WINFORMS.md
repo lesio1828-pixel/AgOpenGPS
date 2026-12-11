@@ -80,7 +80,7 @@ The monitor window lists available COM ports, refreshes the list, and opens the 
 
 Telemetry is forwarded to the monitor labels. A one-second watchdog marks data stale after 3 seconds without a valid telemetry frame; it clears numeric values rather than leaving old values displayed as current. This also detects the case where the serial handshake succeeds but the adapter never sends its first telemetry frame. Closing the monitor closes the serial connection. The oil-pressure input is deliberately shown as **active/inactive contact state**; its electrical polarity has not been measured, so the UI does not infer that an active contact means safe oil pressure.
 
-After an unexpected COM/USB disconnect or a failed COM open, the monitor retries the remembered port every 5 seconds and repeats the protocol handshake. An explicit user disconnect disables retries; closing the monitor also stops the retry timer. If the adapter is unplugged, the monitor waits and retries without repeatedly showing modal error dialogs. A device/firmware emulator or physical adapter is still required to validate reconnect, handshake, watchdog, and live readings.
+After an unexpected COM/USB disconnect or a failed COM open, the monitor retries the remembered port every 5 seconds and repeats the protocol handshake. An explicit user disconnect disables retries; closing the monitor also stops the retry timer. If the adapter is unplugged, the monitor waits and retries without repeatedly showing modal error dialogs. The standalone simulator added below can be used to exercise the software-side handshake, telemetry, and stale-data paths. A physical adapter is still required to validate real USB hardware behavior and sensor inputs.
 
 
 ### Configurable alarm thresholds
