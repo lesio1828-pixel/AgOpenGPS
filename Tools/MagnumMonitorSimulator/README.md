@@ -54,6 +54,14 @@ Alarm test values:
 MagnumMonitorSimulator.exe COM11 --scenario alarms
 ```
 
+Handshake-only mode for stale-data watchdog testing:
+
+```bat
+MagnumMonitorSimulator.exe COM11 --scenario silent
+```
+
+The silent scenario completes the handshake but sends no telemetry frames. AgOpenGPS should remain serial-connected and then report that fresh data is missing after its three-second watchdog interval.
+
 The alarm scenario repeatedly sends 110 °C coolant temperature, 11.5 V system voltage, and 8% fuel. To see the three visual alarms, enable the corresponding thresholds in the monitor and set limits that these values cross. The alarm thresholds are operator settings; the scenario does not assert OEM limits.
 
 The simulator deliberately sends `oil_switch:false` as a raw contact state and `transmission_temp_c:null`. It does not interpret oil-switch polarity and does not fabricate a transmission-temperature sensor. Hydraulic-oil temperature is not part of this test protocol.
