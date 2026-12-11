@@ -107,3 +107,8 @@ The monitor now displays a cumulative engine-runtime counter and appends valid t
 - CSV logging starts when valid telemetry arrives; it does not fabricate values while disconnected or when measurements are missing.
 
 The current implementation does not yet include a chart or a CSV export button: the CSV file is written continuously to the per-user application data folder and can be opened in Excel.
+
+
+### Live engine temperature history chart
+
+The monitor's connection row includes a **Wykres temp.** control. It opens a separate WinForms chart window without changing the AgOpenGPS main toolbar or speedometer. The chart reads `MagnumMonitorTelemetry.csv`, plots valid coolant-temperature samples against their UTC timestamps, and refreshes every five seconds. It displays up to the latest 500 valid temperature samples. Missing temperature values are skipped rather than plotted as zero. The chart can be open while the monitor continues appending to the CSV file; the reader allows shared access. Closing the monitor also closes the chart window.
