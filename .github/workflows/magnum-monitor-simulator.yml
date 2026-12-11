@@ -40,3 +40,13 @@ jobs:
             throw "Magnum Monitor Simulator executable was not produced."
           }
           Write-Host "Simulator build output verified: $executable"
+
+      - name: Upload simulator package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MagnumMonitorSimulator-Windows
+          path: |
+            Tools/MagnumMonitorSimulator/bin/Release/MagnumMonitorSimulator.exe
+            Tools/MagnumMonitorSimulator/README.md
+          if-no-files-found: error
+          retention-days: 30
