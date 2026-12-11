@@ -22,10 +22,10 @@ jobs:
           dotnet-version: "9.0.300"
 
       - name: Restore AgOpenGPS solution
-        run: dotnet restore .\\SourceCode\\AgOpenGPS.sln
+        run: dotnet restore SourceCode/AgOpenGPS.sln
 
       - name: Build AgOpenGPS solution
-        run: dotnet build --no-restore --configuration Release .\\SourceCode\\AgOpenGPS.sln
+        run: dotnet build --no-restore --configuration Release SourceCode/AgOpenGPS.sln
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
