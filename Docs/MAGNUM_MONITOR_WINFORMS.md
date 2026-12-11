@@ -38,7 +38,7 @@ The first transport layer is now present under `SourceCode/GPS/MagnumMonitor/`:
 
 - `MagnumSerialClient.cs` opens a selected COM port at 115200 baud, 8-N-1.
 - `MagnumTelemetryProtocol.cs` decodes newline-delimited JSON and validates measurement ranges.
-- The serial client sends a protocol-1 hello request and does not forward telemetry until a protocol-1 hello response is received.
+- The serial client sends a protocol-1 hello request and does not forward telemetry until a protocol-1 hello response identifies the device exactly as `magnum-monitor`. Responses with a missing or different device identifier are rejected.
 - The WinForms window provides COM-port selection and connects the serial client to the display.
 - A one-second UI watchdog marks telemetry stale after 3 seconds without a valid frame, clears the displayed measurements, and distinguishes a live serial connection from fresh sensor data.
 - Port reading runs on a worker task; the WinForms thread is not used for blocking serial reads.
@@ -110,35 +110,16 @@ The monitor now displays a cumulative engine-runtime counter and appends valid t
 The CSV file is written continuously to the per-user application data folder and can be opened in Excel. The history window provides selectable plots for the recorded parameters and an **Eksport CSV** control. Export creates a copy at a location chosen by the operator, using a snapshot of the bytes present when export starts, so the monitor can continue appending to the source file.
 
 
-### Live engine temperature history chart
+### History charts
 
-The monitor's connection row includes a **Wykres temp.** control. It opens a separate WinForms chart window without changing the AgOpenGPS main toolbar or speedometer. The chart reads `MagnumMonitorTelemetry.csv`, plots valid coolant-temperature samples against their UTC timestamps, and refreshes every five seconds. It displays up to the latest 500 valid temperature samples. Missing temperature values are skipped rather than plotted as zero. The chart can be open while the monitor continues appending to the CSV file; the reader allows shared access. Closing the monitor also closes the chart window.
+The monitor includes a separate history window with selectable charts for engine coolant temperature and RPM, electrical voltage, fuel level, and optional transmission temperature. The chart refreshes every 5 seconds and retains up to 500 points per series in memory. Initial reads are bounded to the most recent 8 MB; subsequent refreshes read only newly appended complete CSV rows. The CSV parser supports quoted fields and escaped double quotes. The **Eksport CSV** control copies the current history file to a user-selected path.
 
-The history chart also plots engine RPM as a second line using a separate right-hand vertical axis (rpm), while coolant temperature remains on the left-hand axis (°C). Both series use the same time axis, so the operator can compare warm-up and engine-speed changes without mixing units. The CSV reader supports quoted fields and escaped quotation marks and skips missing or out-of-range values. On initial open it reads at most the last 8 MB of the history file, starting at the next complete line; subsequent five-second refreshes process only newly appended complete rows. It retains up to 500 points per parameter in memory and re-reads an unfinished final row on the next refresh rather than parsing a partial CSV record. This avoids repeatedly scanning the full lifetime CSV file while the monitor runs. The **Eksport CSV** control creates a separate copy of the complete history up to the start of the export operation; the live history file remains in use by the monitor.
+### Standalone serial simulator
 
+A separate .NET Framework 4.8 console simulator is available under `Tools/MagnumMonitorSimulator/`. It waits for the monitor's protocol-1 hello request, returns the required `magnum-monitor` device identity, and sends synthetic telemetry once per second. It supports normal data, an alarm scenario, and a silent-after-handshake scenario for watchdog testing. The values are synthetic and must not be interpreted as measured tractor data.
 
-### Selectable telemetry history views
+### Build validation
 
-The history window now has a parameter selector with four views: engine coolant temperature together with RPM (dual axis), electrical-system voltage (V), fuel level (%), and transmission temperature (°C). Each series is read from the existing CSV columns; missing and out-of-range values are omitted. Each parameter retains up to 500 most recent valid samples in the chart. The voltage, fuel, and transmission views are selectable even if the corresponding optional sensor is not installed; in that case the chart reports no samples rather than inventing a value. Transmission temperature remains optional and must be provided by a real sensor/input.
+The Windows GitHub Actions workflow successfully restored and built the complete AgOpenGPS solution and built the standalone simulator. The simulator executable was verified and uploaded as a workflow artifact. The main application build artifact was also generated and inspected; it contains `AgOpenGPS.exe`.
 
-
-
-### Standalone serial protocol simulator
-
-A separate console application is now present under `Tools/MagnumMonitorSimulator/`:
-
-- `MagnumMonitorSimulator.csproj` targets .NET Framework 4.8 and is independent of the AgOpenGPS solution.
-- `Program.cs` opens a selected COM port at 115200 baud, waits for AgOpenGPS to send the protocol-1 hello request, returns the expected device hello, and then transmits one JSON telemetry line per second.
-- `README.md` documents the build command, virtual null-modem COM-port setup, monitor connection steps, and test scenarios.
-
-Run with `MagnumMonitorSimulator.exe COM11` for changing synthetic readings, `MagnumMonitorSimulator.exe COM11 --scenario alarms` to repeatedly send 110 °C coolant temperature, 11.5 V, and 8% fuel, or `MagnumMonitorSimulator.exe COM11 --scenario silent` to complete the handshake but send no telemetry. Silent mode checks that the monitor remains serial-connected while its three-second watchdog changes the status to missing fresh data. To test the three visual alarms, the corresponding alarm options must be enabled in the monitor with limits crossed by the alarm-scenario values. The test deliberately reports the oil contact as a raw false state and keeps transmission temperature null.
-
-For a virtual pair such as COM10 <-> COM11, run the simulator on one endpoint and select the other endpoint in the AgOpenGPS monitor. Both processes must not attempt to open the same COM endpoint.
-
-**Validation status:**
-- GitHub Actions run [#48756979280](https://github.com/lesio1828-pixel/AgOpenGPS/actions/runs/48756979280) completed successfully on Windows. The existing AgOpenGPS workflow completed its Build, Test, Publish, and Upload artifact steps.
-- GitHub Actions run [#48756978796](https://github.com/lesio1828-pixel/AgOpenGPS/actions/runs/48756978796) completed successfully. The dedicated Windows workflow restored and built the complete `AgOpenGPS.sln`, built the standalone simulator, and verified its EXE.
-- The AgOpenGPS publish artifact was downloaded and its ZIP contents checked. It contains `AgOpenGPS.exe` and the supporting application files.
-- No live virtual-COM session has yet been run. All simulator values are synthetic; CI cannot establish sensor compatibility, electrical safety, or calibration on the Magnum 7230.
-
-**Base-version note:** this feature branch was created from the repository's `geoportal-6.8.6-clean` branch as a provisional base. It is not yet verified as identical to the user's local AgOpenGPS 6.9.0 clean source tree. Before merging or deploying into that local installation, compare against the exact 6.9.0 source.
+This confirms compilation in the CI environment. It does not replace a virtual COM end-to-end test on a Windows machine, nor does it validate any tractor sensor or electrical connection.
