@@ -1,0 +1,68 @@
+name: Magnum Monitor - Windows build
+
+on:
+  push:
+    branches:
+      - feature/magnum-monitor-winforms
+      - feature/agrochem-magnum-tabs
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.300"
+
+      - name: Restore AgOpenGPS solution
+        run: dotnet restore SourceCode/AgOpenGPS.sln
+
+      - name: Build AgOpenGPS solution
+        run: dotnet build --no-restore --configuration Release SourceCode/AgOpenGPS.sln
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build simulator
+        run: msbuild Tools/MagnumMonitorSimulator/MagnumMonitorSimulator.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
+
+      - name: Build protocol tests
+        run: msbuild Tools/MagnumMonitorProtocolTests/MagnumMonitorProtocolTests.csproj /m /p:Configuration=Release /p:Platform=AnyCPU
+
+      - name: Run protocol tests
+        shell: pwsh
+        run: |
+          $testExecutable = "Tools/MagnumMonitorProtocolTests/bin/Release/MagnumMonitorProtocolTests.exe"
+          if (-not (Test-Path $testExecutable)) {
+            throw "Magnum Monitor protocol test executable was not produced."
+          }
+          & $testExecutable
+          if ($LASTEXITCODE -ne 0) {
+            throw "Magnum Monitor protocol tests failed."
+          }
+
+      - name: Verify simulator executable
+        shell: pwsh
+        run: |
+          $executable = "Tools/MagnumMonitorSimulator/bin/Release/MagnumMonitorSimulator.exe"
+          if (-not (Test-Path $executable)) {
+            throw "Magnum Monitor Simulator executable was not produced."
+          }
+          Write-Host "Simulator build output verified: $executable"
+
+      - name: Upload simulator package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MagnumMonitorSimulator-Windows
+          path: |
+            Tools/MagnumMonitorSimulator/bin/Release/MagnumMonitorSimulator.exe
+            Tools/MagnumMonitorSimulator/README.md
+          if-no-files-found: error
+          retention-days: 30

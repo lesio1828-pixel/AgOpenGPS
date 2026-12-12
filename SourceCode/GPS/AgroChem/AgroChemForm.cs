@@ -18,7 +18,10 @@ namespace AgOpenGPS
     internal sealed class AgroChemForm : Form
     {
         private readonly FormGPS gps;
-        private readonly TextBox txtCrop = new TextBox();
+        private TableLayoutPanel rootLayout;
+        private Control lastKeyboardTarget;
+        private readonly System.Windows.Forms.Timer keyboardScrollTimer = new System.Windows.Forms.Timer { Interval = 500 };
+        private readonly ComboBox txtCrop = new ComboBox();
         private readonly ComboBox txtProduct = new ComboBox();
         private readonly TextBox txtArea = new TextBox();
         private readonly TextBox txtDose = new TextBox();
@@ -26,7 +29,7 @@ namespace AgOpenGPS
         private readonly TextBox txtTarget = new TextBox();
         private readonly TextBox txtBbch = new TextBox();
         private readonly Label lblBbchHint = new Label();
-        private readonly TextBox txtHarvestDate = new TextBox();
+        private readonly Label lblDoseHint = new Label();
         private readonly TextBox txtApplicationDate = new TextBox();
         private readonly ComboBox cmbDoseUnit = new ComboBox();
         private readonly Label lblField = new Label();
@@ -75,7 +78,7 @@ namespace AgOpenGPS
             var workArea = Screen.FromControl(owner).WorkingArea;
             Width = Math.Min(900, Math.Max(600, workArea.Width - 24));
             Height = Math.Min(680, Math.Max(420, workArea.Height - 48));
-            Font = new System.Drawing.Font("Tahoma", workArea.Width < 1200 ? 8.5F : 9.5F);
+            Font = new System.Drawing.Font("Tahoma", workArea.Width < 1200 ? 9.5F : 10.5F);
             BuildLayout();
             gps.AutoSteerStateChanged += OnAutoSteerStateChanged;
             FormClosing += (sender, args) =>
@@ -95,14 +98,21 @@ namespace AgOpenGPS
                         MessageBoxIcon.Warning);
                 }
             };
+            keyboardScrollTimer.Tick += (sender, args) =>
+            {
+                keyboardScrollTimer.Stop();
+                ScrollKeyboardTargetIntoView();
+            };
             FormClosed += (sender, args) =>
             {
+                keyboardScrollTimer.Stop();
                 gps.AutoSteerStateChanged -= OnAutoSteerStateChanged;
                 gpsMeasureTimer.Stop();
                 gpsStartWaitTimer.Stop();
             };
             RefreshGpsContext();
             RefreshCatalogStatus();
+            RefreshMrirwDoseHint();
             Shown += async (sender, args) => await RefreshMrirwDataAsync();
             if (gps.isBtnAutoSteerOn) OnAutoSteerStateChanged(true);
         }
@@ -112,15 +122,16 @@ namespace AgOpenGPS
             var root = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(8),
+                Padding = new Padding(12),
                 ColumnCount = 2,
                 RowCount = 5,
                 AutoScroll = true
             };
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
             for (int row = 0; row < 5; row++)
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            rootLayout = root;
             Controls.Add(root);
 
             var title = new Label
@@ -177,11 +188,22 @@ namespace AgOpenGPS
                 ColumnCount = 2,
                 Padding = new Padding(0, 12, 0, 8)
             };
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
-            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
+            fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
             root.Controls.Add(fields, 0, 3);
 
-            AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
+            txtCrop.DropDownStyle = ComboBoxStyle.DropDownList;
+            txtCrop.IntegralHeight = true;
+            txtCrop.MaxDropDownItems = 4;
+            txtCrop.Items.AddRange(new object[]
+            {
+                "Pszenica ozima",
+                "Żyto ozime",
+                "Rzepak",
+                "Kukurydza"
+            });
+            txtCrop.SelectedIndex = 0;
+            AddField(fields, "Uprawa", txtCrop, "wybierz uprawę z listy");
             txtProduct.DropDownStyle = ComboBoxStyle.DropDown;
             txtProduct.MaxDropDownItems = 12;
             txtProduct.IntegralHeight = true;
@@ -204,15 +226,27 @@ namespace AgOpenGPS
             txtCrop.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtProduct.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtTarget.TextChanged += (sender, args) => RefreshBbchLabelHint();
+            txtCrop.TextChanged += (sender, args) => RefreshMrirwDoseHint();
+            txtCrop.SelectedIndexChanged += (sender, args) => RefreshMrirwAutoComplete();
+            txtProduct.TextChanged += (sender, args) => RefreshMrirwDoseHint();
+            txtTarget.TextChanged += (sender, args) => RefreshMrirwDoseHint();
             txtApplicationDate.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtBbch.TextChanged += (sender, args) => RefreshBbchLabelHint();
-            AddField(fields, "Planowany zbiór", txtHarvestDate, "opcjonalnie: RRRR-MM-DD");
             AddField(fields, "Powierzchnia (ha)", txtArea, "wpisz powierzchnię zabiegu");
             txtArea.TextChanged += (sender, args) =>
             {
                 if (!isSettingGpsEstimatedArea) gpsAreaEstimateApplied = false;
             };
             AddField(fields, "Dawka na hektar", txtDose, "wartość z etykiety");
+            lblDoseHint.AutoSize = true;
+            lblDoseHint.MaximumSize = new System.Drawing.Size(Math.Max(320, ClientSize.Width - 48), 0);
+            lblDoseHint.ForeColor = System.Drawing.Color.DarkSlateBlue;
+            lblDoseHint.Text = "Dawka z rejestru MRiRW pojawi się po dopasowaniu preparatu, uprawy i agrofaga.";
+            lblDoseHint.Margin = new Padding(3, 0, 3, 6);
+            fields.Controls.Add(lblDoseHint, 0, fields.RowCount);
+            fields.SetColumnSpan(lblDoseHint, 2);
+            fields.RowCount++;
+            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             cmbDoseUnit.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbDoseUnit.Items.AddRange(new object[] { "l/ha", "kg/ha", "ml/ha", "g/ha" });
             cmbDoseUnit.SelectedIndex = 0;
@@ -307,26 +341,14 @@ namespace AgOpenGPS
             resultPanel.Controls.Add(txtMrirwResults, 0, 2);
             root.Controls.Add(resultPanel, 0, 4);
 
-            var actions = new TableLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                ColumnCount = 1,
-                RowCount = 4,
-                Padding = new Padding(0, 8, 0, 0)
-            };
-
             var btnClose = new Button { Text = "Zamknij", Width = 120, Height = 42 };
             var btnKeyboard = new Button { Text = "Klawiatura", Width = 130, Height = 42 };
             btnKeyboard.Click += (sender, args) => ShowTouchKeyboard();
             var btnTracks = new Button { Text = "Historia / ślad GPS", Width = 175, Height = 42 };
             btnTracks.Click += (sender, args) => { using (var viewer = new AgroChemTrackViewerForm(gps)) viewer.ShowDialog(this); };
-            var btnExportRecords = new Button { Text = "EKSPORT CSV – zapisz ewidencję", Width = 245, Height = 46 };
-            btnExportRecords.Click += (sender, args) => ExportRecordsToCsv();
-            var btnExportXlsx = new Button { Text = "EKSPORT XLSX – zapisz ewidencję", Width = 255, Height = 46 };
-            btnExportXlsx.Click += (sender, args) => ExportRecordsToXlsx();
+            var btnExportRecords = new Button { Text = "EKSPORT CSV – zapisz ewidencję", Width = 245, Height = 48 };
+            var btnExportXlsx = new Button { Text = "EKSPORT XLSX – zapisz ewidencję", Width = 245, Height = 48 };
             var btnReuseLast = new Button { Text = "Wczytaj ostatni zabieg", Width = 195, Height = 42 };
-            btnReuseLast.Click += (sender, args) => LoadLastRecordForReuse();
             var btnSave = new Button { Text = "Zapisz wpis", Width = 150, Height = 42 };
             var btnCalculate = new Button { Text = "Przelicz", Width = 130, Height = 42 };
             var btnImport = new Button { Text = "Importuj bazę etykiet CSV", Width = 220, Height = 46 };
@@ -335,6 +357,7 @@ namespace AgOpenGPS
             var btnSearchMrirw = new Button { Text = "Szukaj w bazie MRiRW", Width = 185, Height = 42 };
             var btnInspectXlsx = new Button { Text = "Podejrzyj XLSX MRiRW", Width = 185, Height = 42 };
             var btnImportXlsx = new Button { Text = "Importuj XLSX MRiRW", Width = 190, Height = 46 };
+
             btnClose.Click += (s, e) => Close();
             btnCalculate.Click += (s, e) => Calculate();
             btnSave.Click += (s, e) => SaveRecord();
@@ -349,91 +372,67 @@ namespace AgOpenGPS
             btnSearchLabelPdf.Click += (s, e) => SearchImportedLabelPdfs();
             btnOpenLabelPdf.Click += (s, e) => OpenBestLabelPdf();
 
-            var importTitle = new Label
+            // Group secondary actions into tabs so the right side stays compact.
+            var actionTabs = new TabControl
             {
-                Text = "IMPORT DANYCH – WCZYTUJE PLIK Z DYSKU",
-                AutoSize = true,
-                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
-                ForeColor = System.Drawing.Color.DarkGreen,
-                Margin = new Padding(3, 8, 3, 3)
+                Dock = DockStyle.Fill,
+                Margin = new Padding(4, 8, 0, 4)
             };
-            actions.Controls.Add(importTitle, 0, 0);
-            var importPanel = new FlowLayoutPanel
+            var tabLabels = new TabPage("Etykiety");
+            var tabRecords = new TabPage("Ewidencja");
+            var tabTools = new TabPage("Narzędzia");
+
+            FlowLayoutPanel MakeActionPanel()
             {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                WrapContents = false,
-                FlowDirection = FlowDirection.TopDown,
-                Margin = new Padding(0, 0, 0, 8),
-                Padding = new Padding(0, 2, 0, 2)
-            };
+                return new FlowLayoutPanel
+                {
+                    Dock = DockStyle.Fill,
+                    AutoScroll = true,
+                    WrapContents = false,
+                    FlowDirection = FlowDirection.TopDown,
+                    Padding = new Padding(5),
+                    Margin = new Padding(0)
+                };
+            }
+
+            var labelActions = MakeActionPanel();
+            var recordActions = MakeActionPanel();
+            var toolActions = MakeActionPanel();
+
             foreach (Button button in new[] { btnImportMrirw, btnFullMrirwUpdate, btnImportLabelZip,
                 btnSearchLabelPdf, btnOpenLabelPdf, btnImportXlsx, btnImport, btnInspectXlsx,
                 btnSearchMrirw, btnValidate })
             {
-                button.Width = 250;
-                button.Height = Math.Max(button.Height, 52);
-                button.Margin = new Padding(3, 3, 3, 5);
-                importPanel.Controls.Add(button);
+                button.Width = 245;
+                button.Height = 48;
+                button.Margin = new Padding(3, 3, 3, 6);
+                labelActions.Controls.Add(button);
             }
-            actions.Controls.Add(importPanel, 0, 1);
 
-            var exportTitle = new Label
+            foreach (Button button in new[] { btnSave, btnCalculate, btnReuseLast, btnExportRecords, btnExportXlsx })
             {
-                Text = "EKSPORT EWIDENCJI – ZAPISUJE DANE DO NOWEGO PLIKU",
-                AutoSize = true,
-                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
-                ForeColor = System.Drawing.Color.DarkBlue,
-                Margin = new Padding(3, 8, 3, 3)
-            };
-            actions.Controls.Add(exportTitle, 0, 2);
-            // Keep export actions in a vertical stack: on narrow tablet layouts
-            // a horizontal FlowLayoutPanel can calculate a preferred width larger
-            // than the visible client area and clip the remaining buttons.
-            var exportPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = false,
-                FlowDirection = FlowDirection.TopDown,
-                Margin = new Padding(0, 0, 0, 8),
-                Padding = new Padding(0, 2, 0, 2)
-            };
-            btnExportRecords.Width = 250;
-            btnExportRecords.Height = 50;
-            btnExportRecords.Margin = new Padding(3, 3, 3, 6);
-            btnExportXlsx.Width = 250;
-            btnExportXlsx.Height = 50;
-            btnExportXlsx.Margin = new Padding(3);
-            exportPanel.Controls.Add(btnExportRecords);
-            exportPanel.Controls.Add(btnExportXlsx);
-            actions.Controls.Add(exportPanel, 0, 3);
-
-            var otherPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = false,
-                FlowDirection = FlowDirection.TopDown,
-                Padding = new Padding(0, 2, 0, 2),
-                Margin = new Padding(0, 0, 0, 8)
-            };
-            foreach (Button button in new[] { btnKeyboard, btnClose, btnTracks, btnReuseLast, btnSave, btnCalculate })
-            {
-                button.Width = 250;
-                button.Height = Math.Max(button.Height, 46);
-                button.Margin = new Padding(3, 3, 3, 5);
-                otherPanel.Controls.Add(button);
+                button.Width = 245;
+                button.Height = 48;
+                button.Margin = new Padding(3, 3, 3, 6);
+                recordActions.Controls.Add(button);
             }
-            actions.Controls.Add(otherPanel, 0, 4);
-            actions.RowCount = 5;
-            actions.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            actions.Dock = DockStyle.Fill;
-            actions.AutoScroll = true;
-            root.Controls.Add(actions, 1, 3);
-            root.SetRowSpan(actions, 2);
+
+            foreach (Button button in new[] { btnKeyboard, btnTracks, btnClose })
+            {
+                button.Width = 245;
+                button.Height = 48;
+                button.Margin = new Padding(3, 3, 3, 6);
+                toolActions.Controls.Add(button);
+            }
+
+            tabLabels.Controls.Add(labelActions);
+            tabRecords.Controls.Add(recordActions);
+            tabTools.Controls.Add(toolActions);
+            actionTabs.TabPages.Add(tabLabels);
+            actionTabs.TabPages.Add(tabRecords);
+            actionTabs.TabPages.Add(tabTools);
+            root.Controls.Add(actionTabs, 1, 3);
+            root.SetRowSpan(actionTabs, 2);
 
             // Only the three spray-measurement controls remain fixed at the bottom.
             gpsMeasurePanel.Dock = DockStyle.Bottom;
@@ -448,35 +447,96 @@ namespace AgOpenGPS
             btnGpsStop.Width = 160;
             Controls.Add(gpsMeasurePanel);
             gpsMeasurePanel.BringToFront();
+            BackColor = System.Drawing.SystemColors.Control;
+            ForeColor = System.Drawing.SystemColors.ControlText;
+            Font = new System.Drawing.Font("Tahoma", 9.5F);
+            ApplyAgOpenControlStyle(this);
+        }
+
+        private static void ApplyAgOpenControlStyle(Control parent)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (control is Button button)
+                {
+                    button.FlatStyle = FlatStyle.Flat;
+                    button.FlatAppearance.BorderSize = 0;
+                    button.FlatAppearance.MouseOverBackColor = System.Drawing.SystemColors.ControlLight;
+                    button.FlatAppearance.MouseDownBackColor = System.Drawing.SystemColors.ControlDark;
+                    button.BackColor = System.Drawing.Color.Transparent;
+                    button.ForeColor = System.Drawing.SystemColors.ControlText;
+                    button.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
+                    button.UseVisualStyleBackColor = false;
+                    button.Cursor = Cursors.Hand;
+                    button.Padding = new Padding(4);
+                }
+                else if (control is TabControl)
+                {
+                    control.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
+                }
+                else if (control is TabPage)
+                {
+                    control.BackColor = System.Drawing.SystemColors.Control;
+                    control.ForeColor = System.Drawing.SystemColors.ControlText;
+                }
+                else if (control is Panel || control is TableLayoutPanel || control is FlowLayoutPanel)
+                {
+                    control.BackColor = System.Drawing.SystemColors.Control;
+                }
+
+                if (control.HasChildren)
+                    ApplyAgOpenControlStyle(control);
+            }
         }
 
         private void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
         {
             int row = table.RowCount++;
-            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             var label = new Label
             {
                 Text = caption,
                 Dock = DockStyle.Fill,
                 TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
+                Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold),
                 AutoSize = false
             };
             input.Dock = DockStyle.Fill;
             input.Margin = new Padding(4, 5, 4, 5);
             if (input is TextBox textBox)
             {
-                textBox.Font = new System.Drawing.Font("Tahoma", 9.5F);
+                textBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 textBox.AccessibleDescription = placeholder ?? caption;
-                textBox.Enter += (sender, args) => ShowTouchKeyboard();
+                textBox.Enter += (sender, args) => PrepareKeyboardFor(input);
             }
             else if (input is ComboBox comboBox)
             {
-                comboBox.Font = new System.Drawing.Font("Tahoma", 9.5F);
+                comboBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 comboBox.AccessibleDescription = placeholder ?? caption;
-                comboBox.Enter += (sender, args) => ShowTouchKeyboard();
+                comboBox.Enter += (sender, args) => PrepareKeyboardFor(input);
             }
             table.Controls.Add(label, 0, row);
             table.Controls.Add(input, 1, row);
+        }
+
+        private void PrepareKeyboardFor(Control target)
+        {
+            lastKeyboardTarget = target;
+            ShowTouchKeyboard();
+            keyboardScrollTimer.Stop();
+            keyboardScrollTimer.Start();
+        }
+
+        private void ScrollKeyboardTargetIntoView()
+        {
+            if (IsDisposed || rootLayout == null || lastKeyboardTarget == null ||
+                lastKeyboardTarget.IsDisposed || !lastKeyboardTarget.Visible)
+                return;
+
+            // WinForms scrolls the active input into the visible portion of the
+            // form after the Windows touch keyboard has appeared.
+            rootLayout.ScrollControlIntoView(lastKeyboardTarget);
+            lastKeyboardTarget.Focus();
         }
 
         private void ShowTouchKeyboard()
@@ -806,20 +866,6 @@ namespace AgOpenGPS
                 return;
             }
 
-            DateTime? harvestDate = null;
-            if (!string.IsNullOrWhiteSpace(txtHarvestDate.Text))
-            {
-                DateTime parsedHarvest;
-                if (!DateTime.TryParseExact(txtHarvestDate.Text.Trim(), "yyyy-MM-dd",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out parsedHarvest))
-                {
-                    MessageBox.Show(this, "Datę zbioru wpisz w formacie RRRR-MM-DD.", "Kontrola etykiety", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    txtHarvestDate.Focus();
-                    return;
-                }
-                harvestDate = parsedHarvest.Date;
-            }
-
             IList<AgroChemRecord> history;
             try { history = AgroChemRecordStore.LoadAll(); }
             catch (Exception ex)
@@ -840,7 +886,7 @@ namespace AgOpenGPS
                 DosePerHa = dose,
                 ApplicationDate = applicationDate.Date,
                 Bbch = bbchValue,
-                PlannedHarvestDate = harvestDate,
+
                 PreviousApplications = previousApplications
             };
             var result = AgroChemLabelValidator.Validate(request, matches[0]);
@@ -869,6 +915,7 @@ namespace AgOpenGPS
                 var bundle = await AgroChemMrirwAutoSync.DownloadFullBundleAsync(progress);
                 AgroChemMrirwCatalog.Replace(bundle.UseRecords, bundle.ProductNames);
                 RefreshCatalogStatus();
+                RefreshMrirwDoseHint();
                 txtMrirwResults.Text =
                     "AKTUALIZACJA MRiRW ZAKOŃCZONA\r\n" +
                     "Rekordy zastosowań zaimportowane: " + bundle.UseRecords.Count.ToString(CultureInfo.CurrentCulture) + "\r\n" +
@@ -1280,7 +1327,7 @@ namespace AgOpenGPS
             }
 
             var matches = records.Where(x =>
-                (crop.Length == 0 || ContainsText(x.Crop, crop)) &&
+                CropMatches(x.Crop, crop) &&
                 (product.Length == 0 || ContainsText(x.ProductName, product)) &&
                 (target.Length == 0 || ContainsText(x.Target, target)))
                 .Take(100).ToList();
@@ -1330,7 +1377,7 @@ namespace AgOpenGPS
             {
                 var matches = AgroChemLabelCatalog.Load().Where(item =>
                     string.Equals((item.ProductName ?? "").Trim(), product, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals((item.Crop ?? "").Trim(), crop, StringComparison.OrdinalIgnoreCase) &&
+                    CropMatches(item.Crop, crop) &&
                     string.Equals((item.Target ?? "").Trim(), target, StringComparison.OrdinalIgnoreCase)).ToList();
 
                 if (matches.Count != 1)
@@ -1394,12 +1441,67 @@ namespace AgOpenGPS
             }
         }
 
+        private void RefreshMrirwDoseHint()
+        {
+            string product = (txtProduct.Text ?? "").Trim();
+            string crop = (txtCrop.Text ?? "").Trim();
+            string target = (txtTarget.Text ?? "").Trim();
+            if (product.Length == 0 || crop.Length == 0 || target.Length == 0)
+            {
+                lblDoseHint.Text = "Dawka z rejestru MRiRW pojawi się po dopasowaniu preparatu, uprawy i agrofaga.";
+                lblDoseHint.ForeColor = System.Drawing.Color.DarkSlateBlue;
+                return;
+            }
+
+            try
+            {
+                var matches = AgroChemMrirwCatalog.Load().Where(item =>
+                    string.Equals((item.ProductName ?? "").Trim(), product, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((item.Crop ?? "").Trim(), crop, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals((item.Target ?? "").Trim(), target, StringComparison.OrdinalIgnoreCase)).ToList();
+
+                if (matches.Count == 0)
+                {
+                    lblDoseHint.Text = "Rejestr MRiRW: brak dokładnego dopasowania preparatu, uprawy i agrofaga. Dawka nie została potwierdzona.";
+                    lblDoseHint.ForeColor = System.Drawing.Color.DarkRed;
+                    return;
+                }
+
+                if (matches.Count > 1)
+                {
+                    lblDoseHint.Text = "Rejestr MRiRW: znaleziono " + matches.Count.ToString(CultureInfo.CurrentCulture) +
+                        " pasujących zastosowań. Wybierz właściwe zezwolenie w wynikach wyszukiwania; dawka nie została potwierdzona.";
+                    lblDoseHint.ForeColor = System.Drawing.Color.DarkRed;
+                    return;
+                }
+
+                AgroChemMrirwUseRecord match = matches[0];
+                string expiry = match.UseEndDate.HasValue
+                    ? match.UseEndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    : "brak daty";
+                lblDoseHint.Text = "Rejestr MRiRW — dawka/zapis źródłowy: " +
+                    (string.IsNullOrWhiteSpace(match.DoseText) ? "brak danych" : match.DoseText) +
+                    " | termin: " + (string.IsNullOrWhiteSpace(match.TimingText) ? "brak danych" : match.TimingText) +
+                    " | zezwolenie: " + (match.AuthorizationNumber ?? "brak") +
+                    " | stosowanie do: " + expiry +
+                    ". To informacja z rejestru zastosowań, nie automatyczne potwierdzenie pełnej etykiety.";
+                lblDoseHint.ForeColor = string.IsNullOrWhiteSpace(match.DoseText)
+                    ? System.Drawing.Color.DarkRed : System.Drawing.Color.DarkSlateBlue;
+            }
+            catch (Exception ex)
+            {
+                lblDoseHint.Text = "Nie można odczytać danych dawek z rejestru MRiRW: " + ex.Message;
+                lblDoseHint.ForeColor = System.Drawing.Color.DarkRed;
+            }
+        }
+
         private void ApplySelectedMrirwMatch()
         {
             int index = lstMrirwMatches.SelectedIndex;
             if (index < 0 || index >= currentMrirwMatches.Count) return;
             AgroChemMrirwUseRecord item = currentMrirwMatches[index];
-            txtCrop.Text = item.Crop ?? "";
+            string supportedCrop = GetSupportedCrop(item.Crop);
+            if (supportedCrop != null) txtCrop.SelectedItem = supportedCrop;
             txtProduct.Text = item.ProductName ?? "";
             txtTarget.Text = item.Target ?? "";
             RefreshBbchLabelHint();
@@ -1430,6 +1532,44 @@ namespace AgOpenGPS
                 source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        private static string NormalizeCropText(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "";
+            var normalized = new StringBuilder();
+            foreach (char character in value.Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
+                    continue;
+                normalized.Append(char.IsLetterOrDigit(character)
+                    ? char.ToLowerInvariant(character) : ' ');
+            }
+            return string.Join(" ", normalized.ToString().Split(
+                new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        private static bool CropMatches(string recordCrop, string selectedCrop)
+        {
+            string record = NormalizeCropText(recordCrop);
+            string selected = NormalizeCropText(selectedCrop);
+            if (record.Length == 0 || selected.Length == 0) return false;
+
+            if (selected.Contains("pszenica"))
+                return record.Contains("pszenica") && !record.Contains("jara");
+            if (selected.Contains("zyto"))
+                return record.Contains("zyto") && !record.Contains("jara");
+            if (selected.Contains("rzepak"))
+                return record.Contains("rzepak");
+            if (selected.Contains("kukurydza"))
+                return record.Contains("kukurydza");
+            return string.Equals(record, selected, StringComparison.Ordinal);
+        }
+
+        private static string GetSupportedCrop(string recordCrop)
+        {
+            string[] supported = { "Pszenica ozima", "Żyto ozime", "Rzepak", "Kukurydza" };
+            return supported.FirstOrDefault(crop => CropMatches(recordCrop, crop));
+        }
+
         private void RefreshCatalogStatus()
         {
             try
@@ -1452,9 +1592,9 @@ namespace AgOpenGPS
             try
             {
                 var records = AgroChemMrirwCatalog.Load();
-                SetAutoComplete(txtProduct, AgroChemMrirwCatalog.LoadProducts());
-                SetAutoComplete(txtCrop, records.Select(x => x.Crop));
-                SetAutoComplete(txtTarget, records.Select(x => x.Target));
+                var cropRecords = records.Where(x => CropMatches(x.Crop, txtCrop.Text)).ToList();
+                SetAutoComplete(txtProduct, cropRecords.Select(x => x.ProductName));
+                SetAutoComplete(txtTarget, cropRecords.Select(x => x.Target));
             }
             catch (Exception ex)
             {
@@ -1620,16 +1760,6 @@ namespace AgOpenGPS
                 "Woda: {3:N0} l\r\n" +
                 "Belka: {4:N0} m. Dawka cieczy: {5:N0} l/ha.",
                 area, totalProduct, cmbDoseUnit.SelectedItem, totalWater, BoomWidthMeters, water);
-        }
-
-        private DateTime? ParseHarvestDateForRecord()
-        {
-            if (string.IsNullOrWhiteSpace(txtHarvestDate.Text)) return null;
-            DateTime value;
-            if (!DateTime.TryParseExact(txtHarvestDate.Text.Trim(), "yyyy-MM-dd",
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out value))
-                throw new FormatException("Datę zbioru wpisz w formacie RRRR-MM-DD.");
-            return value.Date;
         }
 
         private void ExportRecordsToCsv()
@@ -1813,9 +1943,8 @@ namespace AgOpenGPS
             int unitIndex = cmbDoseUnit.Items.IndexOf(previous.DoseUnit);
             cmbDoseUnit.SelectedIndex = unitIndex >= 0 ? unitIndex : 0;
 
-            // Do not carry over the previous harvest date, GPS track, area,
+            // Do not carry over GPS track, area, date of treatment, or label-verification result.
             // date of treatment, or label-verification result.
-            txtHarvestDate.Clear();
             txtApplicationDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             txtEffectiveWidth.Text = "24";
             trackDistanceMetres = 0;
@@ -1851,15 +1980,6 @@ namespace AgOpenGPS
                 bbchValue = parsedBbch;
             }
 
-            DateTime? harvestDate;
-            try { harvestDate = ParseHarvestDateForRecord(); }
-            catch (FormatException ex)
-            {
-                MessageBox.Show(this, ex.Message, "AgroChem GPS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtHarvestDate.Focus();
-                return;
-            }
-
             var position = gps.AppModel.CurrentLatLon;
             var record = new AgroChemRecord
             {
@@ -1869,7 +1989,7 @@ namespace AgOpenGPS
                 Product = txtProduct.Text.Trim(),
                 Target = txtTarget.Text.Trim(),
                 Bbch = bbchValue,
-                PlannedHarvestDate = harvestDate,
+                PlannedHarvestDate = null,
                 AreaHa = area,
                 DosePerHa = dose,
                 DoseUnit = Convert.ToString(cmbDoseUnit.SelectedItem, CultureInfo.InvariantCulture),

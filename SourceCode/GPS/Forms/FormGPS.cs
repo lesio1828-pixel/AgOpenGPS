@@ -103,9 +103,8 @@ namespace AgOpenGPS
         public event Action<bool> AutoSteerStateChanged;
 
         // Keep AgroChem available alongside the main guidance window.
-        private AgroChemForm agroChemForm;
+        private Forms.FormAgroChemModules agroChemModulesForm;
         private FloatingSpeedometerForm floatingSpeedometerForm;
-        private FormMap geoportalMapForm;
 
         //if we are saving a file
         public bool isSavingFile = false;
@@ -374,10 +373,60 @@ namespace AgOpenGPS
             lblSpeed.Visible = false;
         }
 
+        private void AddModulesButton()
+        {
+            // Reserve one dedicated slot in the existing left toolbar.
+            panelLeft.RowCount = 9;
+            panelLeft.RowStyles.Clear();
+            panelLeft.RowStyles.Add(new RowStyle(SizeType.Absolute, 1F));
+            for (int i = 0; i < 8; i++)
+                panelLeft.RowStyles.Add(new RowStyle(SizeType.Percent, 12.375F));
+
+            panelLeft.SetRow(statusStrip1, 6);
+            panelLeft.SetRow(btnAutoSteerConfig, 7);
+            panelLeft.SetRow(btnStartAgIO, 8);
+
+            var modulesButton = new Button
+            {
+                Name = "btnModules",
+                Text = "MODUŁY",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                BackColor = Color.Transparent,
+                ForeColor = Color.DarkGray,
+                Font = new Font("Tahoma", 9.5F, FontStyle.Bold),
+                FlatStyle = FlatStyle.Flat,
+                TextAlign = ContentAlignment.MiddleCenter,
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand
+            };
+            modulesButton.FlatAppearance.BorderSize = 0;
+            modulesButton.FlatAppearance.CheckedBackColor = Color.Transparent;
+            modulesButton.FlatAppearance.MouseDownBackColor = Color.Transparent;
+            modulesButton.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            modulesButton.Click += (sender, args) => ShowAgroChemModules(0);
+            panelLeft.Controls.Add(modulesButton, 0, 5);
+        }
+
+        private void ShowAgroChemModules(int selectedModuleIndex)
+        {
+            if (agroChemModulesForm == null || agroChemModulesForm.IsDisposed)
+            {
+                agroChemModulesForm = new Forms.FormAgroChemModules(this, selectedModuleIndex);
+                agroChemModulesForm.FormClosed += (sender, args) => agroChemModulesForm = null;
+                agroChemModulesForm.Show(this);
+            }
+            else
+            {
+                agroChemModulesForm.SelectModule(selectedModuleIndex);
+            }
+        }
+
         public FormGPS()
         {
             //winform initialization
             InitializeComponent();
+            AddModulesButton();
 
             // The designer hides this label while initializing the control bar.
             // Re-apply visibility after the main form is actually displayed.
@@ -416,47 +465,7 @@ namespace AgOpenGPS
             };
             toolStripBtnFieldTools.DropDownItems.Add(floatingSpeedometerMenuItem);
 
-            // AgroChem is an optional field tool; it does not change steering,
-            // section control, or rate-controller outputs.
-            var agroChemMenuItem = new ToolStripMenuItem("AgroChem GPS");
-            agroChemMenuItem.Click += (sender, args) =>
-            {
-                if (agroChemForm == null || agroChemForm.IsDisposed)
-                {
-                    agroChemForm = new AgroChemForm(this);
-                    agroChemForm.FormClosed += (formSender, formArgs) => agroChemForm = null;
-                    agroChemForm.Show(this);
-                }
-                else
-                {
-                    if (agroChemForm.WindowState == FormWindowState.Minimized)
-                        agroChemForm.WindowState = FormWindowState.Normal;
-                    agroChemForm.BringToFront();
-                    agroChemForm.Activate();
-                }
-            };
-            var geoportalMenuItem = new ToolStripMenuItem("Geoportal");
-            geoportalMenuItem.Click += (sender, args) =>
-            {
-                if (geoportalMapForm == null || geoportalMapForm.IsDisposed)
-                {
-                    geoportalMapForm = new FormMap(this);
-                    geoportalMapForm.FormClosed += (formSender, formArgs) => geoportalMapForm = null;
-                    geoportalMapForm.Show(this);
-                }
-                else
-                {
-                    if (geoportalMapForm.WindowState == FormWindowState.Minimized)
-                        geoportalMapForm.WindowState = FormWindowState.Normal;
-                    geoportalMapForm.BringToFront();
-                    geoportalMapForm.Activate();
-                }
-            };
-
-            toolStripBtnFieldTools.DropDownItems.Add(new ToolStripSeparator());
-            toolStripBtnFieldTools.DropDownItems.Add(agroChemMenuItem);
-            toolStripBtnFieldTools.DropDownItems.Add(geoportalMenuItem);
-
+            // AgroChem GPS, Geoportal and Magnum Monitor are opened from one left-toolbar button.
             InitializeLanguages();
 
             AppCore = new ApplicationCore(
@@ -864,11 +873,8 @@ namespace AgOpenGPS
             if (floatingSpeedometerForm != null && !floatingSpeedometerForm.IsDisposed)
                 floatingSpeedometerForm.Close();
 
-            if (geoportalMapForm != null && !geoportalMapForm.IsDisposed)
-                geoportalMapForm.CloseFromOwner();
-
             // Close subforms
-            string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage" };
+            string[] formNames = { "FormGPSData", "FormFieldData", "FormPan", "FormTimedMessage", "FormAgroChemModules" };
             foreach (string name in formNames)
             {
                 Form f = Application.OpenForms[name];
