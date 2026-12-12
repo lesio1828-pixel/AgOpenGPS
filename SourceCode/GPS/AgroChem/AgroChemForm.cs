@@ -18,6 +18,9 @@ namespace AgOpenGPS
     internal sealed class AgroChemForm : Form
     {
         private readonly FormGPS gps;
+        private TableLayoutPanel rootLayout;
+        private Control lastKeyboardTarget;
+        private readonly System.Windows.Forms.Timer keyboardScrollTimer = new System.Windows.Forms.Timer { Interval = 500 };
         private readonly ComboBox txtCrop = new ComboBox();
         private readonly ComboBox txtProduct = new ComboBox();
         private readonly TextBox txtArea = new TextBox();
@@ -95,8 +98,14 @@ namespace AgOpenGPS
                         MessageBoxIcon.Warning);
                 }
             };
+            keyboardScrollTimer.Tick += (sender, args) =>
+            {
+                keyboardScrollTimer.Stop();
+                ScrollKeyboardTargetIntoView();
+            };
             FormClosed += (sender, args) =>
             {
+                keyboardScrollTimer.Stop();
                 gps.AutoSteerStateChanged -= OnAutoSteerStateChanged;
                 gpsMeasureTimer.Stop();
                 gpsStartWaitTimer.Stop();
@@ -122,6 +131,7 @@ namespace AgOpenGPS
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
             for (int row = 0; row < 5; row++)
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            rootLayout = root;
             Controls.Add(root);
 
             var title = new Label
@@ -496,16 +506,36 @@ namespace AgOpenGPS
             {
                 textBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 textBox.AccessibleDescription = placeholder ?? caption;
-                textBox.Enter += (sender, args) => ShowTouchKeyboard();
+                textBox.Enter += (sender, args) => PrepareKeyboardFor(input);
             }
             else if (input is ComboBox comboBox)
             {
                 comboBox.Font = new System.Drawing.Font("Tahoma", 11F);
                 comboBox.AccessibleDescription = placeholder ?? caption;
-                comboBox.Enter += (sender, args) => ShowTouchKeyboard();
+                comboBox.Enter += (sender, args) => PrepareKeyboardFor(input);
             }
             table.Controls.Add(label, 0, row);
             table.Controls.Add(input, 1, row);
+        }
+
+        private void PrepareKeyboardFor(Control target)
+        {
+            lastKeyboardTarget = target;
+            ShowTouchKeyboard();
+            keyboardScrollTimer.Stop();
+            keyboardScrollTimer.Start();
+        }
+
+        private void ScrollKeyboardTargetIntoView()
+        {
+            if (IsDisposed || rootLayout == null || lastKeyboardTarget == null ||
+                lastKeyboardTarget.IsDisposed || !lastKeyboardTarget.Visible)
+                return;
+
+            // WinForms scrolls the active input into the visible portion of the
+            // form after the Windows touch keyboard has appeared.
+            rootLayout.ScrollControlIntoView(lastKeyboardTarget);
+            lastKeyboardTarget.Focus();
         }
 
         private void ShowTouchKeyboard()
