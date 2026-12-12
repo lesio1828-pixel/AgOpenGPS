@@ -18,7 +18,7 @@ namespace AgOpenGPS
     internal sealed class AgroChemForm : Form
     {
         private readonly FormGPS gps;
-        private readonly TextBox txtCrop = new TextBox();
+        private readonly ComboBox txtCrop = new ComboBox();
         private readonly ComboBox txtProduct = new ComboBox();
         private readonly TextBox txtArea = new TextBox();
         private readonly TextBox txtDose = new TextBox();
@@ -182,7 +182,18 @@ namespace AgOpenGPS
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
             root.Controls.Add(fields, 0, 3);
 
-            AddField(fields, "Uprawa", txtCrop, "np. pszenica ozima");
+            txtCrop.DropDownStyle = ComboBoxStyle.DropDownList;
+            txtCrop.IntegralHeight = true;
+            txtCrop.MaxDropDownItems = 4;
+            txtCrop.Items.AddRange(new object[]
+            {
+                "Pszenica ozima",
+                "Żyto ozime",
+                "Rzepak",
+                "Kukurydza"
+            });
+            txtCrop.SelectedIndex = 0;
+            AddField(fields, "Uprawa", txtCrop, "wybierz uprawę z listy");
             txtProduct.DropDownStyle = ComboBoxStyle.DropDown;
             txtProduct.MaxDropDownItems = 12;
             txtProduct.IntegralHeight = true;
