@@ -227,6 +227,7 @@ namespace AgOpenGPS
             txtProduct.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtTarget.TextChanged += (sender, args) => RefreshBbchLabelHint();
             txtCrop.TextChanged += (sender, args) => RefreshMrirwDoseHint();
+            txtCrop.SelectedIndexChanged += (sender, args) => RefreshMrirwAutoComplete();
             txtProduct.TextChanged += (sender, args) => RefreshMrirwDoseHint();
             txtTarget.TextChanged += (sender, args) => RefreshMrirwDoseHint();
             txtApplicationDate.TextChanged += (sender, args) => RefreshBbchLabelHint();
@@ -1326,7 +1327,7 @@ namespace AgOpenGPS
             }
 
             var matches = records.Where(x =>
-                (crop.Length == 0 || ContainsText(x.Crop, crop)) &&
+                CropMatches(x.Crop, crop) &&
                 (product.Length == 0 || ContainsText(x.ProductName, product)) &&
                 (target.Length == 0 || ContainsText(x.Target, target)))
                 .Take(100).ToList();
@@ -1376,7 +1377,7 @@ namespace AgOpenGPS
             {
                 var matches = AgroChemLabelCatalog.Load().Where(item =>
                     string.Equals((item.ProductName ?? "").Trim(), product, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals((item.Crop ?? "").Trim(), crop, StringComparison.OrdinalIgnoreCase) &&
+                    CropMatches(item.Crop, crop) &&
                     string.Equals((item.Target ?? "").Trim(), target, StringComparison.OrdinalIgnoreCase)).ToList();
 
                 if (matches.Count != 1)
@@ -1499,7 +1500,8 @@ namespace AgOpenGPS
             int index = lstMrirwMatches.SelectedIndex;
             if (index < 0 || index >= currentMrirwMatches.Count) return;
             AgroChemMrirwUseRecord item = currentMrirwMatches[index];
-            txtCrop.Text = item.Crop ?? "";
+            string supportedCrop = GetSupportedCrop(item.Crop);
+            if (supportedCrop != null) txtCrop.SelectedItem = supportedCrop;
             txtProduct.Text = item.ProductName ?? "";
             txtTarget.Text = item.Target ?? "";
             RefreshBbchLabelHint();
@@ -1530,6 +1532,44 @@ namespace AgOpenGPS
                 source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        private static string NormalizeCropText(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "";
+            var normalized = new StringBuilder();
+            foreach (char character in value.Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
+                    continue;
+                normalized.Append(char.IsLetterOrDigit(character)
+                    ? char.ToLowerInvariant(character) : ' ');
+            }
+            return string.Join(" ", normalized.ToString().Split(
+                new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        private static bool CropMatches(string recordCrop, string selectedCrop)
+        {
+            string record = NormalizeCropText(recordCrop);
+            string selected = NormalizeCropText(selectedCrop);
+            if (record.Length == 0 || selected.Length == 0) return false;
+
+            if (selected.Contains("pszenica"))
+                return record.Contains("pszenica") && !record.Contains("jara");
+            if (selected.Contains("zyto"))
+                return record.Contains("zyto") && !record.Contains("jara");
+            if (selected.Contains("rzepak"))
+                return record.Contains("rzepak");
+            if (selected.Contains("kukurydza"))
+                return record.Contains("kukurydza");
+            return string.Equals(record, selected, StringComparison.Ordinal);
+        }
+
+        private static string GetSupportedCrop(string recordCrop)
+        {
+            string[] supported = { "Pszenica ozima", "Żyto ozime", "Rzepak", "Kukurydza" };
+            return supported.FirstOrDefault(crop => CropMatches(recordCrop, crop));
+        }
+
         private void RefreshCatalogStatus()
         {
             try
@@ -1552,9 +1592,9 @@ namespace AgOpenGPS
             try
             {
                 var records = AgroChemMrirwCatalog.Load();
-                SetAutoComplete(txtProduct, AgroChemMrirwCatalog.LoadProducts());
-                SetAutoComplete(txtCrop, records.Select(x => x.Crop));
-                SetAutoComplete(txtTarget, records.Select(x => x.Target));
+                var cropRecords = records.Where(x => CropMatches(x.Crop, txtCrop.Text)).ToList();
+                SetAutoComplete(txtProduct, cropRecords.Select(x => x.ProductName));
+                SetAutoComplete(txtTarget, cropRecords.Select(x => x.Target));
             }
             catch (Exception ex)
             {
