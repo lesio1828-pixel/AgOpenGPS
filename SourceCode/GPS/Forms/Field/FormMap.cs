@@ -41,7 +41,7 @@ namespace AgOpenGPS
         private Button btnGeoportalAccept;
         private Button btnGeoportalUseInAgroChem;
         private CheckBox chkGeoportalMapPick;
-        public event Action<IList<GeoportalClient.ParcelResult>> SelectedParcelsForAgroChem;
+        public event Action<IList<string>> SelectedParcelsForAgroChem;
         private GeoportalControlPanel geoportalPanel;
 
         public FormMap(Form callingForm)
@@ -378,7 +378,11 @@ namespace AgOpenGPS
         private void SendSelectedParcelsToAgroChem()
         {
             if (geoportalSelectedParcels.Count == 0) return;
-            var selected = geoportalSelectedParcels.ToList();
+            var selected = geoportalSelectedParcels
+                .Select(parcel => !string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelId : parcel.ParcelNumber)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
             SelectedParcelsForAgroChem?.Invoke(selected);
             Text = "Geoportal: przekazano " + selected.Count.ToString(CultureInfo.CurrentCulture) + " działek do AgroChem";
         }
