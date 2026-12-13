@@ -543,14 +543,13 @@ namespace AgOpenGPS
             }
         }
 
-        public void SetGeoportalParcels(IList<GeoportalClient.ParcelResult> parcels)
+        public void SetGeoportalParcels(IList<string> parcels)
         {
             selectedGeoportalParcelIds.Clear();
             if (parcels != null)
             {
-                foreach (GeoportalClient.ParcelResult parcel in parcels)
+                foreach (string id in parcels)
                 {
-                    string id = !string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelId : parcel.ParcelNumber;
                     if (!string.IsNullOrWhiteSpace(id) && !selectedGeoportalParcelIds.Contains(id, StringComparer.OrdinalIgnoreCase))
                         selectedGeoportalParcelIds.Add(id);
                 }
