@@ -390,7 +390,7 @@ namespace AgOpenGPS
             {
                 Name = "btnModules",
                 Text = "MODUŁY",
-                Image = Properties.Resources.SpecialFunctions,
+                Image = new Bitmap(Properties.Resources.GoogleEarth, new Size(64, 64)),
                 ImageAlign = ContentAlignment.MiddleCenter,
                 TextImageRelation = TextImageRelation.ImageAboveText,
                 TextAlign = ContentAlignment.BottomCenter,
