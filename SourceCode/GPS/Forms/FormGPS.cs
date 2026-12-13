@@ -426,7 +426,7 @@ namespace AgOpenGPS
             {
                 agroChemModulesForm.SelectModule(selectedModuleIndex);
                 if (!agroChemModulesForm.Visible)
-                    agroChemModulesForm.Show(this);
+                    agroChemModulesForm.Show();
                 agroChemModulesForm.WindowState = FormWindowState.Normal;
                 agroChemModulesForm.BringToFront();
                 agroChemModulesForm.Activate();
