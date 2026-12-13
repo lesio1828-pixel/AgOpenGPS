@@ -80,6 +80,7 @@ namespace AgOpenGPS.Forms
             else if (selectedIndex == 1 && geoportalForm == null)
             {
                 geoportalForm = new FormMap(owner);
+                geoportalForm.SelectedParcelsForAgroChem += HandleGeoportalParcelsSelected;
                 EmbedForm(geoportalForm, page);
             }
             else if (selectedIndex == 2 && magnumMonitor == null)
@@ -87,6 +88,18 @@ namespace AgOpenGPS.Forms
                 magnumMonitor = new FormMagnumMonitor();
                 EmbedForm(magnumMonitor, page);
             }
+        }
+
+        private void HandleGeoportalParcelsSelected(System.Collections.Generic.IList<GeoportalClient.ParcelResult> parcels)
+        {
+            if (agroChemForm == null)
+            {
+                agroChemForm = new AgroChemForm(owner);
+                EmbedForm(agroChemForm, moduleTabs.TabPages[0]);
+            }
+            agroChemForm.SetGeoportalParcels(parcels);
+            moduleTabs.SelectedIndex = 0;
+            agroChemForm.BringToFront();
         }
 
         private static void EmbedForm(Form child, TabPage page)
