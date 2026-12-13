@@ -90,7 +90,7 @@ namespace AgOpenGPS.Forms
             }
         }
 
-        private void HandleGeoportalParcelsSelected(System.Collections.Generic.IList<GeoportalClient.ParcelResult> parcels)
+        private void HandleGeoportalParcelsSelected(System.Collections.Generic.IList<string> parcels)
         {
             if (agroChemForm == null)
             {
