@@ -423,6 +423,11 @@ namespace AgOpenGPS
             else
             {
                 agroChemModulesForm.SelectModule(selectedModuleIndex);
+                if (!agroChemModulesForm.Visible)
+                    agroChemModulesForm.Show(this);
+                agroChemModulesForm.WindowState = FormWindowState.Normal;
+                agroChemModulesForm.BringToFront();
+                agroChemModulesForm.Activate();
             }
         }
 
