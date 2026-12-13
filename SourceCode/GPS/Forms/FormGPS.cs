@@ -390,13 +390,17 @@ namespace AgOpenGPS
             {
                 Name = "btnModules",
                 Text = "MODUŁY",
+                Image = Properties.Resources.SpecialFunctions,
+                ImageAlign = ContentAlignment.MiddleCenter,
+                TextImageRelation = TextImageRelation.ImageAboveText,
+                TextAlign = ContentAlignment.BottomCenter,
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0),
+                Padding = new Padding(0, 3, 0, 2),
                 BackColor = Color.Transparent,
                 ForeColor = Color.DarkGray,
-                Font = new Font("Tahoma", 9.5F, FontStyle.Bold),
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
                 FlatStyle = FlatStyle.Flat,
-                TextAlign = ContentAlignment.MiddleCenter,
                 UseVisualStyleBackColor = false,
                 Cursor = Cursors.Hand
             };
