@@ -33,6 +33,8 @@ namespace AgOpenGPS
         private readonly TextBox txtApplicationDate = new TextBox();
         private readonly ComboBox cmbDoseUnit = new ComboBox();
         private readonly Label lblField = new Label();
+        private readonly Label lblSelectedGeoportalParcels = new Label { AutoSize = true };
+        private readonly List<string> selectedGeoportalParcelIds = new List<string>();
         private readonly Label lblPosition = new Label();
         private readonly Label lblResult = new Label();
         private readonly Label lblVerification = new Label();
@@ -153,7 +155,7 @@ namespace AgOpenGPS
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 ColumnCount = 1,
-                RowCount = 5,
+                RowCount = 6,
                 BackColor = System.Drawing.Color.FromArgb(242, 247, 244),
                 Padding = new Padding(10),
                 Margin = new Padding(0, 0, 0, 12)
@@ -163,12 +165,15 @@ namespace AgOpenGPS
             lblPosition.AutoSize = true;
             context.Controls.Add(lblField, 0, 0);
             context.Controls.Add(lblPosition, 0, 1);
+            lblSelectedGeoportalParcels.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
+            lblSelectedGeoportalParcels.Text = "Działki opryskiwane: nie wybrano z Geoportalu";
+            context.Controls.Add(lblSelectedGeoportalParcels, 0, 2);
             lblCatalog.AutoSize = true;
-            context.Controls.Add(lblCatalog, 0, 2);
+            context.Controls.Add(lblCatalog, 0, 3);
             lblMrirwDownload.Margin = new Padding(0, 7, 0, 2);
             prgMrirwDownload.Margin = new Padding(0, 2, 0, 2);
-            context.Controls.Add(lblMrirwDownload, 0, 3);
-            context.Controls.Add(prgMrirwDownload, 0, 4);
+            context.Controls.Add(lblMrirwDownload, 0, 4);
+            context.Controls.Add(prgMrirwDownload, 0, 5);
             context.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             context.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
             root.Controls.Add(context, 0, 1);
@@ -536,6 +541,23 @@ namespace AgOpenGPS
                 if (control.HasChildren)
                     ApplyAgOpenControlStyle(control);
             }
+        }
+
+        public void SetGeoportalParcels(IList<GeoportalClient.ParcelResult> parcels)
+        {
+            selectedGeoportalParcelIds.Clear();
+            if (parcels != null)
+            {
+                foreach (GeoportalClient.ParcelResult parcel in parcels)
+                {
+                    string id = !string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelId : parcel.ParcelNumber;
+                    if (!string.IsNullOrWhiteSpace(id) && !selectedGeoportalParcelIds.Contains(id, StringComparer.OrdinalIgnoreCase))
+                        selectedGeoportalParcelIds.Add(id);
+                }
+            }
+            lblSelectedGeoportalParcels.Text = selectedGeoportalParcelIds.Count == 0
+                ? "Działki opryskiwane: nie wybrano z Geoportalu"
+                : "Działki opryskiwane (" + selectedGeoportalParcelIds.Count.ToString(CultureInfo.CurrentCulture) + "): " + string.Join(", ", selectedGeoportalParcelIds);
         }
 
         private void AddField(TableLayoutPanel table, string caption, Control input, string placeholder)
@@ -1848,7 +1870,7 @@ namespace AgOpenGPS
                     {
                         writer.WriteLine(string.Join(";", new[]
                         {
-                            "Data zabiegu", "Pole", "Uprawa", "Preparat", "Agrofag / cel", "BBCH",
+                            "Data zabiegu", "Pole", "Działki ewidencyjne Geoportal", "Uprawa", "Preparat", "Agrofag / cel", "BBCH",
                             "Planowany zbiór", "Powierzchnia ha", "Dawka/ha", "Jednostka dawki",
                             "Woda l/ha", "Łączna ilość preparatu", "Łączna ilość wody l",
                             "Szerokość belki m", "Szerokość robocza m", "Dystans GPS m",
@@ -1862,6 +1884,7 @@ namespace AgOpenGPS
                             {
                                 CsvCell(record.DateLocal.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), false),
                                 CsvCell(record.FieldName, true),
+                                CsvCell(record.GeoportalParcelIds, true),
                                 CsvCell(record.Crop, true),
                                 CsvCell(record.Product, true),
                                 CsvCell(record.Target, true),
@@ -2034,6 +2057,7 @@ namespace AgOpenGPS
             {
                 DateLocal = DateTime.Now,
                 FieldName = gps.displayFieldName,
+                GeoportalParcelIds = string.Join(",", selectedGeoportalParcelIds),
                 Crop = txtCrop.Text.Trim(),
                 Product = txtProduct.Text.Trim(),
                 Target = txtTarget.Text.Trim(),
@@ -2084,6 +2108,7 @@ namespace AgOpenGPS
     {
         public DateTime DateLocal { get; set; }
         public string FieldName { get; set; }
+        public string GeoportalParcelIds { get; set; }
         public string Crop { get; set; }
         public string Product { get; set; }
         public string Target { get; set; }
