@@ -11,15 +11,15 @@ namespace AgOpenGPS.Forms
     internal sealed class FormAgroChemModules : Form
     {
         private readonly TabControl moduleTabs;
-        private readonly AgroChemForm agroChemForm;
-        private readonly FormMagnumMonitor magnumMonitor;
-        private readonly FormMap geoportalForm;
+        private readonly FormGPS owner;
+        private AgroChemForm agroChemForm;
+        private FormMagnumMonitor magnumMonitor;
+        private FormMap geoportalForm;
         private bool closingChildren;
 
         public FormAgroChemModules(FormGPS owner, int selectedModuleIndex)
         {
-            if (owner == null)
-                throw new ArgumentNullException(nameof(owner));
+            this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
 
             Name = "FormAgroChemModules";
             Text = "Moduły AgOpenGPS";
@@ -37,25 +37,14 @@ namespace AgOpenGPS.Forms
                 Padding = new Point(16, 8)
             };
 
-            var agroChemPage = new TabPage("AgroChem GPS");
-            var geoportalPage = new TabPage("Geoportal");
-            var magnumPage = new TabPage("Magnum Monitor");
-
-            agroChemForm = new AgroChemForm(owner);
-            EmbedForm(agroChemForm, agroChemPage);
-
-            geoportalForm = new FormMap(owner);
-            EmbedForm(geoportalForm, geoportalPage);
-
-            magnumMonitor = new FormMagnumMonitor();
-            EmbedForm(magnumMonitor, magnumPage);
-
-            moduleTabs.TabPages.Add(agroChemPage);
-            moduleTabs.TabPages.Add(geoportalPage);
-            moduleTabs.TabPages.Add(magnumPage);
-            moduleTabs.SelectedIndex = Math.Max(0, Math.Min(selectedModuleIndex, moduleTabs.TabPages.Count - 1));
+            moduleTabs.TabPages.Add(new TabPage("AgroChem GPS"));
+            moduleTabs.TabPages.Add(new TabPage("Geoportal"));
+            moduleTabs.TabPages.Add(new TabPage("Magnum Monitor"));
+            moduleTabs.SelectedIndexChanged += (sender, args) => EnsureSelectedModuleLoaded();
 
             Controls.Add(moduleTabs);
+            moduleTabs.SelectedIndex = Math.Max(0, Math.Min(selectedModuleIndex, moduleTabs.TabPages.Count - 1));
+            EnsureSelectedModuleLoaded();
             FormClosing += FormAgroChemModules_FormClosing;
         }
 
@@ -65,11 +54,39 @@ namespace AgOpenGPS.Forms
                 return;
 
             moduleTabs.SelectedIndex = Math.Max(0, Math.Min(selectedModuleIndex, moduleTabs.TabPages.Count - 1));
+            EnsureSelectedModuleLoaded();
             if (WindowState == FormWindowState.Minimized)
                 WindowState = FormWindowState.Normal;
             Show();
             BringToFront();
             Activate();
+        }
+
+        private void EnsureSelectedModuleLoaded()
+        {
+            if (moduleTabs == null || moduleTabs.TabPages.Count == 0)
+                return;
+
+            int selectedIndex = moduleTabs.SelectedIndex;
+            TabPage page = moduleTabs.TabPages[selectedIndex];
+
+            // Load only the requested module. A failure in Geoportal or Magnum
+            // must not prevent AgroChem GPS from opening.
+            if (selectedIndex == 0 && agroChemForm == null)
+            {
+                agroChemForm = new AgroChemForm(owner);
+                EmbedForm(agroChemForm, page);
+            }
+            else if (selectedIndex == 1 && geoportalForm == null)
+            {
+                geoportalForm = new FormMap(owner);
+                EmbedForm(geoportalForm, page);
+            }
+            else if (selectedIndex == 2 && magnumMonitor == null)
+            {
+                magnumMonitor = new FormMagnumMonitor();
+                EmbedForm(magnumMonitor, page);
+            }
         }
 
         private static void EmbedForm(Form child, TabPage page)
@@ -104,7 +121,6 @@ namespace AgOpenGPS.Forms
                 agroChemForm.Close();
                 if (!agroChemForm.IsDisposed)
                 {
-                    // AgroChem may cancel closing while a GPS measurement is active.
                     e.Cancel = true;
                     closingChildren = false;
                     return;
