@@ -52,6 +52,9 @@ namespace AgOpenGPS
         private readonly Button btnGpsStart = new Button();
         private readonly Button btnGpsStop = new Button();
         private readonly Button btnGpsPause = new Button();
+        private FlowLayoutPanel gpsMeasurePanel;
+        private Button btnToggleMeasureView;
+        private bool compactMeasureView;
         private readonly System.Windows.Forms.Timer gpsMeasureTimer = new System.Windows.Forms.Timer();
         private readonly System.Windows.Forms.Timer gpsStartWaitTimer = new System.Windows.Forms.Timer();
         private bool gpsMeasureActive;
@@ -260,7 +263,7 @@ namespace AgOpenGPS
                 if (gps.isBtnAutoSteerOn && !gpsMeasureActive && !gpsMeasurePaused)
                     OnAutoSteerStateChanged(true);
             };
-            var gpsMeasurePanel = new FlowLayoutPanel
+            gpsMeasurePanel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
                 AutoSize = true,
@@ -287,6 +290,10 @@ namespace AgOpenGPS
             btnGpsPause.Click += (sender, args) => PauseGpsSprayMeasure();
             btnGpsStop.Enabled = false;
             btnGpsPause.Enabled = false;
+            btnToggleMeasureView = new Button { Text = "Tryb pomiaru", Width = 170, Height = 42 };
+            btnToggleMeasureView.Margin = new Padding(3);
+            btnToggleMeasureView.Click += (sender, args) => ToggleMeasureView();
+            gpsMeasurePanel.Controls.Add(btnToggleMeasureView);
             gpsMeasurePanel.Controls.Add(btnGpsStart);
             gpsMeasurePanel.Controls.Add(btnGpsPause);
             gpsMeasurePanel.Controls.Add(btnGpsStop);
@@ -294,11 +301,9 @@ namespace AgOpenGPS
             lblGpsMeasure.AutoSize = true;
             lblGpsMeasure.MaximumSize = new System.Drawing.Size(Math.Max(320, ClientSize.Width - 48), 0);
             lblGpsMeasure.Text = "Pomiar GPS nieaktywny. Wpisz rzeczywistą szerokość oprysku.";
-            lblGpsMeasure.Margin = new Padding(3, 2, 3, 8);
-            fields.Controls.Add(lblGpsMeasure, 0, fields.RowCount);
-            fields.SetColumnSpan(lblGpsMeasure, 2);
-            fields.RowCount++;
-            fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            lblGpsMeasure.Margin = new Padding(8, 8, 8, 12);
+            lblGpsMeasure.Font = new System.Drawing.Font("Tahoma", 12F, System.Drawing.FontStyle.Bold);
+            gpsMeasurePanel.Controls.Add(lblGpsMeasure);
             gpsMeasureTimer.Interval = 1000;
             gpsMeasureTimer.Tick += (sender, args) => SampleGpsSprayTrack();
             gpsStartWaitTimer.Interval = 1000;
@@ -439,7 +444,7 @@ namespace AgOpenGPS
             gpsMeasurePanel.WrapContents = false;
             gpsMeasurePanel.FlowDirection = FlowDirection.LeftToRight;
             gpsMeasurePanel.AutoSize = false;
-            gpsMeasurePanel.Height = 62;
+            gpsMeasurePanel.Height = 112;
             gpsMeasurePanel.Padding = new Padding(4, 5, 4, 5);
             gpsMeasurePanel.BackColor = System.Drawing.SystemColors.Control;
             btnGpsStart.Width = 230;
@@ -451,6 +456,50 @@ namespace AgOpenGPS
             ForeColor = System.Drawing.SystemColors.ControlText;
             Font = new System.Drawing.Font("Tahoma", 9.5F);
             ApplyAgOpenControlStyle(this);
+        }
+
+        private void ToggleMeasureView()
+        {
+            compactMeasureView = !compactMeasureView;
+            if (compactMeasureView)
+            {
+                rootLayout.Visible = false;
+                gpsMeasurePanel.Dock = DockStyle.Fill;
+                gpsMeasurePanel.FlowDirection = FlowDirection.TopDown;
+                gpsMeasurePanel.WrapContents = false;
+                gpsMeasurePanel.AutoSize = true;
+                gpsMeasurePanel.Padding = new Padding(12);
+                gpsMeasurePanel.BackColor = System.Drawing.SystemColors.Control;
+                btnToggleMeasureView.Text = "Pełny widok";
+                btnGpsStart.Width = 300;
+                btnGpsStart.Height = 64;
+                btnGpsPause.Width = 300;
+                btnGpsPause.Height = 64;
+                btnGpsStop.Visible = false;
+                lblGpsMeasure.MaximumSize = new System.Drawing.Size(900, 0);
+                lblGpsMeasure.Font = new System.Drawing.Font("Tahoma", 16F, System.Drawing.FontStyle.Bold);
+                lblGpsMeasure.Margin = new Padding(8, 18, 8, 18);
+            }
+            else
+            {
+                rootLayout.Visible = true;
+                gpsMeasurePanel.Dock = DockStyle.Bottom;
+                gpsMeasurePanel.FlowDirection = FlowDirection.LeftToRight;
+                gpsMeasurePanel.WrapContents = false;
+                gpsMeasurePanel.AutoSize = false;
+                gpsMeasurePanel.Height = 112;
+                gpsMeasurePanel.Padding = new Padding(4, 5, 4, 5);
+                btnToggleMeasureView.Text = "Tryb pomiaru";
+                btnGpsStart.Width = 230;
+                btnGpsStart.Height = 42;
+                btnGpsPause.Width = 135;
+                btnGpsPause.Height = 42;
+                btnGpsStop.Visible = true;
+                lblGpsMeasure.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
+                lblGpsMeasure.Margin = new Padding(3, 2, 3, 8);
+            }
+            gpsMeasurePanel.BringToFront();
+            PerformLayout();
         }
 
         private static void ApplyAgOpenControlStyle(Control parent)
