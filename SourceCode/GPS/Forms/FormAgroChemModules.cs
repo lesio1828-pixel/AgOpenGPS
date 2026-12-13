@@ -84,6 +84,16 @@ namespace AgOpenGPS.Forms
 
         private void FormAgroChemModules_FormClosing(object sender, FormClosingEventArgs e)
         {
+            // The window X hides the module host instead of destroying embedded
+            // forms. This keeps an active AgroChem GPS measurement and its state
+            // intact; selecting MODUŁY again restores the same window.
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
+
             if (closingChildren)
                 return;
 
