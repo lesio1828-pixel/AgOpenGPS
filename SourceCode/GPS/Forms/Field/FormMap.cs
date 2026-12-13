@@ -36,6 +36,7 @@ namespace AgOpenGPS
         private readonly List<List<PointLatLng>> geoportalPreviewRings = new List<List<PointLatLng>>();
         private readonly List<GMapPolygon> geoportalPreviewPolygons = new List<GMapPolygon>();
         private readonly List<string> geoportalSelectedParcelWkts = new List<string>();
+        private readonly List<GeoportalClient.ParcelResult> geoportalSelectedParcels = new List<GeoportalClient.ParcelResult>();
         private Button btnGeoportalGps;
         private Button btnGeoportalAccept;
         private Button btnGeoportalUseInAgroChem;
@@ -337,6 +338,7 @@ namespace AgOpenGPS
             }
 
             geoportalSelectedParcelWkts.Add(parcel.Wkt);
+            geoportalSelectedParcels.Add(new GeoportalClient.ParcelResult { Wkt = parcel.Wkt, ParcelId = parcel.ParcelId, ParcelNumber = parcel.ParcelNumber });
             int index = geoportalPreviewPolygons.Count;
             foreach (var ring in GeoportalClient.ParseOuterRings(parcel.Wkt))
             {
@@ -368,6 +370,7 @@ namespace AgOpenGPS
             geoportalPreviewPolygons.Clear();
             geoportalPreviewRings.Clear();
             geoportalSelectedParcelWkts.Clear();
+            geoportalSelectedParcels.Clear();
             btnGeoportalAccept.Enabled = false;
             if (btnGeoportalUseInAgroChem != null) btnGeoportalUseInAgroChem.Enabled = false;
         }
