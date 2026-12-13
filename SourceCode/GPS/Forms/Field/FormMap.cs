@@ -36,9 +36,12 @@ namespace AgOpenGPS
         private readonly List<List<PointLatLng>> geoportalPreviewRings = new List<List<PointLatLng>>();
         private readonly List<GMapPolygon> geoportalPreviewPolygons = new List<GMapPolygon>();
         private readonly List<string> geoportalSelectedParcelWkts = new List<string>();
+        private readonly List<GeoportalClient.ParcelResult> geoportalSelectedParcels = new List<GeoportalClient.ParcelResult>();
         private Button btnGeoportalGps;
         private Button btnGeoportalAccept;
+        private Button btnGeoportalUseInAgroChem;
         private CheckBox chkGeoportalMapPick;
+        public event Action<IList<string>> SelectedParcelsForAgroChem;
         private GeoportalControlPanel geoportalPanel;
 
         public FormMap(Form callingForm)
@@ -87,6 +90,7 @@ namespace AgOpenGPS
 
             btnGeoportalGps = new GeoportalButton { Text = "Działka pod GPS", Size = new Size(145, 36) };
             btnGeoportalAccept = new GeoportalButton { Text = "Zatwierdź granicę", Size = new Size(150, 36), Enabled = false };
+            btnGeoportalUseInAgroChem = new GeoportalButton { Text = "Przekaż do AgroChem", Size = new Size(190, 36), Enabled = false };
             chkGeoportalMapPick = new GeoportalToggle
             {
                 Text = "Wybierz z mapy",
@@ -96,11 +100,13 @@ namespace AgOpenGPS
             // Keep Geoportal controls visually consistent with AgOpenGPS' flat Tahoma controls.
             StyleGeoportalButton(btnGeoportalGps);
             StyleGeoportalButton(btnGeoportalAccept);
+            StyleGeoportalButton(btnGeoportalUseInAgroChem);
             StyleGeoportalToggle(chkGeoportalMapPick);
 
             gMapControl.MapProvider = GMapProviders.BingHybridMap;
             btnGeoportalGps.Click += async (s, e) => await SearchGeoportalByGpsAsync();
             btnGeoportalAccept.Click += (s, e) => AcceptGeoportalBoundary();
+            btnGeoportalUseInAgroChem.Click += (s, e) => SendSelectedParcelsToAgroChem();
             chkGeoportalMapPick.CheckedChanged += (s, e) =>
             {
                 gMapControl.Cursor = chkGeoportalMapPick.Checked ? Cursors.Hand : Cursors.Cross;
@@ -112,6 +118,7 @@ namespace AgOpenGPS
 
             geoportalPanel.Controls.Add(btnGeoportalGps);
             geoportalPanel.Controls.Add(btnGeoportalAccept);
+            geoportalPanel.Controls.Add(btnGeoportalUseInAgroChem);
             geoportalPanel.Controls.Add(chkGeoportalMapPick);
             // Geoportal controls are layered directly over the standard map surface.
             gMapControl.Controls.Add(geoportalPanel);
@@ -331,6 +338,7 @@ namespace AgOpenGPS
             }
 
             geoportalSelectedParcelWkts.Add(parcel.Wkt);
+            geoportalSelectedParcels.Add(new GeoportalClient.ParcelResult { Wkt = parcel.Wkt, ParcelId = parcel.ParcelId, ParcelNumber = parcel.ParcelNumber });
             int index = geoportalPreviewPolygons.Count;
             foreach (var ring in GeoportalClient.ParseOuterRings(parcel.Wkt))
             {
@@ -347,6 +355,7 @@ namespace AgOpenGPS
             var first = geoportalPreviewRings[0][0];
             gMapControl.Position = first;
             btnGeoportalAccept.Enabled = geoportalPreviewRings.Count > 0;
+            btnGeoportalUseInAgroChem.Enabled = geoportalSelectedParcelWkts.Count > 0;
             Text = "Geoportal: " + (string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelNumber : parcel.ParcelId);
         }
 
@@ -361,7 +370,21 @@ namespace AgOpenGPS
             geoportalPreviewPolygons.Clear();
             geoportalPreviewRings.Clear();
             geoportalSelectedParcelWkts.Clear();
+            geoportalSelectedParcels.Clear();
             btnGeoportalAccept.Enabled = false;
+            if (btnGeoportalUseInAgroChem != null) btnGeoportalUseInAgroChem.Enabled = false;
+        }
+
+        private void SendSelectedParcelsToAgroChem()
+        {
+            if (geoportalSelectedParcels.Count == 0) return;
+            var selected = geoportalSelectedParcels
+                .Select(parcel => !string.IsNullOrWhiteSpace(parcel.ParcelId) ? parcel.ParcelId : parcel.ParcelNumber)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            SelectedParcelsForAgroChem?.Invoke(selected);
+            Text = "Geoportal: przekazano " + selected.Count.ToString(CultureInfo.CurrentCulture) + " działek do AgroChem";
         }
 
         private void AcceptGeoportalBoundary()
