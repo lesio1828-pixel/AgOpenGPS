@@ -418,7 +418,9 @@ namespace AgOpenGPS
             {
                 agroChemModulesForm = new Forms.FormAgroChemModules(this, selectedModuleIndex);
                 agroChemModulesForm.FormClosed += (sender, args) => agroChemModulesForm = null;
-                agroChemModulesForm.Show(this);
+                // Keep the module host independent from FormGPS ownership.
+                // A hidden owned form remains in OwnedForms and can block field workflows.
+                agroChemModulesForm.Show();
             }
             else
             {
